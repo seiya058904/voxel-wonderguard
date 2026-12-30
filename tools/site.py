@@ -42,9 +42,23 @@ loader = (raw / 'index.js').read_text(encoding='utf8')
 hook = 'preloader.loadPromise(`${loadPath}.wasm`, size, true)'
 assert loader.count(hook) == 1, 'Recheck loader with this engine version'
 loader = loader.replace(hook, 'window.loadWonderEngine()')
-(site / 'index.js').write_text(loader, encoding='utf8')
+# Patch only the pinned Emscripten calls. Fail the build if the template
+# changes. No global WebGL methods are overridden in the shipped game.
+hooks = {
+    "var program=GLctx.createProgram();": "wonderPrograms.submit(GLctx);var program=GLctx.createProgram();",
+    "GLctx.shaderSource(GL.shaders[shader],source)": "wonderPrograms.source(GL.shaders[shader],source);GLctx.shaderSource(GL.shaders[shader],source)",
+    "GLctx.attachShader(GL.programs[program],GL.shaders[shader])": "wonderPrograms.attach(GL.programs[program],GL.shaders[shader]);GLctx.attachShader(GL.programs[program],GL.shaders[shader])",
+    "GLctx.transformFeedbackVaryings(program,vars,bufferMode)": "wonderPrograms.skip(program);GLctx.transformFeedbackVaryings(program,vars,bufferMode)",
+    "GLctx.linkProgram(program);": "program=wonderPrograms.link(GLctx,program,GL.programs);",
+}
+assert "GLctx.bindAttribLocation" not in loader and "GLctx.detachShader" not in loader
+for before, after in hooks.items():
+    assert loader.count(before) == 1, f"Recheck Emscripten loader for {before}"
+    loader = loader.replace(before, after)
+prelude = (base / 'website/programs.js').read_text(encoding='utf8')
+(site / 'index.js').write_text(prelude + "\n;\n" + loader, encoding='utf8')
 html = (base / 'website/index.html').read_text(encoding='utf8')
-revision = hashlib.sha256(pack.read_bytes()).hexdigest()[:12]
+revision = hashlib.sha256(pack.read_bytes() + prelude.encode()).hexdigest()[:12]
 html = html.replace('@@CONFIG@@', json.dumps(config, ensure_ascii=False)).replace('@@REV@@', revision)
 html = html.replace('@@ENGINE_BYTES@@', str(len(zipped))).replace('@@PACK_BYTES@@', str(len(worlds)))
 (site / 'index.html').write_text(html, encoding='utf8')

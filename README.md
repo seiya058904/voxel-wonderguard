@@ -56,13 +56,14 @@ godot --headless --path game --import
 godot --path game -- --guest
 ```
 
-The guest session leaves your normal profile untouched. Close it before exporting. The packaging scripts use Python 3.10+ and its standard library.
+The guest session leaves your normal profile untouched. Close it before exporting. The packaging scripts use Python 3.10+ and its standard library. The optional shader recording step uses an installed Chrome browser to record the game's WebGL programs in an isolated profile. If Chrome is unavailable, omit that step to produce a working build with on-demand shader linking.
 
 ```powershell
 godot --headless --path game --export-release "Windows Desktop" ../build/windows/VoxelWonderguard.exe
 godot --headless --path game --export-release Web ../build/web/index.html
 python tools/package.py
 python tools/site.py
+python tools/web_programs.py
 python -m http.server 8124 --bind 127.0.0.1 --directory build/site
 ```
 

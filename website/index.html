@@ -50,6 +50,7 @@ button{border:2px solid #ffe3a1;background:#ffca58;color:#382816;font-weight:bol
 <script src="index.js?v=@@REV@@"></script>
 <script>
 const config=@@CONFIG@@
+const programURL=""
 const total=@@ENGINE_BYTES@@+@@PACK_BYTES@@
 const label=document.querySelector("#progress"),bar=document.querySelector("#fill")
 let packed=0, engineBytes=0
@@ -82,7 +83,7 @@ async function play(){
     if(bytes.byteLength!==config.fileSizes["index.pck"])throw Error("下载未完成")
     return game.preloadFile(bytes,"index.pck")
    })
-  await Promise.all([game.init(config.executable),data])
+  await Promise.all([game.init(config.executable),data,wonderPrograms.load(programURL)])
   await game.start({args:["--main-pack","index.pck",...config.args]})
   label.textContent="正在展开晴日水车谷"
   function ready(){
