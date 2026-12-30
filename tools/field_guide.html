@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>体素奇境塔防 · 单位图册</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--sky:#89e8e1;--gold:#ffcf6b;--fg:#fff9e8;--fade:#aec5d5}
+body{margin:0;background:linear-gradient(120deg,#0d293f,#061822 54%) fixed;color:var(--fg);font:16px/1.6 "Microsoft YaHei",system-ui,sans-serif}
+main{margin:auto;width:min(1340px,94vw);padding-bottom:5rem}
+header,.brand,.controls,nav,.caption{display:flex;align-items:center;gap:1rem}
+header,.caption{justify-content:space-between}
+header{padding:30px 0 21px}.brand img{width:72px}h1,h2,p{margin:0}
+h1{font-size:clamp(23px,2.2vw,33px);line-height:1.35}small{color:var(--gold);font-size:12px;font-weight:bold;letter-spacing:.21em}
+header p{color:var(--fade)}
+.controls{border-block:1px solid #416077;justify-content:space-between;padding:17px 0;flex-wrap:wrap}
+nav{gap:6px;flex-wrap:wrap}button,input{font:inherit;border-radius:12px;border:1px solid transparent;background:none;color:inherit;padding:8px 18px}
+input{background:#0f2b3a;border-color:#355566;min-width:0}
+button{cursor:pointer;font-weight:bold}button[aria-pressed=true]{background:var(--gold);color:#412c13}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:1px}
+section{margin-top:30px}
+.caption{color:var(--fade);padding:0 0 13px}h2{color:var(--fg);font-size:21px}
+h2 b{color:var(--sky);font-size:16px;margin-right:13px;letter-spacing:.08em}
+.grid{display:grid;gap:13px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.foe .grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+.card{display:flex;flex-direction:column;align-items:center;position:relative;padding:8px 4px 12px;background:radial-gradient(ellipse at 50% 45%,#294c60,#102839 74%);border-color:#294b5e}
+.card:hover,.card:focus-visible{background-color:#39677c;border-color:var(--gold);transform:translateY(-2px)}
+.card i{color:var(--fade);font-size:13px;font-weight:normal;font-style:normal}
+.card.boss{background:radial-gradient(ellipse at 50% 52%,#714044,#382331 74%);border-color:#954f50}
+.card.boss i{color:#ffbb97}
+.icon{display:block;width:min(84%,178px);aspect-ratio:1;background-size:700% 600%;background-repeat:no-repeat;filter:drop-shadow(0 8px 5px #0004);margin:4px auto 8px}
+dialog{border-radius:22px;border:1px solid #547288;background:#102c3f;color:var(--fg);width:min(96vw,1190px);max-width:96vw;padding:clamp(16px,3vw,38px);max-height:94vh}
+dialog::backdrop{background:#000a;backdrop-filter:blur(4px)}
+#close{float:right;font-size:15px;background:#25495b;padding:6px 15px}
+h3{font-size:25px;line-height:1.3;color:var(--gold);margin:0 0 15px}
+#focus p{color:var(--sky)}
+#levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-top:23px}
+#levels.single{grid-template-columns:1fr;text-align:center}
+.single .icon{width:min(100%,340px)}
+article{background:#061d2d;padding:14px;border-radius:10px}
+article:nth-child(n+4){background:#243849;outline:1px solid #cb985d}
+article b{display:block;font-size:17px;color:var(--gold)}article span{font-size:14px;color:var(--fade)}article div{font-size:15px;margin:9px 0}
+#empty{color:var(--fade);margin-top:24px}
+@media(max-width:1000px){.grid,.foe .grid{grid-template-columns:repeat(4,minmax(0,1fr))}header{display:block}header p{margin-top:15px}.caption{font-size:13px}}
+@media(max-width:740px){.brand img{width:49px}header{padding-top:18px}header p{font-size:13px}.controls{gap:10px}.controls input{width:100%;font-size:16px}nav{gap:4px}nav button{flex:1;padding:7px 4px;font-size:14px;white-space:nowrap}nav{width:100%}.grid,.foe .grid,#levels{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.caption{display:block}#levels article{padding:10px}article:nth-child(3){grid-column:span 2}article:nth-child(3) .icon{max-width:140px}section{margin-top:18px}#close{padding:4px 10px}h3{font-size:21px}}
+/*PORTRAITS*/
+</style>
+<main>
+<header><div class="brand"><img src="EMBLEM_SRC" alt=""><div><small>VOXEL WONDERGUARD　 /　 1.1.0</small><h1>体素奇境塔防 · 单位图册</h1></div></div><p>点选模型，查看进化分支、特性或首领招式</p></header>
+<div class="controls"><nav aria-label="单位类别"><button data-mode="0">防御 48</button><button data-mode="1">怪物 56</button><button data-mode="2">首领 8</button></nav><input type="search" aria-label="搜索" placeholder="搜索名称或定位"></div>
+<div id="book"></div><p id="empty" hidden>没找到匹配的单位，试试更短的名称。</p>
+</main>
+<dialog aria-labelledby="title"><button id="close">关闭</button><div id="focus"></div></dialog>
+<script>
+const all=/*DATA*/[], $=sel=>document.querySelector(sel);
+const labels=["机械工坊","山门奇术","极地潮汐","奇趣食堂","林间精灵","星际远征","灯会乐团","深潜炮台"];
+const monsters=["轻兵","突进","重甲","浮空","分裂","护卫","首领"];
+const abilities=["结队前进，适合用范围伤害清理。","会短暂加速，注意路口的漏网之敌。","护甲能抵消部分伤害。","浮空前进并携带能量护盾。","击破后会分出小型敌人。","定时为附近的同伴补充护盾。"];
+const dlg=$("dialog");let mode=0;
+const icon=(s,x,y)=>'<span aria-hidden="true" class="icon skin'+s+'" style="background-position:'+(x/6*100)+'% '+(y*20)+'%"></span>';
+function details(s,k,u){
+ const foe=mode!==0;
+ const stages=["一级","二级","三级","四级 · 分支一","四级 · 分支二"];
+ let text=foe?u.tip||abilities[k]:u.trait;
+ let desc=foe?icon(s,k,5):u.levels.map(([title,effect,price],y)=>'<article>'+icon(s,k,y)+'<span>'+stages[y]+'</span><b>'+title+'</b><div>'+effect+'</div><span>'+price+' 金币</span></article>').join("");
+ $("#focus").innerHTML='<h3 id="title">'+u.name+' · '+(foe?monsters[k]:u.role)+'</h3><p>'+text+'</p><div id="levels" class="'+(foe?'single':'')+'">'+desc+'</div>';
+ dlg.style.width=foe?"min(94vw,560px)":"";dlg.showModal();dlg.scrollTop=0;
+}
+function render(){
+ const term=$("input").value.trim(),book=$("#book");book.replaceChildren();
+ document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.mode===mode)));
+ book.className=mode===1?"foe":"";
+ for(let i=0;i<(mode===2?1:all.length);i++){
+  let s=mode===0?[7,0,1,2,3,4,5,6][i]:i;
+  const list=mode===2?all.map(g=>g.enemies[6]):mode?all[s].enemies:all[s].guards;
+  const section=document.createElement("section"),grid=document.createElement("div");
+  grid.className="grid";
+  list.forEach((u,j)=>{
+    const skin=mode===2?j:s,k=mode===2?6:j,role=mode?monsters[k]:u.role;
+    if(!(u.name+role).includes(term))return;
+    const b=document.createElement("button");b.className="card"+(mode&&k===6?" boss":"");
+    b.innerHTML=icon(skin,k,mode?5:0)+u.name+'<i>'+role+'</i>';
+    b.onclick=()=>details(skin,k,u);grid.append(b)
+  });
+  if(!grid.children.length)continue;
+  const heading=mode===2?"八位首领":mode?"怪物阵容":labels[s];
+  section.innerHTML='<div class="caption"><h2><b>'+String(i+1).padStart(2,'0')+'</b>'+heading+'</h2><span>'+(mode===2?'首领已计入 56 种怪物':mode?'该组首领 · '+list[6].name:'三级后可二选一进化')+'</span></div>';
+  section.append(grid);book.append(section)
+ }
+ $("#empty").hidden=!!book.children.length;
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{mode=+b.dataset.mode;$("input").value="";render()});
+$("input").oninput=render;$("#close").onclick=()=>dlg.close();dlg.onclick=e=>{if(e.target===dlg)dlg.close()};render()
+</script>
+</html>

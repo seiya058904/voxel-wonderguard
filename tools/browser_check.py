@@ -1,0 +1,215 @@
+"""Run against an actual export in a fresh Chrome profile. Read back only
+this test context's Godot IndexedDB files. No game hooks or save injection.
+First generate controls.json with res://qa/interaction_bench.gd at 1600x900.
+"""
+import argparse
+import json
+import time
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+parser = argparse.ArgumentParser()
+parser.add_argument("url")
+parser.add_argument("label")
+parser.add_argument("--campaign", action="store_true")
+parser.add_argument("--smoke", action="store_true")
+args = parser.parse_args()
+folder = Path("evidence/v11") / args.label
+folder.mkdir(exist_ok=True, parents=True)
+routes = json.loads(Path("evidence/v11/controls.json").read_text(encoding="utf8"))["routes"]
+logs = []
+issues = []
+visited = []
+
+# Emscripten's IDBFS stores each complete file in one FILE_DATA value.
+READ = """async ([map,diff])=>{
+ const dbs=await indexedDB.databases()
+ if(!dbs.length)return {error:'no IndexedDB'}
+ const db=await new Promise(resolve=>{const r=indexedDB.open(dbs.find(d=>d.name.includes('userfs'))?.name || dbs[0].name);r.onsuccess=()=>resolve(r.result)})
+ if(!db.objectStoreNames.contains("FILE_DATA"))return {error:db.name, stores:[...db.objectStoreNames]}
+ const obj=db.transaction('FILE_DATA','readonly').objectStore('FILE_DATA')
+ const keys=await new Promise(resolve=>{const q=obj.getAllKeys();q.onsuccess=()=>resolve(q.result)})
+ const seen=keys.filter(k=>k.includes('/isle_'+map+'_'+diff+'.')&&k.endsWith('.json'))
+ const items=await Promise.all(seen.map(k=>new Promise(resolve=>{const q=db.transaction("FILE_DATA","readonly").objectStore("FILE_DATA").get(k);q.onsuccess=()=>resolve(JSON.parse(new TextDecoder().decode(q.result.contents)))})))
+ db.close()
+ if(!items.length)return {error:'no slot',keys:keys.slice(-5)}
+ const best=items.sort((a,b)=>b.rev-a.rev)[0]
+ const data=JSON.parse(best.text)
+ const s=data.state
+ return {map:s.map_id,diff:s.difficulty,phase:s.phase,life:s.lives,wave:s.wave,endless:s.endless,gold:s.gold,skill:s.skill_cd,spawned:s.spawned,towers:s.towers?.map(t=>[t.kind,t.level,t.branch,t.priority]),kills:s.kills,rev:best.rev,record:data.record}
+}"""
+
+def status(i, d=0):
+    return page.evaluate(READ, [i, d])
+
+def wait_for(i, d, test, timeout=10):
+    stop = time.monotonic() + timeout
+    while True:
+        state = status(i, d)
+        if test(state):
+            return state
+        if time.monotonic() > stop:
+            raise RuntimeError(f"slot {i}/{d} {state}")
+        wait(250)
+
+def wait(ms):
+    page.wait_for_timeout(ms)
+
+def shot(name):
+    page.screenshot(path=str(folder / (name + '.jpg')), quality=88, timeout=90000)
+
+def click(x, y, ms=140):
+    page.mouse.click(x * .8, y * .8, delay=38)
+    wait(ms)
+
+def key(code, ms=115):
+    page.keyboard.press(code, delay=32)
+    wait(ms)
+
+def log(msg):
+    text = f"{time.monotonic() - start:6.1f} {msg}"
+    logs.append(text)
+    print(text, flush=True)
+
+def console(msg):
+    if msg.type in ("error","warning"):
+        issues.append(msg.text[:600])
+        log(msg.text[:320])
+    if "Godot Engine" in msg.text or "VoxelWonderguard" in msg.text:
+        log(msg.text)
+
+def boot():
+    page.wait_for_function("window.wonderReady===true",timeout=145000)
+    wait(1200)
+    log("ready " + page.title())
+
+def guide():
+    click(360,536,1200)
+    click(690,740)
+    click(1434,623,300)
+    shot("guide")
+    click(673,90)
+    click(832,743,230)
+    key("Enter",1000)
+    shot("boss")
+    key("Escape",350)
+    key("Escape",520)
+
+def matrix():
+    guide()
+    for i in ([7] if args.smoke else range(8)):
+        for d in ([0] if args.smoke else range(3)):
+            click(362, 444 if not visited else 518,450)
+            click(287,156.5 + 51*i,750)
+            if d==0:shot(f"map-{i}")
+            click(194+128*d,569)
+            key("Enter",830)
+            key("1")
+            x,y=[(628,457),(592,481),(592,493),(592,493),(592,481),(640,481),(580,517),(592,481)][i]
+            click(x,y,230)
+            click(x,y,190)
+            key("u",200)
+            key("Escape")
+            key("Space",1100)
+            key("f")
+            click(850,370,790)
+            key("p",280)
+            state=wait_for(i,d,lambda s:s.get("phase")=="active" and s.get("spawned",0)>0 and s.get("towers") and s["towers"][0][1]==2)
+            log(state)
+            assert state["map"]==i and state["diff"]==d and state['skill']!=0
+            visited.append(state)
+            if d==0:shot(f"pause-{i}")
+            click(800,649,520)
+    page.reload(timeout=90000)
+    boot()
+    shot("reopen")
+    key("Enter",1300)
+    shot("continued")
+    key("Space",950)
+    shot("resumed")
+    key("p")
+    old=visited[-1]
+    current=wait_for(old["map"],old["diff"],lambda s:s.get("rev",0)>old["rev"])
+    assert current["wave"]==1 and current["towers"]==old["towers"] and current["spawned"]>=old["spawned"]
+    log(f"RESUMED {current}")
+    log(f"MATRIX PASS {len(visited)}")
+
+def campaign():
+    key("Enter",700)
+    key("Enter",1000)
+    key("x")
+    key("x")
+    seats=routes[0]
+    for wave in range(1,21):
+        current=wait_for(0,0,lambda s:s.get("phase")=="ready" and s["wave"]==wave-1,40)
+        log(current)
+        budget=current["gold"]
+        ranks=[item[1] for item in current["towers"]]
+        for t in seats[len(ranks):min(6,wave+1)]:
+            price=t["prices"][0]
+            if budget<price:break
+            key(str(t["key"]))
+            click(t["x"],t["y"])
+            ranks.append(1)
+            budget-=price
+            if t["kind"] in ["sun","bolt"]:
+                click(t["x"],t["y"]-7)
+                click((28 if t["x"]>800 else 1177)+223,384)
+                key("Escape")
+        for rank in range(2,5):
+            for n,level in enumerate(ranks):
+                t=seats[n]
+                price=t["prices"][rank-1]
+                if level!=rank-1 or price>budget:continue
+                click(t["x"],t["y"]-7)
+                if rank<4:key("u")
+                else:click((28 if t["x"]>800 else 1177)+198,392+84*t["branch"])
+                key("Escape")
+                budget-=price
+                ranks[n]=rank
+        key("Space",230)
+        active=wait_for(0,0,lambda s:s.get("wave")==wave and s.get("phase")=="active")
+        assert [item[1] for item in active["towers"]]==ranks, (active,ranks)
+        if wave in [1,5,10,15,20]:
+            wait(2800)
+            shot(f"wave{wave}")
+            key("f")
+            click(735,376)
+    final=wait_for(0,0,lambda s:s.get("phase")=="victory",50)
+    log(final)
+    wait(2250)
+    shot("victory")
+    click(800,588,520)
+    key("Space",1800)
+    shot("endless")
+    key("p",450)
+    endless=wait_for(0,0,lambda s:s.get("endless") and s.get("wave")==21 and s["spawned"]>0)
+    log(f"ENDLESS PASS {endless}")
+    visited.extend([final,endless])
+
+with sync_playwright() as pw:
+    start=time.monotonic()
+    browser=pw.chromium.launch(channel="chrome",headless=True,args=["--enable-gpu","--use-angle=d3d11"])
+    log("Chrome "+browser.version)
+    page=browser.new_page(viewport={"width":1280,"height":720})
+    page.on("console",console)
+    page.on("pageerror",lambda e: issues.append(str(e)))
+    page.on("response",lambda r: issues.append(f"{r.status} {r.url}") if r.status>=400 else None)
+    page.add_init_script("""window.costs=[];let then=0;function mark(t){if(window.wonderReady&&then>0)costs.push(t-then);then=t;requestAnimationFrame(mark)}requestAnimationFrame(mark)""")
+    try:
+        page.goto(args.url,timeout=120000,wait_until="domcontentloaded")
+        shot("splash")
+        boot()
+        shot("home")
+        if args.campaign:campaign()
+        else:matrix()
+        log("PASS" if not issues else issues[:5])
+        assert not issues
+    except Exception:
+        shot("failure")
+        raise
+    finally:
+        perf=page.evaluate("""()=>{let a=costs.slice(2).sort((a,b)=>a-b);return [a.length,...[.5,.95,.99,1].map(p=>a[Math.ceil(a.length*p)-1])]}""")
+        log("rAF n/median/p95/p99/max "+str(perf))
+        (folder/"report.json").write_text(json.dumps(dict(events=logs,issues=issues,slots=visited,raf=perf),ensure_ascii=False,indent=2),encoding="utf8")
+        browser.close()

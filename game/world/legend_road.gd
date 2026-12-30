@@ -1,0 +1,161 @@
+extends RefCounted
+## The fantastical roads are ribbons following the simulation's
+## exact knots. Cumulative distance and lateral offset are stored per vertex.
+const Layout := preload("res://world/layout.gd")
+const Faces := preload("res://world/faces.gd")
+const Voxels := preload("res://world/voxels.gd")
+const Cover := preload("res://world/legend_road.gdshader")
+const BRASS := Color("d8862a")
+const GILT := Color("ffcb52")
+const CREAM := Color("f8d8a5")
+const COCOA := Color("643328")
+
+var land: Layout
+var normals := PackedVector2Array()
+var distances := PackedFloat32Array()
+var surface := Faces.new()
+var pier := Voxels.new()
+var material := ShaderMaterial.new()
+
+func build(host: Node3D, layout: Layout, mat: ShaderMaterial) -> void:
+	land = layout
+	var last := land.path.size() - 1
+	var length := 0.0
+	for i in last + 1:
+		var t := land.path[maxi(0, i - 1)].direction_to(land.path[mini(i + 1, last)])
+		normals.append(Vector2(t.y,-t.x))
+		if i > 0:
+			length += land.path[i-1].distance_to(land.path[i])
+		distances.append(length)
+	for i in last:
+		match land.map_id:
+			3: _silk(i)
+			4: _glass(i)
+			5: _truffle(i)
+			6: _festival(i)
+			7: _mosaic(i)
+	var soffit := [Color("9e2133"),Color("25304f"),Color("462532"),
+		Color("b4724c"),Color("56877d")][land.map_id - 3] as Color
+	for i in last:
+		_floor(i,-0.781,0.781,0.011,soffit)
+		for s in [-1.0,1.0]:
+			_wall(i,s*0.773,0.012,-0.153,soffit)
+		_quad(_edge(i,-0.773,-0.151),_edge(i+1,-0.773,-0.151),
+			_edge(i+1,0.773,-0.151),_edge(i,0.773,-0.151),soffit,Vector4.ZERO)
+	if land.map_id==Layout.REEF:
+		material.shader = preload("res://world/undersea.gdshader")
+		material.set_shader_parameter("substrate",2)
+	else:
+		material.shader = Cover
+		material.set_shader_parameter("design",land.map_id)
+	surface.attach(host,"Winding road",material)
+	pier.attach(host,"Bridge fittings",mat)
+	surface = null
+	pier = null
+
+func animate(t: float) -> void:
+	if land.map_id in [4,Layout.REEF]:
+		material.set_shader_parameter("moment", t)
+
+func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color, span: Vector4) -> void:
+	surface.quad(a,b,c,d,color)
+	surface.uv.append(Vector2(span.x,span.z))
+	surface.uv.append(Vector2(span.x,span.w))
+	surface.uv.append(Vector2(span.y,span.w))
+	surface.uv.append(Vector2(span.y,span.z))
+
+func _floor(i: int, left: float, right: float, h: float, color: Color, gap := 0.0) -> void:
+	_quad(_edge(i+gap,left,h),_edge(i+gap,right,h),_edge(i+1-gap,right,h),_edge(i+1-gap,left,h),
+		color,Vector4(distances[i],distances[i+1],left,right))
+
+func _wall(i: int, side: float, h: float, base: float, tint: Color) -> void:
+	var a := i + 1 if side > 0.0 else i
+	var b := i if side > 0.0 else i + 1
+	_quad(_edge(a,side,h),_edge(b,side,h),_edge(b,side,base),_edge(a,side,base),
+		tint,Vector4(distances[i],distances[i+1],side,side))
+
+func _edge(t: float, across: float, h: float) -> Vector3:
+	var i := mini(int(t), land.path.size() - 2)
+	var p := land.path[i].lerp(land.path[i + 1], t - i)
+	var n := normals[i].lerp(normals[i + 1], t - i)
+	return Vector3(p.x + n.x * across, h, p.y + n.y * across)
+
+func _silk(i: int) -> void:
+	var ribbon := Color("a31233")
+	_floor(i,-0.779,0.779,0.044,ribbon)
+	var p := land.path[i].lerp(land.path[i+1],0.5)
+	var over := land.is_river(p)
+	for s in [-1.0,1.0]:
+		_wall(i,s*0.779,0.044,0.011,Color("962333"))
+		pier.beam(_edge(i,s*0.769,0.047),_edge(i+1,s*0.769,0.047),0.056,0.048,GILT)
+		for j in 4:
+			var a := i + j * 0.25
+			pier.beam(_edge(a,s*0.693,0.052),_edge(a+0.161,s*0.693,0.052),0.027,0.018,CREAM)
+		if over:
+			pier.beam(_edge(i,s*0.789,-0.091),_edge(i+1,s*0.789,-0.09),0.134,0.203,CREAM)
+			pier.beam(_edge(i,s*0.813,-0.179),_edge(i+1,s*0.813,-0.179),0.128,0.059,BRASS)
+			pier.box(_edge(i,s*0.853,-0.111),Vector3(0.094,0.151,0.097),GILT)
+		elif i > 0 and i < land.path.size() - 2 and (
+			land.is_river(land.path[i-1].lerp(land.path[i],0.5))
+			or land.is_river(land.path[i+1].lerp(land.path[i+2],0.5))):
+			pier.box(_edge(i+0.5,s*0.779,-0.276),Vector3(0.319,0.791,0.287),CREAM)
+			pier.box(_edge(i+0.5,s*0.779,0.121),Vector3(0.256,0.1,0.257),GILT)
+
+func _glass(i: int) -> void:
+	_floor(i,-0.773,0.773,0.039,Color("2a88d1"))
+	for s in [-1.0,1.0]:
+		_wall(i,s*0.773,0.039,-0.127,Color("1f5091"))
+		pier.beam(_edge(i,s*0.776,0.027),_edge(i+1,s*0.776,0.027),0.082,0.131,BRASS)
+		pier.beam(_edge(i,s*0.772,-0.164),_edge(i+1,s*0.772,-0.164),0.141,0.111,Color("844627"))
+		pier.glow = 1.236
+		pier.beam(_edge(i,s*0.716,0.061),_edge(i+1,s*0.716,0.061),0.042,0.059,Color("71eafa"))
+		pier.glow = 0.0
+		if i % 4 == 0:
+			var q := _edge(i,s*0.756,0.08)
+			pier.box(q,Vector3(0.156,0.097,0.151),BRASS)
+			pier.box(q + Vector3.UP*0.069,Vector3(0.107,0.047,0.108),GILT)
+			pier.box(q + Vector3.DOWN*0.29,Vector3(0.251,0.453,0.247),Color("943e29"))
+			pier.box(q + Vector3.DOWN*0.476,Vector3(0.313,0.072,0.309),BRASS)
+
+func _festival(i: int) -> void:
+	var salt := .49+.353*cos(i*237.427)
+	var stone := Color("deb38f").lerp(Color("ffe3b7"),salt)
+	for j in 3:
+		var side := (j*2.0-3.0)*.241
+		_floor(i,side+.004,side+.478,.043,stone.darkened(.012*j),.009)
+	for s: float in [-1.0,1.0]:
+		_wall(i,s*.761,.031,-.117,Color("a3471f"))
+		pier.beam(_edge(i,s*.754,.029),_edge(i+1,s*.754,.029),.104,.112,BRASS)
+		pier.beam(_edge(i,s*.748,.084),_edge(i+1,s*.748,.084),.091,.044,GILT)
+		if i%4==0:
+			pier.box(_edge(i,s*.753,.091),Vector3(.092,.063,.084),CREAM)
+
+func _mosaic(i: int) -> void:
+	var pearl := Color("ffeabe").lerp(Color("fff2da"),.51+.47*sin(i*4.17))
+	_floor(i,-.718,.718,.061,pearl)
+	for side: float in [-1.,1.]:
+		_wall(i,side*.708,.059,-.146,Color("327b70"))
+		pier.beam(_edge(i,side*.779,.038),_edge(i+1,side*.779,.038),.148,.093,Color("12594d"))
+		for j in 2:
+			var s := i+j*.5
+			var gold := (i*2+j)%5==0
+			var tint := GILT if gold else Color("1eae9b").lerp(Color("82e4ae"),.506+.37*cos(14.134*s))
+			pier.beam(_edge(s+.009,side*.777,.082),_edge(s+.487,side*.777,.082),.126,.073,tint)
+		pier.beam(_edge(i,side*.683,.064),_edge(i+1,side*.683,.064),.063,.07,Color("db9337"))
+		if land.is_river(land.path[i].lerp(land.path[i+1],.5)):
+			pier.beam(_edge(i,side*.779,-.17),_edge(i+1,side*.779,-.17),.146,.34,Color("f1e0bb"))
+			pier.beam(_edge(i,side*.836,-.286),_edge(i+1,side*.836,-.286),.077,.086,GILT)
+
+func _truffle(i: int) -> void:
+	var tint := Color("321920").lerp(Color("6e3435"),0.65+sin(i*41.373)*0.18)
+	_floor(i,-0.773,0.773,0.043,tint,0.027)
+	for s in [-1.0,1.0]:
+		_wall(i,s*0.773,0.043,-0.091,COCOA)
+		for j in 2:
+			var t := i + j * 0.5
+			var cap := Color("673024").lerp(Color("a9572f"),0.422+sin(i*5.199+j)*0.36)
+			pier.beam(_edge(t+0.011,s*0.771,0.083),_edge(t+0.489,s*0.771,0.083),0.161,0.165,COCOA)
+			pier.beam(_edge(t+0.027,s*0.771,0.137),_edge(t+0.471,s*0.771,0.137),0.142,0.092,cap)
+		if i % 2 == 0:
+			pier.beam(_edge(i+0.036,s*0.771,0.11),_edge(i+0.202,s*0.771,0.11),0.179,0.141,BRASS)
+			pier.box(_edge(i+0.119,s*0.771,0.185),Vector3(0.076,0.054,0.077),GILT)

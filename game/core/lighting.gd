@@ -1,0 +1,167 @@
+extends Node3D
+## Distinct light rigs keep the navigable plane clear even in the night harbour.
+var compatible:=RenderingServer.get_current_rendering_method()=="gl_compatibility"
+var air:=FogVolume.new()
+var rays:=ShaderMaterial.new()
+var sky_clock:=0.
+const SkyShader = preload("res://core/sky.gdshader")
+var env := Environment.new()
+var sky_mat := ShaderMaterial.new()
+var sun := DirectionalLight3D.new()
+var rim := DirectionalLight3D.new()
+var scene_id := 0
+var chosen := 2
+var calm := false
+var _applied := -1
+
+func _ready() -> void:
+	var zone := WorldEnvironment.new()
+	add_child(zone)
+	zone.environment = env
+	sky_mat.shader = SkyShader
+	env.sky = Sky.new()
+	env.sky.sky_material = sky_mat
+	env.sky.radiance_size = Sky.RADIANCE_SIZE_64
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 5.2
+	env.ssao_radius = 0.67
+	env.ssao_power = 1.88
+	env.ssao_detail = 0.86
+	env.ssao_sharpness = 0.92
+	env.ssao_intensity = 2.65
+	env.ssao_light_affect = 0.55
+	env.ssil_radius = 2.1
+	env.ssil_intensity = 1.2
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	env.glow_normalized = true
+	env.glow_hdr_threshold = 1.26
+	env.glow_hdr_scale = 1.75
+	env.glow_hdr_luminance_cap = 7.0
+	env.glow_bloom = 0.005
+	env.set_glow_level(0,0.42)
+	env.set_glow_level(1,0.9)
+	env.set_glow_level(2,0.78)
+	env.set_glow_level(3,0.52)
+	env.set_glow_level(4,0.22)
+	env.set_glow_level(5,0.1)
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 48.0
+	env.fog_depth_end = 77.0
+	env.fog_depth_curve = 1.78
+	env.fog_density = 0.83
+	env.fog_sky_affect = 0.0
+	env.fog_sun_scatter = 0.04
+	env.adjustment_enabled = true
+	add_child(sun)
+	add_child(rim)
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 72.0
+	sun.directional_shadow_pancake_size = 14.0
+	sun.shadow_enabled = true
+	sun.shadow_normal_bias = 0.38
+	sun.shadow_bias = 0.024
+	sun.shadow_blur = 1.45
+	sun.light_angular_distance = 0.0
+	sun.light_specular = 0.68
+	rim.light_specular = 0.28
+	rim.rotation_degrees = Vector3(-29,-160,0)
+	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	rim.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	env.volumetric_fog_density=0.
+	env.volumetric_fog_sky_affect=0.
+	env.volumetric_fog_ambient_inject=1.38
+	env.volumetric_fog_anisotropy=.18
+	env.volumetric_fog_length=76.
+	env.volumetric_fog_detail_spread=.38
+	env.volumetric_fog_temporal_reprojection_enabled=false
+	sun.light_volumetric_fog_energy=2.31
+	rim.light_volumetric_fog_energy=.17
+	add_child(air)
+	air.size=Vector3(52.,18.,39.)
+	air.position.y=6.5
+	if not compatible:
+		rays.shader=load("res://core/shafts.gdshader")
+		air.material=rays
+	theme(0)
+	set_quality(chosen,calm)
+
+func theme(id: int) -> void:
+	scene_id = id
+	sky_clock=0.
+	var sky_colors := [
+		["2572db","89bbea","fef2db","86aeed"],
+		["ed9274","ffdeb1","ffe7ad","ffdfcb"],
+		["101d58","3861ad","64eaeb","42629e"],
+		["6f4c46","e7a95e","ffd38f","614040"],
+		["060720","181132","705ec5","31265c"],
+		["ce936d","ffdaa4","ffe4c4","f6ceb9"],
+		["2561d1","89acef","fffde5","81b2fc"],
+		["057e98","021937","52d7d9","16739d"]
+	][id] as Array
+	sky_mat.set_shader_parameter("upper",Color(sky_colors[0]))
+	sky_mat.set_shader_parameter("lower",Color(sky_colors[1]))
+	sky_mat.set_shader_parameter("haze",Color(sky_colors[2]))
+	sky_mat.set_shader_parameter("dusk",3.0 if id==7 else (1.0 if id == 2 else (2.0 if id==4 else 0.0)))
+	env.ambient_light_color = Color(["bdd5ff","c1c8fc","9cbfff","b5dbfb","9eb5ff","c8c6ff","c4d8ff","9fbcff"][id])
+	env.ambient_light_energy = [0.402,0.4,0.35,0.49,0.295,0.398,0.348,0.414][id]
+	env.fog_light_color = Color(sky_colors[3])
+	env.fog_light_energy = [0.99,0.95,0.67,0.68,0.54,0.88,1.07,0.78][id]
+	env.tonemap_exposure = [0.962,0.97,0.91,0.96,0.92,0.916,0.947,0.956][id]
+	env.adjustment_saturation = [1.108,1.11,1.13,1.11,1.1,1.11,1.13,1.177][id]
+	env.adjustment_contrast = [1.129,1.06,1.05,1.07,1.173,1.06,1.157,1.14][id]
+	sun.light_color = Color(["ffebc6","ffcf91","abcaff","ffd197","ffdfaf","ffe3ba","ffe1ad","ffe2b0"][id])
+	sun.light_energy = [2.16,1.94,1.45,2.08,2.13,1.91,2.56,1.9][id]
+	sun.rotation_degrees = [Vector3(-46,-112,0),Vector3(-36,51,0),Vector3(-43,-33,0),Vector3(-49,-127,0),Vector3(-38,-121,0),Vector3(-51,-131,0),Vector3(-38,-79,0),Vector3(-46,-126,0)][id]
+	rim.light_color = Color(["fff1da","ff8570","52ffec","a1f2ff","9baaff","fffada","f4fbff","a3e6ff"][id])
+	rim.light_energy = [0.285,0.28,0.62,0.31,0.62,0.282,0.298,0.351][id]
+	rim.rotation_degrees=Vector3(-26,29,0) if id in [0,3,4,5] else Vector3(-29,-160,0)
+	if id==6:rim.rotation_degrees=Vector3(-8.,157.,0.)
+	if id==7:rim.rotation_degrees=Vector3(-20.,38.,0.)
+	env.fog_depth_begin=47.5 if id==7 else 48.
+	env.fog_depth_end=69. if id==7 else 77.
+	env.fog_depth_curve=1.43 if id==7 else 1.78
+	rays.set_shader_parameter("underwater",id==7)
+	rays.set_shader_parameter("sun_vector",sun.global_transform.basis.z)
+	rays.set_shader_parameter("halo",Color(["ffda87","ffae71","86caff","ffd295","806fb1","ffce74","ffe7b8","89efed"][id]))
+	rays.set_shader_parameter("density",[.021,.014,.011,.019,.013,.015,.018,.016][id])
+	rays.set_shader_parameter("offset",[0.,2.,-2.,1.2,0.,2.,1.7,1.24][id])
+	_glow()
+
+func _glow()->void:
+	env.glow_intensity = (0.25 if calm else 0.74) * (1.28 if scene_id in [2,4] else 1.0)
+	env.glow_bloom=.028 if scene_id in [0,1,3,5,6] else .008
+
+func set_quality(q: int, dim: bool = false) -> void:
+	chosen = q
+	calm = dim
+	_glow()
+	if _applied==q:return
+	_applied=q
+	var viewport := get_viewport()
+	viewport.msaa_3d = [Viewport.MSAA_DISABLED,Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][q]
+	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q < 2 else Viewport.SCREEN_SPACE_AA_DISABLED
+	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if q == 0 and not compatible else Viewport.SCALING_3D_MODE_BILINEAR
+	viewport.scaling_3d_scale = 0.72 if q == 0 else 1.0
+	viewport.use_debanding = q >= 2 and not compatible
+	env.ssao_enabled = q >= 1 and not compatible
+	env.ssil_enabled = q >= 3 and not compatible
+	env.volumetric_fog_enabled=q>=3 and not compatible
+	air.visible=env.volumetric_fog_enabled
+	env.glow_enabled = q >= 1
+	env.glow_strength = 0.96 if q >= 2 else 0.75
+	rim.visible = q > 0
+	sun.shadow_normal_bias = [.76,.51,.38,.38][q]
+	sun.shadow_bias = [.09,.052,.024,.024][q]
+	sun.shadow_blur = 1.32 if q < 2 else 1.82
+	if DisplayServer.get_name() != "headless":
+		RenderingServer.directional_shadow_atlas_set_size([1024,2048,4096,4096][q],true)
+		RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW,RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,RenderingServer.SHADOW_QUALITY_SOFT_HIGH][q])
+
+func advance(dt:float)->void:
+	sky_clock+=dt
+	if air.visible:rays.set_shader_parameter("moment",sky_clock)
+	if scene_id in [2,4,7]:sky_mat.set_shader_parameter("moment",sky_clock)

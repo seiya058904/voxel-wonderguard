@@ -1,0 +1,127 @@
+shader_type sky;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+render_mode use_half_res_pass;
+#endif
+
+uniform vec3 upper : source_color = vec3(0.3,0.66,0.96);
+uniform vec3 lower : source_color = vec3(0.86,0.94,1.0);
+uniform vec3 haze : source_color = vec3(0.94,0.97,1.0);
+uniform float dusk = 0.0;
+uniform float moment = 0.0;
+
+float hash(vec2 p) {
+	vec3 v = fract(p.xyx * vec3(.1031,.11369,.13787));
+	v += dot(v, v.yzx + 19.19);
+	return fract((v.x + v.y) * v.z);
+}
+
+float soft_noise(vec2 p){
+	vec2 ip=floor(p);
+	vec2 f=fract(p);
+	f=f*f*(3.-2.*f);
+	return mix(mix(hash(ip),hash(ip+vec2(1.,0.)),f.x), mix(hash(ip+vec2(0.,1.)),hash(ip+vec2(1.)),f.x),f.y);
+}
+
+// The two dust bands are sampled in screen space; the nearby planets are
+// independent 3D objects and retain their own parallax.
+vec3 night(vec2 uv){
+	vec2 p=uv*vec2(1.79,1.);
+	vec2 q=p+vec2(.003,.00081)*sin(moment*.07);
+	float a=soft_noise(q*4.1);
+	float b=soft_noise(q*7.7+vec2(14.));
+	float c=soft_noise(q*21.+vec2(.1,b));
+	q+=.084*vec2(b,a);
+	float veil=soft_noise(q*41.+a)*.15+soft_noise(q*131.)*.094+soft_noise(q*270.)*.061;
+	float f=a*.176+b*.283+c*.23+veil;
+	float d=abs(p.y+.45*p.x-.51+(f-.5)*.75);
+	float d2=abs(p.y-.42*p.x-.65+(c-.5)*.19+(f-.5)*.47);
+	float cloud=exp(-13.*d)+.42*exp(-9.*d2);
+	float dust=exp(-39.*d)*.42+exp(-26.*d2)*.15;
+	vec3 rim=mix(vec3(.021,.047,.34),vec3(.68,.087,.78),b*b);
+	vec3 color=rim*(cloud*pow(f,2.)*2.32+smoothstep(.36,.76,f)*.18);
+	color+=vec3(.92,.22,.42)*dust*(smoothstep(.22,.69,f)*.48);
+	color*=mix(.54,1.26,smoothstep(.074,.245,veil));
+	vec2 dustmap=p*262.;
+	vec2 dustpt=fract(dustmap)-.5;
+	float deep=(1.-smoothstep(.03,.31,length(dustpt)))*step(.966-.089*cloud,hash(floor(dustmap)));
+	vec2 grid=p*107.;
+	vec2 r=abs(fract(grid)-.5);
+	float stars=(1.-smoothstep(.01,.18,length(r)))*step(.967,hash(floor(grid)));
+	vec2 h=p*29.;
+	vec2 x=abs(fract(h)-.5);
+	float sparkle=exp(-x.x*34.-x.y*8.)+exp(-x.y*41.-x.x*8.);
+	float bright=hash(floor(h));
+	float gleam=step(.974,bright)*(sparkle+exp(-length(x)*11.)*.16);
+	color+=deep*vec3(.31,.47,.74)+stars*mix(vec3(.43,.61,1.),vec3(1.,.81,.6),hash(floor(grid)*3.1))*1.24;
+	color+=gleam*vec3(1.87,1.31,2.1)*(.76+.24*sin(moment*1.53+floor(h.x)*3.));
+	return color;
+}
+
+// Sunlit water seen from below. Layered horizontal folds move past
+// one another. Shaft width increases with depth from the surface line.
+vec3 lagoon(vec2 uv){
+	vec2 p=uv*vec2(1.778,1.);
+	float t=moment*.086;
+	float z=clamp(p.y,0.,1.);
+	vec3 sea=mix(upper,lower,1.-exp(-z*4.34));
+	float band=exp(-4.87*abs(p.x-.316-.239*z));
+	float lightwell=exp(-13.56*(p.x-.319)*(p.x-.319)-3.63*z);
+	vec2 u=vec2((p.x-.257-.406*z)/(1.+1.14*z),z*.143);
+	float reef=soft_noise(u*vec2(29.,7.)+vec2(-.461*t,.323*t));
+	float wake=soft_noise(u*vec2(87.,21.)+vec2(.149*t,1.82*t));
+	float caustics=soft_noise(u*vec2(218.,49.)+vec2(.317*t,-.217*t));
+	float rays=pow(max(.0,.51*reef+.31*wake+.18*caustics),2.4)*2.68;
+	float rib=exp(-z*2.91)*(.13+.71*band);
+	sea+=haze*rib*rays;
+	sea+=vec3(.356,.92,.827)*lightwell*(.268+.478*rays);
+	// Inverse depth projection foreshortens the ripples at the surface.
+	vec2 wave=vec2((p.x-.31)*8.,p.y*53.)/(.55+max(0.,z)*2.86);
+	float cut=soft_noise(wave+vec2(t*1.72,-t));
+	float crest=soft_noise(wave*2.21+vec2(-1.41*t,3.76*t)+cut);
+	float tip=pow(max(0.,1.-abs(.651-.48*cut-.52*crest)*4.36),2.);
+	sea+=mix(upper,vec3(.68,.98,.98),.67)*tip*(.33+lightwell*1.04)*exp(-19.*z);
+	sea+=vec3(.043,.121,.141)*soft_noise(p*vec2(5.,11.)-t*.15)*exp(-2.64*z);
+	// Two sparse layers of motes drift at different speeds.
+	for(int i=0;i<2;i++){
+		vec2 far_cell=p*(51.+float(i)*42.)+vec2(t*.211,t*(.741+float(i)*.465));
+		float seed=hash(floor(far_cell));
+		vec2 dust=fract(far_cell)-.5;
+		dust.x+=.127*sin(t*2.61+seed*16.41);
+		float point=(1.-smoothstep(.02,.178,length(dust)))*smoothstep(.91,.998,seed);
+		sea+=point*vec3(.27,.766,.77)*(.31+.28*cos(t*7.7+seed*281.));
+	}
+	return sea;
+}
+
+void sky(){
+	if (AT_CUBEMAP_PASS) {
+		COLOR = mix(upper, haze, clamp(.7-EYEDIR.y * .6,0.,1.));
+	#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	} else {
+#else
+	} else if (AT_HALF_RES_PASS) {
+#endif
+		vec2 uv = SCREEN_UV;
+		vec3 col = mix(upper,lower,smoothstep(-.25,1.12,uv.y));
+		float light = max(0.0, 1.0 - length((uv-vec2(.18,-.32))*vec2(1.2,1.0)));
+		col += haze * (.52*light*light);
+		if (dusk>2.5) {
+			col=lagoon(uv);
+		} else if (dusk>1.5) {
+			col = mix(upper,lower,uv.y) + night(uv);
+		} else if(dusk > .9) {
+			float x = uv.x+.04*sin(moment*.21);
+			float wave = .18+.09*cos(6.*x)+.025*sin(21.*x);
+			float rib = .5 + .25*sin(12.*x+.49*moment) + .15*sin(112.*x+.27*moment+.3*sin(32.*x)) + .1*cos(220.*x);
+			float aurora = rib*exp(-abs(uv.y-wave)*10.0)*(1.-smoothstep(-.08,.08,uv.y-wave));
+			col += mix(vec3(.0,.73,.57),vec3(.33,.13,.82),.5+.5*sin(11.*x))*aurora;
+			vec2 q = uv * vec2(235.,130.);
+			col += (1.-smoothstep(.02,.23,distance(fract(q),vec2(.5)))) * step(.986,hash(floor(q))) * .9;
+		}
+		COLOR = col;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	} else {
+		COLOR = HALF_RES_COLOR.rgb;
+#endif
+	}
+}

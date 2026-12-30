@@ -1,0 +1,23 @@
+# Godot's local imports, export credentials and build outputs
+game/.godot/
+game/.import/
+game/export_credentials.cfg
+build/
+evidence/
+delivery/
+scratch/
+*.log
+__pycache__/
+*.pyc
+
+output/playwright/
+
+# Local design archive, excluded from public history
+/concepts/
+/output/
+/game/baked/
+/docs/Acceptance.md
+/docs/balance.md
+/docs/landscape.md
+/docs/playtest.md
+/tools/check_album.py

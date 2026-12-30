@@ -1,0 +1,61 @@
+shader_type spatial;
+render_mode diffuse_burley;
+uniform float moment = 0.0;
+varying vec3 tone;
+varying float pattern;
+
+void vertex() {
+	tone = pow((COLOR.rgb + vec3(0.055))/1.055, vec3(2.4));
+	pattern = floor(COLOR.a*3.0+0.5);
+}
+
+float line(float d, float width, float aa){
+	return 1.0-smoothstep(width-aa,width+aa,abs(d));
+}
+
+void fragment() {
+	float r = length(UV);
+	float a = atan(UV.y,UV.x+0.00001);
+	float aa = max(0.001,fwidth(r)*0.49);
+	float spokes = abs(sin(4.0*a));
+	float ticks = abs(sin(24.0*a));
+	float seam = line(spokes*r,0.007,aa*4.0) + line(r-0.566,0.002,aa);
+	float plated = line(r-0.897,0.023,aa) + line(r-0.984,0.032,aa);
+	float etch = line(r-0.834,0.005,aa) + line(r-0.861,0.003,aa);
+	etch += line(spokes*r,0.02,aa*4.0)*smoothstep(0.177,0.45,r);
+	etch += line(ticks,0.132,20.0*aa)*line(r-0.795,0.025,aa);
+	float rose = r + smoothstep(0.0,0.469,spokes*r)*0.447+0.071*(1.0-cos(4.0*a));
+	float compass = 1.0-smoothstep(0.496-3.0*aa,0.496+3.0*aa,rose);
+	compass += line(r-0.27,0.009,aa)+line(r-0.314,0.004,aa);
+	vec3 ground = tone;
+	if (pattern > 2.5) {
+		vec2 tile = abs(fract(UV*5.5)-0.5);
+		float gap = line(max(tile.x,tile.y)-0.5,0.014,aa*5.5);
+		float frost = 1.0-smoothstep(0.65-aa,0.65+aa,r);
+		ground = mix(tone,vec3(0.787,0.547,0.354)*(1.0-gap*0.243),frost);
+		etch += line(r-0.637,0.014,aa);
+	} else if (pattern > 1.5) {
+		etch += line(spokes*r,0.051,aa*4.0)*line(r-0.563,0.17,aa);
+		compass *= 0.374;
+	} else if (pattern > 0.5) {
+		// A miniature chart with pinprick stars and off-centre moon
+		// paths, engraved flush with the walkable metal.
+		etch *= 1.0-smoothstep(0.0,1.0,0.82-r);
+		etch += line(length(UV+vec2(-0.041,0.09))-0.583,0.006,aa);
+		etch += line(length(UV+vec2(0.063,0.041))-0.442,0.003,aa);
+		etch += line(length(UV-vec2(0.347,0.412)),0.058,aa);
+		etch += line(length(UV-vec2(-0.493,-0.17)),0.042,aa);
+	}
+	float brass = clamp(plated+etch+compass,0.0,1.0);
+	float facet = step(0.0,sin(8.0*a));
+	float tick = 0.5 + 0.5 * cos(a*88.0);
+	float light = pow(max(0.0,cos(a-moment*0.408+tone.b*18.0)),15.0);
+	vec3 metal = mix(vec3(0.52,0.219,0.078),vec3(0.966,0.586,0.204),facet*0.43+0.31*tick+0.22*light);
+	float ceramic = 0.86 + cos(a*8.0)*0.06 + 0.135*step(0.0,cos(a*8.0+0.45)) + r*0.103;
+	float key = 0.944+0.056*sin(r*172.0+1.16*cos(a*8.0)) + 0.025*cos(r*513.0);
+	ALBEDO = mix(ground*ceramic*key*(1.0-0.33*min(1.0,seam)),metal,brass);
+	ROUGHNESS = 0.622 - 0.236*brass;
+	METALLIC = 0.124 + 0.344*brass;
+	SPECULAR = 0.52;
+	EMISSION = metal*brass*(0.145+light*0.582) + tone*0.12;
+}
