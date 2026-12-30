@@ -48,6 +48,29 @@
   const start = performance.now()
   await frames(26)
   while (performance.now() - start < 3000) await frames(1)
+  const bounds = canvas.getBoundingClientRect()
+  const scale = Math.min(bounds.width/1600, bounds.height/900)
+  async function click(x,y) {
+    for (const type of ["mousemove","mousedown","mouseup"]) {
+      canvas.dispatchEvent(new MouseEvent(type, {
+        clientX:bounds.width/2 + (x-800)*scale, clientY:bounds.height/2 + (y-450)*scale,
+        button:0,buttons:type==="mousedown"?1:0,bubbles:true
+      }))
+      await frames(2)
+    }
+  }
+  // Mirror the animated guide visit in browser_check.py.
+  await click(360,536)
+  await click(690,740)
+  await click(1434,623)
+  await click(673,90)
+  await click(832,743)
+  await press("Enter",13)
+  const demoStart = performance.now()
+  await frames(36)
+  while (performance.now() - demoStart < 2600) await frames(1)
+  await press("Escape",27)
+  await press("Escape",27)
   await press("Enter",13)
   const counts = [pairs.length]
   for (let i=1;i<=7;i++){
@@ -60,15 +83,14 @@
   await press("Enter",13)
   await frames(6)
   await press("Digit1",49)
+  await click(592,481)
+  await click(592,481)
+  await press("KeyU",85)
   await press("Escape",27)
   await press("Space",32)
   await frames(8)
   await press("KeyF",70)
-  const bounds = canvas.getBoundingClientRect()
-  for (const type of ["mousemove","mousedown","mouseup"]) {
-    canvas.dispatchEvent(new MouseEvent(type, {clientX:bounds.width*.52,clientY:bounds.height*.45,button:0,buttons:type==="mousedown"?1:0,bubbles:true}))
-    await frames(1)
-  }
-  await frames(12)
+  await click(850,370)
+  await frames(36)
   await fetch("/@@TOKEN@@", {method:"POST",body:JSON.stringify([counts,Array.from(lines.keys()),pairs])})
 })()
