@@ -153,9 +153,13 @@ func endtext(text:String,p:Vector2,px:int=22,color:Color=MILK,weight:int=1,limit
 	words(text,p,px,color,weight,-1,limit)
 
 func gem(p:Vector2,sz:float,c:Color)->void:
-	# End of the victory sparkle can round four vertices to the same point.
-	if sz<.01:return
-	draw_colored_polygon(PackedVector2Array([p+Vector2.UP*sz,p+Vector2.RIGHT*sz,p+Vector2.DOWN*sz,p+Vector2.LEFT*sz]),c)
+	# A diamond is a rotated square. At the tail of a victory sparkle
+	# absolute screen coordinates can lose precision during triangulation.
+	if sz<=0.:return
+	var half:=sz*sqrt(.5)
+	draw_set_transform(p,PI*.25)
+	draw_rect(Rect2(-half,-half,2.*half,2.*half),c)
+	draw_set_transform(Vector2.ZERO)
 
 func rivet(p:Vector2,sz:float=3.)->void:
 	draw_circle(p,sz+1.4,DEEP,true,-1,true)

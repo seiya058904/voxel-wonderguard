@@ -15,7 +15,11 @@ config = json.loads(settings[1])
 assert not config['gdextensionLibs'] and 'GODOT_THREADS_ENABLED = false' in (raw / 'index.html').read_text(encoding='utf8')
 pack = raw / 'index.pck'
 assert 20_000_000 < pack.stat().st_size < 51_000_000, 'Check web audio exclusions and baked islands'
-copy2(pack, site / pack.name)
+# Load the pack directly from the decoded stream into the engine's virtual
+# filesystem. Only the compressed copy is sent to Pages.
+worlds = gzip.compress(pack.read_bytes(), compresslevel=7, mtime=0)
+assert gzip.decompress(worlds) == pack.read_bytes()
+(site / 'worlds.bin').write_bytes(worlds)
 for file in raw.glob('*.worklet.js'):
     copy2(file, site / file.name)
 copy2(raw / 'index.icon.png', site / 'icon.png')
@@ -42,6 +46,6 @@ loader = loader.replace(hook, 'window.loadWonderEngine()')
 html = (base / 'website/index.html').read_text(encoding='utf8')
 revision = hashlib.sha256(pack.read_bytes()).hexdigest()[:12]
 html = html.replace('@@CONFIG@@', json.dumps(config, ensure_ascii=False)).replace('@@REV@@', revision)
-html = html.replace('@@ENGINE_BYTES@@', str(len(zipped)))
+html = html.replace('@@ENGINE_BYTES@@', str(len(zipped))).replace('@@PACK_BYTES@@', str(len(worlds)))
 (site / 'index.html').write_text(html, encoding='utf8')
-print(f'{revision}: {len(zipped):,} engine bytes, {pack.stat().st_size:,} data bytes, {len(tracks)} on-demand tracks')
+print(f'{revision}: {len(zipped):,} engine bytes, {len(worlds):,} packed bytes ({pack.stat().st_size:,} decoded), {len(tracks)} on-demand tracks')

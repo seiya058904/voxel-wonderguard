@@ -20,6 +20,8 @@ routes = json.loads(Path("evidence/v11/controls.json").read_text(encoding="utf8"
 logs = []
 issues = []
 visited = []
+tracks = set()
+intervals = []
 
 # Emscripten's IDBFS stores each complete file in one FILE_DATA value.
 READ = """async ([map,diff])=>{
@@ -78,6 +80,18 @@ def console(msg):
     if "Godot Engine" in msg.text or "VoxelWonderguard" in msg.text:
         log(msg.text)
 
+def record_frames():
+    sample=page.evaluate("""()=>{let a=costs.slice(2).sort((a,b)=>a-b);return [a.length,...[.5,.95,.99,1].map(p=>a[Math.ceil(a.length*p)-1])]}""")
+    log('Long browser frames [start ms, interval ms, last input] '+str(page.evaluate('window.gaps') or []))
+    intervals.append(sample)
+    log("rAF n/median/p95/p99/max "+str(sample))
+
+def response(reply):
+    if reply.status>=400:
+        issues.append(f"{reply.status} {reply.url}")
+    if "/audio/" in reply.url and reply.ok:
+        tracks.add(reply.url.split("/")[-1])
+
 def boot():
     page.wait_for_function("window.wonderReady===true",timeout=145000)
     wait(1200)
@@ -120,6 +134,7 @@ def matrix():
             visited.append(state)
             if d==0:shot(f"pause-{i}")
             click(800,649,520)
+    record_frames()
     page.reload(timeout=90000)
     boot()
     shot("reopen")
@@ -194,8 +209,19 @@ with sync_playwright() as pw:
     page=browser.new_page(viewport={"width":1280,"height":720})
     page.on("console",console)
     page.on("pageerror",lambda e: issues.append(str(e)))
-    page.on("response",lambda r: issues.append(f"{r.status} {r.url}") if r.status>=400 else None)
-    page.add_init_script("""window.costs=[];let then=0;function mark(t){if(window.wonderReady&&then>0)costs.push(t-then);then=t;requestAnimationFrame(mark)}requestAnimationFrame(mark)""")
+    page.on("response",response)
+    page.add_init_script("""window.costs=[];window.gaps=[];let then=0,last="boot"
+    addEventListener("keydown",e=>last=e.code,true)
+    addEventListener("pointerdown",e=>last=[e.clientX,e.clientY],true)
+    function mark(t){
+        if(window.wonderReady&&then>0){
+            if(costs.length>1&&t-then>=100&&gaps.length<60)gaps.push([Math.round(then),Math.round(t-then),last])
+            costs.push(t-then)
+        }
+        then=t
+        requestAnimationFrame(mark)
+    }
+    requestAnimationFrame(mark)""")
     try:
         page.goto(args.url,timeout=120000,wait_until="domcontentloaded")
         shot("splash")
@@ -203,13 +229,14 @@ with sync_playwright() as pw:
         shot("home")
         if args.campaign:campaign()
         else:matrix()
+        log("Audio "+str(sorted(tracks)))
+        assert len(tracks)>=3, "Theme or ambience requests missing"
         log("PASS" if not issues else issues[:5])
         assert not issues
     except Exception:
         shot("failure")
         raise
     finally:
-        perf=page.evaluate("""()=>{let a=costs.slice(2).sort((a,b)=>a-b);return [a.length,...[.5,.95,.99,1].map(p=>a[Math.ceil(a.length*p)-1])]}""")
-        log("rAF n/median/p95/p99/max "+str(perf))
-        (folder/"report.json").write_text(json.dumps(dict(events=logs,issues=issues,slots=visited,raf=perf),ensure_ascii=False,indent=2),encoding="utf8")
+        record_frames()
+        (folder/"report.json").write_text(json.dumps(dict(events=logs,issues=issues,slots=visited,raf=intervals,audio=sorted(tracks)),ensure_ascii=False,indent=2),encoding="utf8")
         browser.close()

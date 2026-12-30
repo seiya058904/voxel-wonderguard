@@ -29,3 +29,47 @@ python tools/browser_check.py http://127.0.0.1:8124/ campaign --campaign
 ```
 
 The first pass visits the guide and starts a battle in every map and difficulty. It builds, upgrades, casts, checks the saved state in IndexedDB and reloads the final battle. The campaign uses the normal economy on the first island at easy difficulty and continues past wave 20. Both use new browser contexts and real keyboard and pointer events. Browser animation callback intervals include scheduling and capture overhead. They cannot be compared directly with Godot post-draw intervals.
+
+## Measured results
+
+Each cell lists **load / peak / P95 / P99** in milliseconds followed by **static / video memory change** in MiB. [Raw capture](switches.json) includes every interval, memory snapshots, compilation counters and separate probes.
+
+### Cold selections
+
+| Island | 1.0.0 | 1.1.0 |
+| :-- | --: | --: |
+| 晴日水车谷 | 145.32/145.32/17.06/17.14/+5.84/+0.55 | 63.82/42.72/16.92/18.69/+11.59/+4.27 |
+| 云海红叶栈 | 78.60/78.60/17.21/17.32/-4.10/-0.55 | 21.10/21.10/16.97/17.22/+7.39/+3.72 |
+| 极光冰港 | 104.17/104.17/17.14/17.26/-7.50/-1.83 | 92.18/25.17/19.66/23.41/+4.95/+2.45 |
+| 书页王国 | 139.89/139.89/17.17/17.30/-9.02/-2.28 | 128.98/25.40/19.79/23.31/+3.93/+1.90 |
+| 星钟天文台 | 96.47/96.47/17.23/17.41/-9.21/-2.92 | 108.83/34.13/17.05/28.15/+3.82/+1.25 |
+| 糖霜小火车 | 145.20/145.20/16.98/17.16/-6.75/-2.34 | 130.19/37.83/17.12/24.93/+5.68/+1.82 |
+| 锦鲤灯会 | 134.00/134.00/17.18/17.35/+0.70/-0.41 | 58.93/39.07/20.47/22.07/+11.09/+3.86 |
+| 深海螺屋 | 117.89/117.89/16.93/17.09/-4.09/-1.46 | 80.20/35.41/16.99/30.54/+7.56/+2.71 |
+
+Mean time to the first target frame fell from 120.19 to 85.53 ms (28.8% lower). The longest interval across all eight windows went from 145.32 to 42.72 ms. The mean time spent in the click handler changed from 100.15 to 0.25 ms.
+
+### Hot selections
+
+| Island | 1.0.0 | 1.1.0 |
+| :-- | --: | --: |
+| 晴日水车谷 | 95.00/95.00/17.12/17.21/+4.25/+0.55 | 17.61/17.61/17.03/17.29/+0.01/+0.00 |
+| 云海红叶栈 | 69.42/69.42/17.12/17.53/-4.22/-0.55 | 17.40/17.40/16.90/17.18/+0.01/+0.00 |
+| 极光冰港 | 69.97/69.97/17.01/17.23/-7.97/-1.83 | 22.78/22.78/19.64/20.20/+0.01/+0.00 |
+| 书页王国 | 56.49/56.49/17.08/17.20/-9.89/-2.28 | 14.77/20.41/19.75/20.20/+0.01/+0.00 |
+| 星钟天文台 | 41.26/41.26/17.23/17.34/-9.95/-2.92 | 17.60/17.60/17.05/17.17/+0.01/+0.00 |
+| 糖霜小火车 | 60.07/60.07/17.16/17.37/-7.65/-2.34 | 17.60/17.60/16.94/17.18/+0.01/+0.00 |
+| 锦鲤灯会 | 98.80/98.80/17.15/17.49/+0.33/-0.41 | 22.88/22.88/19.74/20.03/+0.01/+0.00 |
+| 深海螺屋 | 63.62/63.62/16.96/17.32/-4.65/-1.46 | 17.87/17.87/17.19/17.62/+0.01/+0.00 |
+
+Mean time to the first target frame fell from 69.33 to 18.56 ms (73.2% lower). The longest interval across all eight windows went from 98.80 to 22.88 ms. The mean time spent in the click handler changed from 54.15 to 2.92 ms.
+
+### What changed
+
+The old click handler built the whole terrain, route and animated scenery synchronously. A separate synchronous probe of the retained source recipe and baked equivalent (`res://qa/stage_bench.gd`) averaged 107.67 ms for procedural construction, 7.12 ms for loading and 0.54 ms for mounting. The probe reuses a process and already loaded dependencies. It excludes the queue, draw and presentation, so its times do not add up to the first-frame result.
+
+The new desktop path can keep drawing while a scene loads. It retains two prior islands and one prepared scene, with at most one resource request in flight. Reusing a scene also avoids new pipeline compilations on the measured revisits. In a separate 96-selection test with extra rapid clicks, the end-of-pass node count remained at 175 from pass 2 through 12. Static allocations were 178.72 MiB on pass 2 and 178.68 MiB on pass 12. This is a short eviction test.
+
+**Trade-offs.** Cold mean P99 increased from 17.25 to 23.54 ms. The observatory took 12.36 ms longer to appear, even as its worst frame fell from 96.47 to 34.13 ms. Mean cold memory change was +7.00 MiB of static allocations and +2.75 MiB of video memory in 1.1.0. Repeated selections added less than 0.01 MiB on average. An experimental all-shader warmup increased mean cold P99 to 36.36 ms, so the shipped build restricts explicit warmup to combat effects during the title screen. A separate experimental run with concurrent browser and video work saw a 327.98 ms frame. It is excluded from the paired runs above.
+
+The one-to-two-second desktop stall was not reproduced in this configuration. Pipeline counters and viewport GPU timings cannot isolate driver compilation or uploads. On another GPU or with empty driver caches the result may differ. The WebGL path uses single-threaded scene mounting and may pause on first shader use. The desktop numbers do not apply to it.

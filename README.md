@@ -38,7 +38,7 @@ Build a six-unit roster from **48 defenders** and inspect **56 enemies** in the 
 | Zoom, rotate, pan, reset | Wheel, right drag, middle drag, **R** |
 | Hide the interface | **H** |
 
-**Browser** · Use a desktop browser with WebGL 2 and hardware acceleration. Allow time for the first scene to compile. Click to enable sound. Long music loops download on demand. Your progress stays in this browser's site data. Use one tab, return to the menu before closing, and avoid clearing site data.
+**Browser** · Use a desktop browser with WebGL 2 and hardware acceleration. Allow time for the first scene to compile. Click to enable sound. The engine and game data are compressed for download. Long music loops download on demand. Your progress stays in this browser's site data. Use one tab, return to the menu before closing, and avoid clearing site data.
 
 **Windows x64** · Extract the whole archive, then run `VoxelWonderguard.exe` beside `VoxelWonderguard.pck`. This unsigned build works offline with Forward+ lighting and the full set of character shaders. The interface is in Simplified Chinese on both platforms.
 

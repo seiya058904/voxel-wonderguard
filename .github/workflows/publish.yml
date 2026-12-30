@@ -62,6 +62,11 @@ jobs:
           godot --headless --path game --export-release "Windows Desktop" ../build/windows/VoxelWonderguard.exe |& tee evidence/windows.log
           godot --headless --path game --export-release Web ../build/web/index.html |& tee evidence/web.log
           if grep -E '^(SCRIPT )?ERROR:' evidence/*.log; then exit 1; fi
+          for log in evidence/windows.log evidence/web.log; do
+            for map in {0..7}; do grep -Fq "res://baked/isle$map.scn" "$log"; done
+            if grep -F 'res://qa/' "$log"; then exit 1; fi
+          done
+          if grep -E 'res://audio/.*[.]ogg' evidence/web.log; then exit 1; fi
           python3 tools/package.py
           python3 tools/site.py
           printf '%s\n' "$GITHUB_SHA" > build/site/revision.txt

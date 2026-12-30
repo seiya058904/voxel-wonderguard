@@ -50,7 +50,7 @@ button{border:2px solid #ffe3a1;background:#ffca58;color:#382816;font-weight:bol
 <script src="index.js?v=@@REV@@"></script>
 <script>
 const config=@@CONFIG@@
-const total=@@ENGINE_BYTES@@+config.fileSizes["index.pck"]
+const total=@@ENGINE_BYTES@@+@@PACK_BYTES@@
 const label=document.querySelector("#progress"),bar=document.querySelector("#fill")
 let packed=0, engineBytes=0
 function show(){
@@ -58,12 +58,13 @@ function show(){
  bar.style.width=Math.min(100,n*100)+"%"
  label.textContent=n>=1 ? "正在点亮第一座岛，首次进入需要一点时间" : "下载游戏　"+Math.floor(n*100)+"%"
 }
-window.loadWonderEngine=async function(){
- const file=await fetch("engine.bin")
- if(!file.ok)throw Error("无法下载游戏引擎")
- const meter=new TransformStream({transform(bytes,c){engineBytes+=bytes.length;show();c.enqueue(bytes)}})
- return new Response(file.body.pipeThrough(meter).pipeThrough(new DecompressionStream("gzip")), {headers:{"Content-Type":"application/wasm"}})
+async function unpack(url,mime,count){
+ const file=await fetch(url)
+ if(!file.ok)throw Error("无法下载游戏资源")
+ const meter=new TransformStream({transform(bytes,c){count(bytes.length);show();c.enqueue(bytes)}})
+ return new Response(file.body.pipeThrough(meter).pipeThrough(new DecompressionStream("gzip")), {headers:{"Content-Type":mime}})
 }
+window.loadWonderEngine=()=>unpack("engine.bin?v=4.7.2","application/wasm",n=>engineBytes+=n)
 function fail(message){
  label.textContent=message
  document.querySelector("#retry").hidden=false
@@ -76,7 +77,13 @@ async function play(){
  const game=new Engine(config)
  const cover=document.querySelector("#cover")
  try{
-  await game.startGame({onProgress(current){packed=Math.min(current,config.fileSizes["index.pck"]);show()}})
+  const data=unpack("worlds.bin?v=@@REV@@","application/octet-stream",n=>packed+=n)
+   .then(r=>r.arrayBuffer()).then(bytes=>{
+    if(bytes.byteLength!==config.fileSizes["index.pck"])throw Error("下载未完成")
+    return game.preloadFile(bytes,"index.pck")
+   })
+  await Promise.all([game.init(config.executable),data])
+  await game.start({args:["--main-pack","index.pck",...config.args]})
   label.textContent="正在展开晴日水车谷"
   function ready(){
    if(!window.wonderReady){requestAnimationFrame(ready);return}
