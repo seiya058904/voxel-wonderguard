@@ -17,7 +17,7 @@ pack = raw / 'index.pck'
 assert 20_000_000 < pack.stat().st_size < 51_000_000, 'Check web audio exclusions and baked islands'
 # Load the pack directly from the decoded stream into the engine's virtual
 # filesystem. Only the compressed copy is sent to Pages.
-worlds = gzip.compress(pack.read_bytes(), compresslevel=7, mtime=0)
+worlds = gzip.compress(pack.read_bytes(), compresslevel=9, mtime=0)
 assert gzip.decompress(worlds) == pack.read_bytes()
 (site / 'worlds.bin').write_bytes(worlds)
 for file in raw.glob('*.worklet.js'):
@@ -35,7 +35,7 @@ for track in tracks:
 # Pages cannot set a per-file Content-Encoding header. Stream-decompress
 # the official engine binary in the browser without hosting a second copy.
 wasm = (raw / 'index.wasm').read_bytes()
-zipped = gzip.compress(wasm, compresslevel=7, mtime=0)
+zipped = gzip.compress(wasm, compresslevel=9, mtime=0)
 assert gzip.decompress(zipped) == wasm
 (site / 'engine.bin').write_bytes(zipped)
 loader = (raw / 'index.js').read_text(encoding='utf8')
@@ -47,8 +47,10 @@ loader = loader.replace(hook, 'window.loadWonderEngine()')
 hooks = {
     "var program=GLctx.createProgram();": "wonderPrograms.submit(GLctx);var program=GLctx.createProgram();",
     "GLctx.shaderSource(GL.shaders[shader],source)": "wonderPrograms.source(GL.shaders[shader],source);GLctx.shaderSource(GL.shaders[shader],source)",
+    "GLctx.compileShader(GL.shaders[shader])": "wonderPrograms.compile(GLctx,GL.shaders[shader])",
+    "GLctx.getShaderParameter(GL.shaders[shader],pname)": "wonderPrograms.shaderParam(GLctx,GL.shaders[shader],pname)",
     "GLctx.attachShader(GL.programs[program],GL.shaders[shader])": "wonderPrograms.attach(GL.programs[program],GL.shaders[shader]);GLctx.attachShader(GL.programs[program],GL.shaders[shader])",
-    "GLctx.transformFeedbackVaryings(program,vars,bufferMode)": "wonderPrograms.skip(program);GLctx.transformFeedbackVaryings(program,vars,bufferMode)",
+    "GLctx.transformFeedbackVaryings(program,vars,bufferMode)": "wonderPrograms.skip(GLctx,program);GLctx.transformFeedbackVaryings(program,vars,bufferMode)",
     "GLctx.linkProgram(program);": "program=wonderPrograms.link(GLctx,program,GL.programs);",
 }
 assert "GLctx.bindAttribLocation" not in loader and "GLctx.detachShader" not in loader

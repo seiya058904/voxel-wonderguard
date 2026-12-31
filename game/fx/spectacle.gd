@@ -691,7 +691,7 @@ func advance(dt:float,enemies:Array) -> void:
 	clock+=dt
 	foes.contact()
 	commands.advance(enemies)
-	if clock>1800. and clock-_last_fx>2.5:
+	if clock>1800. and clock-_last_fx>2.5 and commands.alive.is_empty() and foes.strikes.is_empty():
 		bits.reset()
 		halos.reset()
 		volumes.reset()

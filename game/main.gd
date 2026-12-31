@@ -54,7 +54,7 @@ var _map:=-1
 # Keep the active scene and two previous dioramas. A single threaded load
 # may finish after another selection. Never attach a stale request.
 var _recent_islands:Dictionary={}
-var _fetching:=-1
+var _in_flight:Dictionary={} # id -> file path
 var _failed_ids:={}
 var _prepared:PackedScene
 var _prepared_id:=-1
@@ -196,25 +196,33 @@ func _show(id:String)->void:
 	if id!="battle" and ghost:ghost.hide()
 	hud.queue_redraw()
 
-func _request(id:int)->void:
-	if _failed_ids.has(id) or id==_map or _recent_islands.has(id) or id==_prepared_id or _fetching>=0:return
+func _request(id:int,urgent:bool=false)->void:
+	if _failed_ids.has(id) or id==_map or _recent_islands.has(id) or id==_prepared_id or _in_flight.has(id):return
+	if not urgent and not _in_flight.is_empty():return
+	if _in_flight.size()>=2:return
 	if OS.has_feature("web") or not ResourceLoader.exists(Island.file(id)):return
-	if ResourceLoader.load_threaded_request(Island.file(id),"PackedScene")==OK:_fetching=id
+	var file:=Island.file(id)
+	if ResourceLoader.load_threaded_request(file,"PackedScene")==OK:_in_flight[id]=file
 
 func _pump_maps(dt:float)->void:
-	if _fetching>=0:
-		var file:=Island.file(_fetching)
-		var status:=ResourceLoader.load_threaded_get_status(file)
-		if status!=ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			_prepared=ResourceLoader.load_threaded_get(file) as PackedScene
-			_prepared_id=_fetching if _prepared else -1
-			if not _prepared:_failed_ids[_fetching]=true
-			_fetching=-1
+	if not _in_flight.is_empty():
+		for id:int in _in_flight.keys():
+			var file:String=_in_flight[id]
+			var status:=ResourceLoader.load_threaded_get_status(file)
+			if status!=ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				_in_flight.erase(id)
+				var loaded:=ResourceLoader.load_threaded_get(file) as PackedScene
+				if not loaded:
+					_failed_ids[id]=true
+				elif id==map_choice or _prepared_id!=map_choice:
+					_prepared=loaded
+					_prepared_id=id
 	if page=="maps" and _map!=map_choice:
 		_map_wait+=dt
 		if _prepared_id!=map_choice and not _recent_islands.has(map_choice):
-			_request(map_choice)
-			if _fetching>=0:return
+			_request(map_choice,true)
+			if _in_flight.has(map_choice):return
+			if not _in_flight.is_empty() and not _failed_ids.has(map_choice):return
 		_reveal()
 	elif page=="maps" and hud.over.begins_with("map"):
 		var pick:=int(hud.over.substr(3))
@@ -302,7 +310,7 @@ func _maps(id:int=-1)->void:
 	if _map==map_choice or _recent_islands.has(map_choice) or _prepared_id==map_choice:
 		_reveal()
 	else:
-		_request(map_choice)
+		_request(map_choice,true)
 
 func _reveal()->void:
 	_load_map(map_choice)
@@ -479,11 +487,11 @@ func _run(dt:float)->void:
 
 func _process(delta:float)->void:
 	if _closing or page=="loading":return
-	book.poll()
-	_pump_maps(delta)
-	if is_instance_valid(_warm) and page=="title" and _seconds>.15 and _fetching<0:
-		_warm.step()
 	var dt:=minf(delta,.125)
+	book.poll()
+	_pump_maps(dt)
+	if is_instance_valid(_warm) and page=="title" and _seconds>.15 and _in_flight.is_empty():
+		_warm.step()
 	fade=move_toward(fade,0.,dt*2.2)
 	var playing:=page=="battle"
 	if in_game:
@@ -873,11 +881,15 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and not qa and not _closing:
 		_drag=0
 		hud.down=""
-		if book.prefs.unfocus and page=="battle":_pause()
+		if page=="battle":
+			if book.prefs.unfocus:_pause()
+			elif in_game:_store_game()
 
 func _quit_game(confirmed:=false)->void:
 	if _closing:return
 	_closing=true
+	if _reader and _reader.is_started():
+		book=_reader.wait_to_finish()
 	var warned:=book.has_save_warning()
 	_store_game()
 	book.flush()
@@ -901,5 +913,7 @@ func _quit_game(confirmed:=false)->void:
 
 func _exit_tree()->void:
 	if _reader and _reader.is_started():_reader.wait_to_finish()
-	if _fetching>=0:ResourceLoader.load_threaded_get(Island.file(_fetching))
+	for id:int in _in_flight.keys():
+		ResourceLoader.load_threaded_get(_in_flight[id])
+	_in_flight.clear()
 	if book:book.flush()

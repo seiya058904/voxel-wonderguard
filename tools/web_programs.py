@@ -74,12 +74,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Capture, directory=str(site))
                 proc.wait(timeout=15)
             server.shutdown()
 
-counts, lines, pairs = json.loads(captures[0])
-print("Programs through each island", counts)
+opening, counts, lines, pairs = json.loads(captures[0])
+print("Opening programs", opening, "through each island", counts)
+assert 40 <= opening <= len(pairs)
 assert len(counts)==8 and all(a<b for a,b in zip(counts,counts[1:]))
 assert 100 < len(pairs) <= 350 and len(lines)<16000
 assert all(len(pair)==2 for pair in pairs)
-packed = gzip.compress(json.dumps([lines,pairs],separators=(",",":")).encode(), compresslevel=6, mtime=0)
+packed = gzip.compress(json.dumps([lines,pairs],separators=(",",":")).encode(), compresslevel=9, mtime=0)
 (site / "programs.bin").write_bytes(packed)
 revision = hashlib.sha256(packed).hexdigest()[:12]
 assert html.count('const programURL=""') == 1

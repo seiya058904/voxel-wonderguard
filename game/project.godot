@@ -7,7 +7,7 @@ config/name_localized={
 "en": "Voxel Wonderguard",
 "zh": "体素奇境塔防"
 }
-config/version="1.1.1"
+config/version="1.1.2"
 config/icon="res://ui/emblem.svg"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="VoxelWonderguard"

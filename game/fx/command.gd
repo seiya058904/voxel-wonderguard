@@ -36,7 +36,10 @@ func attach(stage)->void:
 	multimesh.visible_instance_count=0
 	multimesh.custom_aabb=AABB(Vector3(-31,-3,-24),Vector3(62,21,48))
 
-func _grid()->ArrayMesh:
+static var _grid_mesh: ArrayMesh
+
+static func _grid()->ArrayMesh:
+	if _grid_mesh:return _grid_mesh
 	var cells:=[]
 	var vertices:=PackedVector3Array()
 	var uv:=PackedVector2Array()
@@ -55,6 +58,7 @@ func _grid()->ArrayMesh:
 	cells[Mesh.ARRAY_INDEX]=idx
 	var plane:=ArrayMesh.new()
 	plane.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,cells)
+	_grid_mesh=plane
 	return plane
 
 func dim(reduced:bool)->void:

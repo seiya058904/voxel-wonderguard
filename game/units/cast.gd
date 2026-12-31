@@ -26,7 +26,9 @@ const Workshop := preload("res://units/workshop.gd")
 const Surface := preload("res://units/figurine.gdshader")
 const Sockets := preload("res://units/sockets.gd")
 const TOWERS := ["bolt", "mortar", "frost", "arc", "sun", "bloom"]
+const TOWER_INDEX := {"bolt": 0, "mortar": 1, "frost": 2, "arc": 3, "sun": 4, "bloom": 5}
 const ENEMIES := ["mite", "dash", "shell", "wisp", "bloom", "ward", "boss"]
+const ENEMY_INDEX := {"mite": 0, "dash": 1, "shell": 2, "wisp": 3, "bloom": 4, "ward": 5, "boss": 6}
 const HEIGHTS := [0.40, 0.85, 0.52, 0.86, 0.65, 0.85, 1.5]
 const STRIDES := [6.5, 5.5, 4.5, 3.0, 5.3, 4.4, 2.5]
 const TURNS := [17.0, 13.5, 13.0, 14.5, 17.0, 12.5]
@@ -50,6 +52,7 @@ class Figure:
 
 class Motion:
 	var key: int
+	var index := 0
 	var slot := 0
 	var last := 0
 	var position := Vector3.ZERO
@@ -64,11 +67,15 @@ class Motion:
 	var slam := 0.0
 	var port := -1
 	var retired := false
+	var is_full := false
+	var id_offset := 0.0
+	var batch: Batch
 	var data := Color(0, 0, 0, 0)
 
 	func _init(id: int, angle: float) -> void:
 		time = fposmod(id * 4.299, 29.0)
 		yaw = angle
+		id_offset = (id % 11) * 1.237
 
 	func pose() -> Transform3D:
 		var basis := Basis(Vector3.UP, yaw)
@@ -91,28 +98,132 @@ class Batch:
 	var node := MultiMeshInstance3D.new()
 	var instances := MultiMesh.new()
 	var actors: Array[Motion] = []
+	var _use_colors := false
+	var _can_bank := false
+	var _stride := 16
+	var _buf := PackedFloat32Array()
 
 	func _init(asset: Figure) -> void:
 		geometry = asset
+		_use_colors = RenderingServer.get_current_rendering_method() == "gl_compatibility"
+		_can_bank = geometry.family == 2
+		_stride = 20 if _use_colors else 16
 		instances.transform_format = MultiMesh.TRANSFORM_3D
 		instances.use_custom_data = true
-		instances.use_colors = RenderingServer.get_current_rendering_method()=="gl_compatibility"
+		instances.use_colors = _use_colors
 		instances.mesh = geometry.mesh
 		node.multimesh = instances
 		node.extra_cull_margin = 2.2 if geometry.family == 7 else 1.1
 
 	func update(actor: Motion) -> void:
 		instances.set_instance_transform(actor.slot, actor.pose())
-		if instances.use_colors:instances.set_instance_color(actor.slot, Color.WHITE)
+		if _use_colors: instances.set_instance_color(actor.slot, Color.WHITE)
 		instances.set_instance_custom_data(actor.slot, actor.data)
+
+	func _ensure_buf(cap: int) -> void:
+		var want := cap * _stride
+		if _buf.size() == want:
+			return
+		var prev := _buf.size() / _stride
+		_buf.resize(want)
+		var stride := _stride
+		var has_col := _use_colors
+		for i in range(prev, cap):
+			var base := i * stride
+			_buf[base + 1] = 0.0
+			_buf[base + 4] = 0.0
+			_buf[base + 6] = 0.0
+			_buf[base + 9] = 0.0
+			if has_col:
+				_buf[base + 12] = 1.0
+				_buf[base + 13] = 1.0
+				_buf[base + 14] = 1.0
+				_buf[base + 15] = 1.0
 
 	func flush() -> void:
 		var count := actors.size()
-		if count > instances.instance_count:
-			instances.instance_count = maxi(4, nearest_po2(count))
-		for i in count:
-			actors[i].slot = i
-			update(actors[i])
+		if count == 0:
+			if instances.visible_instance_count != 0:
+				instances.visible_instance_count = 0
+			return
+		var cap := instances.instance_count
+		if count > cap:
+			cap = maxi(4, nearest_po2(count))
+			instances.instance_count = cap
+		_ensure_buf(cap)
+		var buf := _buf
+		var stride := _stride
+		var cd_off := 16 if _use_colors else 12
+		if not _can_bank:
+			for i in count:
+				var a := actors[i]
+				a.slot = i
+				var base := i * stride
+				var sc := a.scale
+				var c := cos(a.yaw) * sc
+				var s := sin(a.yaw) * sc
+				var p := a.position
+				buf[base] = c
+				buf[base + 2] = s
+				buf[base + 3] = p.x
+				buf[base + 5] = sc
+				buf[base + 7] = p.y
+				buf[base + 8] = -s
+				buf[base + 10] = c
+				buf[base + 11] = p.z
+				var d := a.data
+				var off := base + cd_off
+				buf[off] = d.r
+				buf[off + 1] = d.g
+				buf[off + 2] = d.b
+				buf[off + 3] = d.a
+		else:
+			for i in count:
+				var a := actors[i]
+				a.slot = i
+				var base := i * stride
+				if a.bank == 0.0:
+					var sc := a.scale
+					var c := cos(a.yaw) * sc
+					var s := sin(a.yaw) * sc
+					var p := a.position
+					buf[base] = c
+					buf[base + 1] = 0.0
+					buf[base + 2] = s
+					buf[base + 3] = p.x
+					buf[base + 4] = 0.0
+					buf[base + 5] = sc
+					buf[base + 6] = 0.0
+					buf[base + 7] = p.y
+					buf[base + 8] = -s
+					buf[base + 9] = 0.0
+					buf[base + 10] = c
+					buf[base + 11] = p.z
+				else:
+					var xform := a.pose()
+					var bx := xform.basis.x
+					var by := xform.basis.y
+					var bz := xform.basis.z
+					var o := xform.origin
+					buf[base] = bx.x
+					buf[base + 1] = by.x
+					buf[base + 2] = bz.x
+					buf[base + 3] = o.x
+					buf[base + 4] = bx.y
+					buf[base + 5] = by.y
+					buf[base + 6] = bz.y
+					buf[base + 7] = o.y
+					buf[base + 8] = bx.z
+					buf[base + 9] = by.z
+					buf[base + 10] = bz.z
+					buf[base + 11] = o.z
+				var d := a.data
+				var off := base + cd_off
+				buf[off] = d.r
+				buf[off + 1] = d.g
+				buf[off + 2] = d.b
+				buf[off + 3] = d.a
+		instances.buffer = buf
 		if instances.visible_instance_count != count:
 			instances.visible_instance_count = count
 		actors.clear()
@@ -132,12 +243,16 @@ var _queue: Array[int] = []
 var _preparing: Workshop
 var _preparing_key := -1
 var _task := -1
+var _turn_rates := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+var _foe_yaw_rate := 0.0
+var _foe_bank_rate := 0.0
+var _foe_act_rate := 0.0
 
 func _skin(skin: int) -> int:
 	return mini(_theme if skin < 0 else skin, FOE_STYLES.size() - 1)
 
 func _guard_id(kind: String, level: int, branch: int, skin: int = -1) -> int:
-	var category := maxi(0, TOWERS.find(kind))
+	var category: int = TOWER_INDEX.get(kind, 0)
 	var variant := 2 + clampi(branch, 1, 2) if level >= 4 else clampi(level - 1, 0, 2)
 	var style := mini(_theme if skin < 0 else skin, TOWER_STYLES.size() - 1)
 	return style * 64 + category * FORMS + variant
@@ -191,7 +306,7 @@ func prepare_guard(kind:String,level:int,branch:int,skin:int)->void:
 
 func prewarm(variants: Dictionary) -> void:
 	for kind in variants:
-		var index := ENEMIES.find(kind)
+		var index: int = ENEMY_INDEX.get(kind, -1)
 		if index == -1:
 			continue
 		for skin: int in variants[kind]:
@@ -347,11 +462,11 @@ func preview(kind: String, level := 1, branch := 0, skin: int = -1) -> Node3D:
 
 func enemy_preview(kind: String, skin: int = -1) -> Node3D:
 	var node := MeshInstance3D.new()
-	node.mesh = _asset(_skin(skin) * 64 + FOE_OFFSET + maxi(0, ENEMIES.find(kind))).mesh
+	node.mesh = _asset(_skin(skin) * 64 + FOE_OFFSET + int(ENEMY_INDEX.get(kind, 0))).mesh
 	return node
 
 func enemy_height(kind: String) -> float:
-	return HEIGHTS[maxi(0, ENEMIES.find(kind))]
+	return HEIGHTS[int(ENEMY_INDEX.get(kind, 0))]
 
 func clear() -> void:
 	_towers.clear()
@@ -379,10 +494,17 @@ func trim_gallery(limit: int = 16) -> void:
 func sync(towers: Array, enemies: Array, dt: float) -> void:
 	_frame += 1
 	var elapsed := clampf(dt, 0.0, 0.5)
-	for tower: Dictionary in towers:
-		_guard(tower, elapsed)
-	for enemy: Dictionary in enemies:
-		_threat(enemy, elapsed)
+	if not towers.is_empty():
+		for k in 6:
+			_turn_rates[k] = 1.0 - exp(-TURNS[k] * elapsed)
+		for tower: Dictionary in towers:
+			_guard(tower, elapsed)
+	if not enemies.is_empty():
+		_foe_yaw_rate = 1.0 - exp(-20.0 * elapsed)
+		_foe_bank_rate = 1.0 - exp(-9.0 * elapsed)
+		_foe_act_rate = 1.0 - exp(-12.0 * elapsed)
+		for enemy: Dictionary in enemies:
+			_threat(enemy, elapsed)
 	if not _remnants.is_empty():
 		_scatter(elapsed)
 	for batch: Batch in _layers.values():
@@ -412,82 +534,116 @@ func _guard(t: Dictionary, dt: float) -> void:
 		actor.port = -1
 	actor.key = key
 	actor.time += dt
-	actor.position = Vector3(t.pos.x, 0.0, t.pos.y)
-	if t.get("target", 0) == 0:
+	var pos: Vector2 = t.pos
+	actor.position = Vector3(pos.x, 0.0, pos.y)
+	var target: int = t.get("target", 0)
+	if target == 0:
 		angle += sin(actor.time * 0.85) * 0.108
-	actor.yaw = lerp_angle(actor.yaw, angle, 1.0 - exp(-TURNS[index] * dt))
-	actor.impulse = maxf(0.0, actor.impulse - dt / RECOVERY[index])
+	actor.yaw = lerp_angle(actor.yaw, angle, _turn_rates[index])
+	if actor.impulse > 0.0:
+		actor.impulse = maxf(0.0, actor.impulse - dt / RECOVERY[index])
 	var strength := actor.impulse * actor.impulse * (-1.0 if actor.port == 1 else 1.0)
 	var charge := 0.0
-	if t.get("target", 0) != 0:
+	if target != 0:
 		charge = 1.0 - smoothstep(0.0, 0.17, t.get("cooldown", 0.0))
 	actor.data = Color(actor.time, strength, actor.yaw, charge + 2.0 * t.get("heat", 0))
-	_batch(key).actors.append(actor)
+	var batch: Batch = _layers.get(key)
+	if batch == null: batch = _batch(key)
+	batch.actors.append(actor)
 
 func _threat(e: Dictionary, dt: float) -> void:
-	var index := maxi(0, ENEMIES.find(e.kind))
-	var key := _skin(e.get("skin", -1)) * 64 + FOE_OFFSET + index
 	var id: int = e.id
 	var dir: Vector2 = e.dir
 	var angle := atan2(dir.x, dir.y)
 	var actor: Motion = _enemies.get(id)
+	var index: int
+	var key: int
+	var batch: Batch
 	if actor == null:
+		index = ENEMY_INDEX.get(e.kind, 0)
+		key = _skin(e.get("skin", -1)) * 64 + FOE_OFFSET + index
 		actor = Motion.new(id, angle)
+		actor.key = key
+		actor.index = index
+		actor.scale = 0.71 if e.get("child", false) else 1.0
+		actor.is_full = e.has("poison") and e.has("fragile") and e.has("seal") and e.has("calls") and e.has("pulse") and e.has("velocity") and e.has("speed")
+		batch = _layers.get(key)
+		if batch == null: batch = _batch(key)
+		actor.batch = batch
 		_enemies[id] = actor
+	else:
+		index = actor.index
+		key = actor.key
+		batch = actor.batch
+		if batch == null:
+			batch = _layers.get(key)
+			if batch == null: batch = _batch(key)
+			actor.batch = batch
 	actor.last = _frame
-	actor.key = key
 	actor.time += dt
-	actor.position = Vector3(e.pos.x, 0.035, e.pos.y)
-	actor.scale = 0.71 if e.get("child", false) else 1.0
+	var pos: Vector2 = e.pos
+	actor.position = Vector3(pos.x, 0.035, pos.y)
 	if index == 1:
 		# Bank about the wing roots in the direction of an actual lane change.
 		var lean := -clampf(angle_difference(actor.yaw, angle) * 1.85, -.39, .39)
-		actor.bank = lerpf(actor.bank, lean, 1.0 - exp(-9.0 * dt))
+		actor.bank = lerpf(actor.bank, lean, _foe_bank_rate)
 		if absf(actor.bank) < .0001: actor.bank = 0.0
-	else:
-		actor.bank = 0.0
-	actor.yaw = lerp_angle(actor.yaw, angle, 1.0 - exp(-20.0 * dt))
-	actor.impulse = maxf(0.0, actor.impulse - dt * 11.5)
-	actor.impact_lock = maxf(0.0, actor.impact_lock - dt)
+	actor.yaw = lerp_angle(actor.yaw, angle, _foe_yaw_rate)
+	if actor.impulse > 0.0:
+		actor.impulse = maxf(0.0, actor.impulse - dt * 11.5)
+	if actor.impact_lock > 0.0:
+		actor.impact_lock = maxf(0.0, actor.impact_lock - dt)
 	var flags := 0
 	if e.slow > 0.0: flags |= 1
 	if e.burn > 0.0: flags |= 2
 	if e.stun > 0.0: flags |= 4
 	if e.shield > 0.0: flags |= 8
-	if index == 6 and e.get("rage", e.hp < e.max_hp * 0.5): flags |= 16
-	if e.get("poison", 0.0) > 0.0: flags |= 32
-	if e.get("fragile", 0.0) > 0.0: flags |= 64
-	var stride: float = e.dist * STRIDES[index] + (id % 11) * 1.237
-	# The integer carries status bits. The lower half of the fraction drives an
-	# independent transition into a sprint, ward pulse or summoning gesture.
 	var effort := 0.0
-	if index == 1:
-		effort = smoothstep(1.1, 1.61, e.get("velocity", 0.0) / maxf(0.01, e.get("speed", 1.0)))
-	elif index == 5 or (index == 6 and e.get("calls", 0) < 5):
-		var pulse: float = e.get("pulse", 1.0)
-		# Seal suppresses ward pulses, but bosses still summon on schedule.
-		if index == 6 or e.get("seal", 0.0) <= 0.0:
-			effort = 1.0 - smoothstep(0.0, 1.05 if index == 6 else 0.58, pulse)
-	actor.action = lerpf(actor.action, effort, 1.0 - exp(-12.0 * dt))
+	if actor.is_full:
+		if index == 6 and e.rage: flags |= 16
+		if e.poison > 0.0: flags |= 32
+		if e.fragile > 0.0: flags |= 64
+		if index == 1:
+			effort = smoothstep(1.1, 1.61, float(e.velocity) / maxf(0.01, float(e.speed)))
+		elif index == 5:
+			if e.seal <= 0.0:
+				effort = 1.0 - smoothstep(0.0, 0.58, float(e.pulse))
+		elif index == 6 and e.calls < 5:
+			effort = 1.0 - smoothstep(0.0, 1.05, float(e.pulse))
+	else:
+		if index == 6 and e.get("rage", e.hp < e.max_hp * 0.5): flags |= 16
+		if e.get("poison", 0.0) > 0.0: flags |= 32
+		if e.get("fragile", 0.0) > 0.0: flags |= 64
+		if index == 1:
+			effort = smoothstep(1.1, 1.61, e.get("velocity", 0.0) / maxf(0.01, e.get("speed", 1.0)))
+		elif index == 5 or (index == 6 and e.get("calls", 0) < 5):
+			var pulse: float = e.get("pulse", 1.0)
+			if index == 6 or e.get("seal", 0.0) <= 0.0:
+				effort = 1.0 - smoothstep(0.0, 1.05 if index == 6 else 0.58, pulse)
+	var stride: float = float(e.dist) * STRIDES[index] + actor.id_offset
+	if effort != 0.0 or actor.action != 0.0:
+		actor.action = lerpf(actor.action, effort, _foe_act_rate)
 	var action := actor.action
-	if index == 6 and key >> 6 == 3:
-		var calls: int = e.get("calls", 0)
-		actor.slam = maxf(0.0, actor.slam - dt / 0.69)
-		if actor.calls >= 0 and calls > actor.calls:
-			actor.slam = 1.0
-		actor.calls = calls
-		if actor.slam > 0.0:
-			flags |= 128
-			action = actor.slam
-	elif index == 6 and key >> 6 == 7:
-		# Release both shuttles into the effect pool and retract the deck lifts.
-		var calls: int = e.get("calls", 0)
-		actor.slam = maxf(0.,actor.slam - dt)
-		if actor.calls >= 0 and calls > actor.calls: actor.slam = .68
-		actor.calls = calls
-		if actor.slam > .0: flags |= 128
+	if index == 6:
+		var skin := key >> 6
+		if skin == 3:
+			var calls: int = e.calls if actor.is_full else e.get("calls", 0)
+			actor.slam = maxf(0.0, actor.slam - dt / 0.69)
+			if actor.calls >= 0 and calls > actor.calls:
+				actor.slam = 1.0
+			actor.calls = calls
+			if actor.slam > 0.0:
+				flags |= 128
+				action = actor.slam
+		elif skin == 7:
+			# Release both shuttles into the effect pool and retract the deck lifts.
+			var calls: int = e.calls if actor.is_full else e.get("calls", 0)
+			actor.slam = maxf(0.,actor.slam - dt)
+			if actor.calls >= 0 and calls > actor.calls: actor.slam = .68
+			actor.calls = calls
+			if actor.slam > .0: flags |= 128
 	actor.data = Color(actor.time, stride, actor.impulse * actor.impulse, flags + action * 0.49)
-	_batch(key).actors.append(actor)
+	batch.actors.append(actor)
 
 func fire(id: int, to := Vector2.INF) -> Vector3:
 	var actor: Motion = _towers.get(id)

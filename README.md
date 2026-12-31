@@ -5,7 +5,7 @@
 
 <p align="center">
   <a href="https://seiya058904.github.io/voxel-wonderguard/"><strong>Play in your browser</strong></a>　·　
-  <a href="https://github.com/seiya058904/voxel-wonderguard/releases/download/v1.1.1/VoxelWonderguard-1.1.1-Windows-x64.zip"><strong>Download for Windows</strong></a>　·　
+  <a href="https://github.com/seiya058904/voxel-wonderguard/releases/download/v1.1.2/VoxelWonderguard-1.1.2-Windows-x64.zip"><strong>Download for Windows</strong></a>　·　
   <a href="https://github.com/seiya058904/voxel-wonderguard/releases/download/v1.1.0/VoxelWonderguard-1.1.0-Gameplay.mp4"><strong>Gameplay film ↗</strong></a>
 </p>
 

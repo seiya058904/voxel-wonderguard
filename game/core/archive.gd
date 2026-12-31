@@ -79,9 +79,11 @@ func _adopt(source:String)->bool:
 				var dst:=ProjectSettings.globalize_path(_file(name,entry[0]))
 				var tmp:=dst+".import-%d-%d"%[OS.get_process_id(),Time.get_ticks_usec()]
 				if DirAccess.copy_absolute(entry[1],tmp)!=OK or _stamp(tmp)!=entry[2] or _parse(tmp).get("rev")!=entry[0]:
+					DirAccess.remove_absolute(tmp)
 					ok=false
 					break
 				if not _still_owned() or FileAccess.file_exists(dst) or DirAccess.rename_absolute(tmp,dst)!=OK:
+					DirAccess.remove_absolute(tmp)
 					ok=false
 					break
 		if not _release():return false
@@ -252,7 +254,7 @@ func _file(name:String, number:int) -> String:
 # Godot decimal JSON rounds small timers even with full_precision. Only the known
 # combat records contain doubles. Pack their fractional scalars as exact 8 bytes,
 # leave the profile and integer fields readable, accept earlier decimal saves.
-static func _record(row:Dictionary, unpack:bool)->void:
+static func _record(row:Dictionary, unpack:bool, buf:PackedByteArray)->void:
 	for key in row:
 		var v = row[key]
 		if unpack:
@@ -260,17 +262,20 @@ static func _record(row:Dictionary, unpack:bool)->void:
 				var data:PackedByteArray=v.substr(1).hex_decode()
 				if data.size()==8:row[key]=data.decode_double(0)
 		elif v is float and (v!=floorf(v) or absf(v)>9007199254740991.):
-			row[key]="~"+PackedFloat64Array([v]).to_byte_array().hex_encode()
+			buf.encode_double(0,v)
+			row[key]="~"+buf.hex_encode()
 
 static func _convert(body:Dictionary,unpack:bool)->Dictionary:
 	if not body.has("state") or body.state is not Dictionary:return body
 	var changed:=body if unpack else body.duplicate(true)
-	_record(changed.state,unpack)
+	var buf:=PackedByteArray()
+	if not unpack:buf.resize(8)
+	_record(changed.state,unpack,buf)
 	for field in ["towers","enemies","impacts"]:
 		var records=changed.state.get(field)
 		if records is Array:
 			for row in records:
-				if row is Dictionary:_record(row,unpack)
+				if row is Dictionary:_record(row,unpack,buf)
 	return changed
 
 func _parse(file: String) -> Dictionary:

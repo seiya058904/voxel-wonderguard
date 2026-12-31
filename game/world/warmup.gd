@@ -1,8 +1,13 @@
 extends SubViewport
 ## Submit one small representative draw on alternating title frames. The view uses
-## the same MSAA and environment as play. No island scene or texture is held.
+## the same MSAA, environment and MultiMesh vertex formats as play. No island scene is held.
+const PuffShape = preload("res://fx/puff.gd")
+const RimeShape = preload("res://fx/rime.gd")
+const CommandFx = preload("res://fx/command.gd")
+const AmmoFx = preload("res://fx/ammunition.gd")
 var pending:Array[String]=[]
 var sample:MultiMeshInstance3D
+var _meshes:Dictionary={}
 var outstanding:=false
 
 func prepare(light)->void:
@@ -18,15 +23,27 @@ func prepare(light)->void:
 	var key:=DirectionalLight3D.new()
 	key.rotation=light.sun.rotation
 	add_child(key)
+	var quad:=QuadMesh.new()
+	var box:=BoxMesh.new()
+	_meshes = {
+		"res://fx/puff.gdshader": PuffShape.build(),
+		"res://fx/rime.gdshader": RimeShape.bake(),
+		"res://fx/command.gdshader": CommandFx._grid(),
+		"res://fx/ammunition.gdshader": AmmoFx.new(null)._mesh(0),
+		"res://fx/ripple.gdshader": quad,
+		"res://fx/ribbon.gdshader": quad,
+		"res://fx/scorch.gdshader": quad,
+		"res://fx/chips.gdshader": box,
+	}
 	sample=MultiMeshInstance3D.new()
+	sample.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mm:=MultiMesh.new()
 	mm.transform_format=MultiMesh.TRANSFORM_3D
-	mm.use_colors=true
+	mm.use_colors=false
 	mm.use_custom_data=true
-	mm.mesh=BoxMesh.new()
+	mm.mesh=box
 	mm.instance_count=1
 	mm.set_instance_transform(0,Transform3D.IDENTITY)
-	mm.set_instance_color(0,Color.WHITE)
 	mm.set_instance_custom_data(0,Color(.1,.1,.1,1.))
 	sample.multimesh=mm
 	add_child(sample)
@@ -42,11 +59,14 @@ func step()->void:
 		outstanding=false
 		return
 	if pending.is_empty():
+		_meshes.clear()
 		queue_free()
 		return
 	msaa_3d=get_parent().get_viewport().msaa_3d
+	var path:String=pending.pop_front()
+	sample.multimesh.mesh=_meshes.get(path, sample.multimesh.mesh)
 	var mat:=ShaderMaterial.new()
-	mat.shader=load(pending.pop_front())
+	mat.shader=load(path)
 	sample.material_override=mat
 	render_target_update_mode=SubViewport.UPDATE_ONCE
 	outstanding=true

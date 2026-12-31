@@ -162,16 +162,21 @@ func _health_strip(faces:Array[Rect2])->void:
 		var cell:=Vector2i(floori(q.x/cell_x),floori(q.y/cell_y))
 		if used.has(cell):continue
 		# Check the nearest horizontal, vertical and diagonal neighbour only.
-		var rx:=Vector2i(-1 if fposmod(q.x,cell_x)<cell_x*.5 else 1,0)
-		var ry:=Vector2i(0,-1 if fposmod(q.y,cell_y)<cell_y*.5 else 1)
-		var skip:=false
-		for n in [cell+rx,cell+ry,cell+rx+ry]:
-			if not used.has(n):continue
-			var space:Vector2=(q-used[n]).abs()
-			if space.x<wide and space.y<cell_y*.72:
-				skip=true
-				break
-		if skip:continue
+		var rx:= -1 if fposmod(q.x,cell_x)<cell_x*.5 else 1
+		var ry:= -1 if fposmod(q.y,cell_y)<cell_y*.5 else 1
+		var lim_y:=cell_y*.72
+		var n1:=Vector2i(cell.x+rx,cell.y)
+		if used.has(n1):
+			var d1:Vector2=(q-used[n1]).abs()
+			if d1.x<wide and d1.y<lim_y:continue
+		var n2:=Vector2i(cell.x,cell.y+ry)
+		if used.has(n2):
+			var d2:Vector2=(q-used[n2]).abs()
+			if d2.x<wide and d2.y<lim_y:continue
+		var n3:=Vector2i(cell.x+rx,cell.y+ry)
+		if used.has(n3):
+			var d3:Vector2=(q-used[n3]).abs()
+			if d3.x<wide and d3.y<lim_y:continue
 		used[cell]=q
 		if hurt:bar(frame(q,wide,5.6),foe.hp/foe.max_hp,RED if foe.slow<=0. else Color("9be6ff"))
 		if foe.shield>0.:
@@ -189,21 +194,38 @@ func boss_bounds(foe:Dictionary={})->Rect2:
 	var tall:=top*.86*cos(pitch)+2.22*sin(pitch)
 	return frame(pivot,breadth*span,tall*span)
 
+var _ring_pts:=PackedVector2Array()
+var _ring_fill:=PackedVector2Array()
+
 func _range(at_pos:Vector2,r:float,col:Color,filled:bool)->void:
 	var q:Vector2=cam.project(at_pos,.06)
 	var x:Vector2=cam.project(at_pos+Vector2(r,0),.06)-q
 	var z:Vector2=cam.project(at_pos+Vector2(0,r),.06)-q
-	var pts:=PackedVector2Array()
-	for i in 89:
-		var a:=i*TAU/88.+_phase*.18
-		pts.append(q+x*cos(a)+z*sin(a))
+	if _ring_pts.size()!=89:
+		_ring_pts.resize(89)
+		_ring_fill.resize(88)
+	var phase:=_phase*.18
+	var step:=TAU/88.
+	var cp:=cos(phase)
+	var sp:=sin(phase)
+	var cs:=cos(step)
+	var ss:=sin(step)
+	var c:=cp
+	var s:=sp
+	for i in 88:
+		var pt:=q+x*c+z*s
+		_ring_pts[i]=pt
+		_ring_fill[i]=pt
+		var nc:=c*cs-s*ss
+		s=s*cs+c*ss
+		c=nc
+	_ring_pts[88]=_ring_pts[0]
 	if filled:
-		var inside:=pts.slice(0,88)
-		draw_colored_polygon(inside,Color(col,.10))
-	draw_polyline(pts,Color("03253aab"),5.5,true)
-	draw_polyline(pts,Color(col,.95),2.6,true)
+		draw_colored_polygon(_ring_fill,Color(col,.10))
+	draw_polyline(_ring_pts,Color("03253aab"),5.5,true)
+	draw_polyline(_ring_pts,Color(col,.95),2.6,true)
 	if not filled:
-		for i in range(0,88,22):gem(pts[i],5.2,col)
+		for i in range(0,88,22):gem(_ring_pts[i],5.2,col)
 
 func _head()->void:
 	var right:bool=prefs.rightbar

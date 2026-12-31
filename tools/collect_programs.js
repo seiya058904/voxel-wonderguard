@@ -48,6 +48,7 @@
   const start = performance.now()
   await frames(26)
   while (performance.now() - start < 3000) await frames(1)
+  const opening = pairs.length
   const bounds = canvas.getBoundingClientRect()
   const scale = Math.min(bounds.width/1600, bounds.height/900)
   async function click(x,y) {
@@ -68,7 +69,7 @@
   await press("Enter",13)
   const demoStart = performance.now()
   await frames(36)
-  while (performance.now() - demoStart < 2600) await frames(1)
+  while (performance.now() - demoStart < 4200) await frames(1)
   await press("Escape",27)
   await press("Escape",27)
   await press("Enter",13)
@@ -78,8 +79,7 @@
     await frames(3)
     counts.push(pairs.length)
   }
-  // First battle, placement preview and the first spell. This profile only
-  // exists for the duration of the build and never ships with the site.
+  // First battle, placement preview, upgrade, combat and the first spell.
   await press("Enter",13)
   await frames(6)
   await press("Digit1",49)
@@ -88,9 +88,13 @@
   await press("KeyU",85)
   await press("Escape",27)
   await press("Space",32)
-  await frames(8)
+  const waveStart = performance.now()
+  await frames(20)
+  while (performance.now() - waveStart < 1400) await frames(1)
   await press("KeyF",70)
   await click(850,370)
-  await frames(36)
-  await fetch("/@@TOKEN@@", {method:"POST",body:JSON.stringify([counts,Array.from(lines.keys()),pairs])})
+  const castStart = performance.now()
+  await frames(24)
+  while (performance.now() - castStart < 1200) await frames(1)
+  await fetch("/@@TOKEN@@", {method:"POST",body:JSON.stringify([opening,counts,Array.from(lines.keys()),pairs])})
 })()

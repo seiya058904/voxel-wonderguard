@@ -74,6 +74,8 @@ var _pending_orders: Array[Dictionary] = []
 var _path := PackedVector2Array()
 var _route_id := 0
 var _lengths := PackedFloat64Array()
+var _inv_seg_len := PackedFloat64Array()
+var _same_tan := PackedByteArray()
 var _tangents := PackedVector2Array()
 var _segments := PackedVector2Array()
 var _schedule := {}
@@ -88,6 +90,7 @@ var _recruits: Array[Dictionary] = []
 var _dirty := false
 var _base_hp := 0.0
 var _repaired := false
+const _TICK_EPS := TICK + EPSILON
 
 
 func setup(path: PackedVector2Array, mode: int = 0, island: int = 0) -> void:
@@ -133,6 +136,8 @@ func _route(path: PackedVector2Array) -> void:
 	path_length = 0.0
 	_path.clear()
 	_lengths.clear()
+	_inv_seg_len.clear()
+	_same_tan.clear()
 	_tangents.clear()
 	_segments.clear()
 	for point in path:
@@ -146,7 +151,9 @@ func _route(path: PackedVector2Array) -> void:
 			if size < 0.0001:
 				continue
 			path_length += size
-			var dir := segment / size
+			var inv := 1.0 / size
+			_inv_seg_len.append(inv)
+			var dir := segment * inv
 			if _segments.is_empty():
 				_tangents.append(dir)
 			else:
@@ -157,6 +164,10 @@ func _route(path: PackedVector2Array) -> void:
 		_path.append(point)
 	if not _segments.is_empty():
 		_tangents.append(_segments[-1])
+		var n := _segments.size()
+		_same_tan.resize(n)
+		for i in n:
+			_same_tan[i] = 1 if _tangents[i].is_equal_approx(_tangents[i + 1]) else 0
 
 
 static func default_skin(island: int) -> int:
@@ -481,94 +492,133 @@ func _overtake() -> void:
 func _locate(e: Dictionary) -> void:
 	var seg: int = e.segment
 	var dist: float = e.dist
-	while seg + 1 < _segments.size() and _lengths[seg + 1] <= dist:
+	var seg_count := _segments.size()
+	var prev_seg := seg
+	while seg + 1 < seg_count and _lengths[seg + 1] <= dist:
 		seg += 1
-	e.segment = seg
+	if seg != prev_seg:
+		e.segment = seg
 	var along := dist - _lengths[seg]
-	var f := along / (_lengths[seg + 1] - _lengths[seg])
-	var heading := _tangents[seg].lerp(_tangents[seg + 1], f).normalized()
-	e.dir = heading
-	if e.side != 0 and absf(e.lane - e.side * TRACK) > EPSILON:
-		var steering: float = e.side * (1.0 - absf(e.lane) / TRACK) * 0.55
-		e.dir = (heading + heading.orthogonal() * steering).normalized()
-	e.pos = _path[seg] + _segments[seg] * along + heading.orthogonal() * e.lane
+	var heading: Vector2
+	if _same_tan[seg]:
+		heading = _tangents[seg]
+	else:
+		heading = _tangents[seg].lerp(_tangents[seg + 1], along * _inv_seg_len[seg]).normalized()
+	var ortho := Vector2(-heading.y, heading.x)
+	var side: int = e.side
+	var lane: float = e.lane
+	if side != 0 and absf(lane - side * TRACK) > EPSILON:
+		var steering: float = side * (1.0 - absf(lane) / TRACK) * 0.55
+		e.dir = (heading + ortho * steering).normalized()
+	else:
+		e.dir = heading
+	e.pos = _path[seg] + _segments[seg] * along + ortho * lane
 
 
 func _countdown(value: float) -> float:
 	# A JSON round trip can move an exact expiry by a few units in the last place.
-	return 0.0 if value <= TICK + EPSILON else value - TICK
+	return 0.0 if value <= _TICK_EPS else value - TICK
 
 
 func _walk(e: Dictionary) -> void:
-	e.age += TICK
-	if e.act_left > 0.0:
-		e.act_left = _countdown(e.act_left)
-		if e.act_left <= 0.0:
-			e.combo = 0
+	var age: float = e.age + TICK
+	e.age = age
+	var kind: String = e.kind
+	if kind == "boss":
+		var act: float = e.act_left
+		if act > 0.0:
+			if act <= _TICK_EPS:
+				e.act_left = 0.0
+				e.combo = 0
+			else:
+				e.act_left = act - TICK
 	if e.burn > 0.0 or e.poison > 0.0:
 		_tick_damage(e)
 		if e.hp <= 0.0:
 			return
-	if e.immunity > 0.0:
-		e.immunity = _countdown(e.immunity)
-	if e.fragile > 0.0:
-		e.fragile = _countdown(e.fragile)
-	if e.mark > 0.0:
-		e.mark = _countdown(e.mark)
-	if e.seal > 0.0:
-		e.seal = _countdown(e.seal)
-	if e.beacon > 0.0:
-		e.beacon = _countdown(e.beacon)
-	if e.push_lock > 0.0:
-		e.push_lock = _countdown(e.push_lock)
-	if e.slow > 0.0:
-		e.slow = _countdown(e.slow)
-		if e.slow == 0.0:
+	var v: float = e.immunity
+	if v > 0.0:
+		e.immunity = 0.0 if v <= _TICK_EPS else v - TICK
+	v = e.fragile
+	if v > 0.0:
+		e.fragile = 0.0 if v <= _TICK_EPS else v - TICK
+	v = e.mark
+	if v > 0.0:
+		e.mark = 0.0 if v <= _TICK_EPS else v - TICK
+	v = e.seal
+	if v > 0.0:
+		e.seal = 0.0 if v <= _TICK_EPS else v - TICK
+	v = e.beacon
+	if v > 0.0:
+		e.beacon = 0.0 if v <= _TICK_EPS else v - TICK
+	v = e.push_lock
+	if v > 0.0:
+		e.push_lock = 0.0 if v <= _TICK_EPS else v - TICK
+	var slow: float = e.slow
+	if slow > 0.0:
+		if slow <= _TICK_EPS:
+			e.slow = 0.0
 			e.chill = 0.0
-	if e.stun > 0.0:
-		e.stun = _countdown(e.stun)
+			slow = 0.0
+		else:
+			e.slow = slow - TICK
+	v = e.stun
+	if v > 0.0:
+		e.stun = 0.0 if v <= _TICK_EPS else v - TICK
 		e.velocity = 0.0
 		return
-	if e.push > 0.0:
-		e.push = _countdown(e.push)
+	v = e.push
+	if v > 0.0:
+		e.push = 0.0 if v <= _TICK_EPS else v - TICK
 		e.velocity = 0.0
-		e.dist = maxf(0.0, e.dist - 2.25 * TICK)
-		while e.segment > 0 and _lengths[e.segment] > e.dist:
-			e.segment -= 1
+		var nd := maxf(0.0, float(e.dist) - 2.25 * TICK)
+		e.dist = nd
+		var s: int = e.segment
+		while s > 0 and _lengths[s] > nd:
+			s -= 1
+		e.segment = s
 		_locate(e)
 		return
 	var speed: float = e.speed
-	match e.kind:
-		"dash":
-			# 50 burst ticks out of 216. Integer phase keeps seam ticks stable on reload.
-			if e.seal == 0.0 and (roundi(e.age / TICK) + e.id % 4 * 12) % 216 < 50:
-				speed *= 1.72
-		"ward":
-			e.pulse -= TICK
-			if e.pulse <= EPSILON and e.seal == 0.0:
-				_ward(e)
-		"boss":
-			if not e.rage and e.hp <= e.max_hp * 0.5 + EPSILON:
-				e.rage = true
-				# Keep an imminent rally on time. A new charge is telegraphed
-				# even at 3x. Older checkpoints finish this wave as recorded.
-				e.pulse = 0.0 if _legacy_rally or e.calls >= RALLY_LIMIT else minf(e.pulse, RALLY_WINDUP)
-			if e.rage:
-				speed *= 1.36
-			e.pulse -= TICK
-			if e.pulse <= EPSILON and e.calls < RALLY_LIMIT:
-				_rally(e)
-	e.velocity = speed * (1.0 - e.chill)
-	var goal: float = e.side * TRACK
-	if absf(e.lane - goal) > EPSILON:
+	if kind == "dash":
+		# 50 burst ticks out of 216. Integer phase keeps seam ticks stable on reload.
+		if e.seal == 0.0 and (roundi(age / TICK) + int(e.id) % 4 * 12) % 216 < 50:
+			speed *= 1.72
+	elif kind == "ward":
+		var pulse: float = e.pulse - TICK
+		e.pulse = pulse
+		if pulse <= EPSILON and e.seal == 0.0:
+			_ward(e)
+	elif kind == "boss":
+		var rage: bool = e.rage
+		if not rage and e.hp <= e.max_hp * 0.5 + EPSILON:
+			rage = true
+			e.rage = true
+			# Keep an imminent rally on time. A new charge is telegraphed
+			# even at 3x. Older checkpoints finish this wave as recorded.
+			e.pulse = 0.0 if _legacy_rally or e.calls >= RALLY_LIMIT else minf(e.pulse, RALLY_WINDUP)
+		if rage:
+			speed *= 1.36
+		var pulse: float = e.pulse - TICK
+		e.pulse = pulse
+		if pulse <= EPSILON and e.calls < RALLY_LIMIT:
+			_rally(e)
+	var vel: float = speed if slow == 0.0 else speed * (1.0 - float(e.chill))
+	e.velocity = vel
+	var side: int = e.side
+	var lane: float = e.lane
+	var goal: float = side * TRACK
+	if absf(lane - goal) > EPSILON:
 		# Ease into the passing lane with a short turn.
-		var curve := 1.0 - absf(e.lane) / TRACK
-		e.lane = move_toward(e.lane, goal, TICK * (0.64 + 1.95 * curve))
-	e.dist += e.velocity * TICK
-	if e.dist + EPSILON >= path_length:
-		lives = maxi(0, lives - e.loss)
+		var curve := 1.0 - absf(lane) / TRACK
+		lane = move_toward(lane, goal, TICK * (0.64 + 1.95 * curve))
+		e.lane = lane
+	var dist: float = float(e.dist) + vel * TICK
+	e.dist = dist
+	if dist + EPSILON >= path_length:
+		lives = maxi(0, lives - int(e.loss))
 		events.append({
-			"type": "leak", "id": e.id, "kind": e.kind, "pos": _path[-1], "loss": e.loss, "skin": e.skin,
+			"type": "leak", "id": e.id, "kind": kind, "pos": _path[-1], "loss": e.loss, "skin": e.skin,
 		})
 		_retire(e)
 	else:
@@ -737,7 +787,7 @@ func _unlock(t: Dictionary) -> void:
 func _aim(t: Dictionary) -> void:
 	t.cooldown -= TICK
 	var stats: Dictionary = t.stats
-	var reach: float = stats.range * stats.range
+	var reach: float = stats.range_sq
 	if t.cooldown > EPSILON:
 		if t.target != 0:
 			var tracked: Dictionary = _enemy_index.get(t.target, {})
@@ -866,8 +916,9 @@ func _fire(t: Dictionary, primary: Dictionary) -> void:
 	elif trait_id == "horizon" and t.volley % 4 == 0:
 		shot.field = 1.80
 		shot.proc = true
+		var field_sq := 1.80 * 1.80
 		for e in enemies:
-			if e.hp > 0.0 and point.distance_squared_to(e.pos) <= shot.field * shot.field:
+			if point.distance_squared_to(e.pos) <= field_sq and e.hp > 0.0:
 				_chill(e, 0.25, 0.90)
 	if t.kind == "arc":
 		for e in targets:
@@ -890,8 +941,10 @@ func _fire(t: Dictionary, primary: Dictionary) -> void:
 		if splash > 0.0:
 			var ratio := 0.22 if trait_id == "ripple" else (0.60 if trait_id == "brew" else 0.80)
 			var force: float = stats.damage * ratio
+			var splash_sq := splash * splash
+			var pid: int = primary.id
 			for e in enemies:
-				if e.id != primary.id and point.distance_squared_to(e.pos) <= splash * splash:
+				if point.distance_squared_to(e.pos) <= splash_sq and e.id != pid and e.hp > 0.0:
 					_hit(e, force, t.kind, t.id)
 
 
@@ -991,16 +1044,19 @@ func _face(t: Dictionary, enemy: Dictionary) -> void:
 func _choose(center: Vector2, radius_sq: float, priority: int, used: Dictionary = {}) -> Dictionary:
 	var chosen := {}
 	var best := -INF
+	var has_used := not used.is_empty()
 	for e in enemies:
-		if e.hp <= 0.0:
-			continue
 		var distance := center.distance_squared_to(e.pos)
-		if distance > radius_sq or used.has(e.id):
+		if distance > radius_sq:
 			continue
-		var score: float = e.dist
-		if priority == 1:
+		if e.hp <= 0.0 or (has_used and used.has(e.id)):
+			continue
+		var score: float
+		if priority == 0:
+			score = e.dist
+		elif priority == 1:
 			score = e.max_hp + e.max_shield
-		elif priority == 2:
+		else:
 			score = -distance
 		# Two lanes often reach the same metre after a stun. Keep spawn order
 		# for ties instead of letting a JSON rounding bit change the chosen lane.
@@ -1076,10 +1132,11 @@ func _strike(t: Dictionary, targets: Array[Dictionary], relay: int = 0) -> void:
 
 func _petal_target(center: Vector2, radius: float) -> Vector2:
 	var nearest := (radius + 2.0) * (radius + 2.0)
+	var min_sq := radius * radius
 	var result := Vector2.INF
 	for e in enemies:
 		var distance := center.distance_squared_to(e.pos)
-		if e.hp > 0.0 and distance > radius * radius and distance < nearest:
+		if distance > min_sq and distance < nearest and e.hp > 0.0:
 			nearest = distance
 			result = e.pos
 	return result
@@ -1095,46 +1152,53 @@ func _chill(e: Dictionary, strength: float, duration: float) -> void:
 func _freeze(t: Dictionary, center: Vector2, radius: float, petals: Vector2 = Vector2.INF) -> bool:
 	var thermal_shock := false
 	var radius_sq := radius * radius
+	var petals_sq := radius_sq * 0.36
 	var strength := 0.52 if t.branch == 1 else 0.34 + 0.05 * mini(2, t.level - 1)
 	var extra := petals.is_finite()
-	var blade: bool = t.stats.trait_id == "blade"
-	var axis: Vector2 = t.pos.direction_to(center) if blade else Vector2.ZERO
-	var length: float = t.pos.distance_to(center) if blade else 0.0
+	var trait_id: String = t.stats.trait_id
+	var blade: bool = trait_id == "blade"
+	var damage: float = t.stats.damage
+	var branch: int = t.branch
+	var tid: int = t.id
+	var tpos: Vector2 = t.pos
+	var axis: Vector2 = tpos.direction_to(center) if blade else Vector2.ZERO
+	var length: float = tpos.distance_to(center) if blade else 0.0
 	for e in enemies:
-		if e.hp <= 0.0:
-			continue
+		var epos: Vector2 = e.pos
 		# A target in both clouds takes exactly one hit.
-		if center.distance_squared_to(e.pos) > radius_sq and (not extra or petals.distance_squared_to(e.pos) > radius_sq * 0.36):
+		if center.distance_squared_to(epos) > radius_sq and (not extra or petals.distance_squared_to(epos) > petals_sq):
 			# Along the sword's path apply chill only. A foe in the impact
 			# area still takes the same single frost hit as other families.
-			if blade:
-				var delta: Vector2 = e.pos - t.pos
+			if blade and e.hp > 0.0:
+				var delta: Vector2 = epos - tpos
 				var depth := axis.dot(delta)
 				if depth > 0.0 and depth < length and absf(axis.cross(delta)) < 0.8:
 					_chill(e, strength, 1.35)
 			continue
-		var flash: bool = t.stats.trait_id == "flash" and e.slow == 0.0
-		if t.stats.trait_id == "seal":
+		if e.hp <= 0.0:
+			continue
+		var flash: bool = trait_id == "flash" and e.slow == 0.0
+		if trait_id == "seal":
 			e.seal = 1.35
-		elif t.stats.trait_id == "stardust" and e.shield > 0.0:
+		elif trait_id == "stardust" and e.shield > 0.0:
 			var removed: float = e.shield * 0.40
 			t.damage += removed
 			e.shield -= removed
 		_chill(e, strength, 1.35)
-		if flash or t.branch == 1:
-			_stun(e, (0.16 if flash else 0.0) + (0.32 if t.branch == 1 else 0.0))
-		if t.branch == 2:
+		if flash or branch == 1:
+			_stun(e, (0.16 if flash else 0.0) + (0.32 if branch == 1 else 0.0))
+		if branch == 2:
 			e.fragile = maxf(e.fragile, 1.35)
-		if t.stats.trait_id == "fold":
+		if trait_id == "fold":
 			e.ink = (e.ink + 1) % 3
 			if e.ink == 0:
-				_hit(e, t.stats.damage * 1.85, "frost", t.id, true)
+				_hit(e, damage * 1.85, "frost", tid, true)
 				continue
-		if t.stats.trait_id == "thermal" and e.burn > 0.0:
+		if trait_id == "thermal" and e.burn > 0.0:
 			thermal_shock = true
-			_hit(e, t.stats.damage * 2.0, "frost", t.id)
+			_hit(e, damage * 2.0, "frost", tid)
 		else:
-			_hit(e, t.stats.damage, "frost", t.id)
+			_hit(e, damage, "frost", tid)
 	return thermal_shock
 
 
@@ -1159,27 +1223,30 @@ func _detonate(impact: Dictionary) -> void:
 		"fragments": fragments,
 	}
 	events.append(blast)
-	var area: float = impact.radius * impact.radius
+	var ipos: Vector2 = impact.pos
+	var irad: float = impact.radius
+	var area: float = irad * irad
+	var splinter: bool = impact.kind == "mortar" and impact.skin == 1 and not impact.echo
+	var outer_sq := (irad + 1.75) * (irad + 1.75)
 	var dense := false
 	if impact.kind == "mortar" and impact.skin == 7:
 		# Check the live crowd before the first hit can remove a target.
 		var inside := 0
 		for e in enemies:
-			if e.hp > 0.0 and impact.pos.distance_squared_to(e.pos) <= area:
+			if ipos.distance_squared_to(e.pos) <= area and e.hp > 0.0:
 				inside += 1
 				if inside == 3:
 					dense = true
 					blast.dense = true
 					break
-	var splinter: bool = impact.kind == "mortar" and impact.skin == 1 and not impact.echo
 	var fringe: Array[Dictionary] = []
 	for e in enemies:
-		var distance: float = impact.pos.distance_squared_to(e.pos)
-		if e.hp <= 0.0:
-			continue
+		var distance: float = ipos.distance_squared_to(e.pos)
 		if distance > area:
-			if splinter and fringe.size() < 2 and distance < (impact.radius + 1.75) * (impact.radius + 1.75):
+			if splinter and fringe.size() < 2 and distance < outer_sq and e.hp > 0.0:
 				fringe.append(e)
+			continue
+		if e.hp <= 0.0:
 			continue
 		if impact.kind == "skill":
 			_stun(e, 1.05)

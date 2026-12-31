@@ -361,11 +361,18 @@ const TRAITS := [
 ]
 
 
+static var _info_cache: Dictionary = {}
+
+
 static func info(kind: String, level: int = 1, branch: int = 0, map_id: int = 0) -> Dictionary:
 	if not TOWERS.has(kind) or level < 1 or level > 4 or map_id < 0 or map_id >= TRAITS.size():
 		return {}
 	if (level == 4 and branch != 1 and branch != 2) or (level < 4 and branch != 0):
 		return {}
+	var cache_key := "%s_%d_%d_%d" % [kind, level, branch, map_id]
+	var cached = _info_cache.get(cache_key)
+	if cached != null:
+		return cached
 	var appearance: Dictionary = TOWERS[kind]
 	if map_id == 1:
 		appearance = VALLEY[kind]
@@ -383,10 +390,14 @@ static func info(kind: String, level: int = 1, branch: int = 0, map_id: int = 0)
 		appearance = DEPTHS[kind]
 	var index := level - 1 if level < 4 else 2 + branch
 	var row: Array = TOWERS[kind].rows[index]
-	return {
-		"name": appearance.name, "desc": appearance.desc, "price": row[0], "range": row[1],
+	var r: float = row[1]
+	var result := {
+		"name": appearance.name, "desc": appearance.desc, "price": row[0], "range": r,
+		"range_sq": r * r,
 		"trait_id": TRAITS[map_id][kind][0], "trait": TRAITS[map_id][kind][1],
 		"damage": float(row[2]), "interval": row[3], "radius": row[4], "targets": row[5],
 		"label": appearance.forms[index] if appearance.has("forms") else row[6],
 		"effect": appearance.get("effects", {}).get(index, row[7]),
 	}
+	_info_cache[cache_key] = result
+	return result

@@ -149,7 +149,15 @@ func _received(result:int,code:int,_headers:PackedStringArray,body:PackedByteArr
 	var clip:=AudioStreamOggVorbis.load_from_buffer(body)
 	if not clip:return
 	clip.loop=true
-	if _music.size()>=WEB_LOOPS:_music.erase(_music.keys()[0])
+	if _music.size()>=WEB_LOOPS:
+		var victim:=""
+		var keep:=[_track,TRACKS[_wanted_song] if _wanted_song>=0 else "",BEDS[_area],"valley" if _area==0 else ""]
+		for existing:String in _music.keys():
+			if existing not in keep:
+				victim=existing
+				break
+		if victim.is_empty():victim=_music.keys()[0]
+		_music.erase(victim)
 	_music[key]=clip
 	if key==TRACKS[_wanted_song]:play_song(_wanted_song)
 	elif key=="valley":
