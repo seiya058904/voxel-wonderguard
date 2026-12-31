@@ -5,7 +5,7 @@
 
 <p align="center">
   <a href="https://seiya058904.github.io/voxel-wonderguard/"><strong>Play in your browser</strong></a>　·　
-  <a href="https://github.com/seiya058904/voxel-wonderguard/releases/download/v1.1.0/VoxelWonderguard-1.1.0-Windows-x64.zip"><strong>Download for Windows</strong></a>　·　
+  <a href="https://github.com/seiya058904/voxel-wonderguard/releases/download/v1.1.1/VoxelWonderguard-1.1.1-Windows-x64.zip"><strong>Download for Windows</strong></a>　·　
   <a href="https://github.com/seiya058904/voxel-wonderguard/releases/download/v1.1.0/VoxelWonderguard-1.1.0-Gameplay.mp4"><strong>Gameplay film ↗</strong></a>
 </p>
 
@@ -46,7 +46,7 @@ Build a six-unit roster from **48 defenders** and inspect **56 enemies** in the 
 
 ## Build from source
 
-Use the standard **Godot 4.7.2 stable** editor and matching export templates. An editor launch uses the procedural island recipes when baked scenes are absent. Regenerate the scenes after changing those recipes. The bake needs a graphics backend that preserves MultiMesh buffers.
+Use the standard **Godot 4.8 stable** editor and matching export templates. An editor launch uses the procedural island recipes when baked scenes are absent. Regenerate the scenes after changing those recipes. The bake needs a graphics backend that preserves MultiMesh buffers.
 
 ```powershell
 New-Item -ItemType Directory -Force build/windows,build/web,evidence/v11,scratch

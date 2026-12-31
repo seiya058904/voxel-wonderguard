@@ -65,7 +65,7 @@ async function unpack(url,mime,count){
  const meter=new TransformStream({transform(bytes,c){count(bytes.length);show();c.enqueue(bytes)}})
  return new Response(file.body.pipeThrough(meter).pipeThrough(new DecompressionStream("gzip")), {headers:{"Content-Type":mime}})
 }
-window.loadWonderEngine=()=>unpack("engine.bin?v=4.7.2","application/wasm",n=>engineBytes+=n)
+window.loadWonderEngine=()=>unpack("engine.bin?v=4.8","application/wasm",n=>engineBytes+=n)
 function fail(message){
  label.textContent=message
  document.querySelector("#retry").hidden=false

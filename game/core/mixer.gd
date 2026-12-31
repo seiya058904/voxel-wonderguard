@@ -227,6 +227,11 @@ func _trigger(group:String,id:String,tone:float,gain:float,place:int)->void:
 	if not direct:_crowd=minf(20.,_crowd+1.)
 	if group in ["wave","clear","warning","insert","foghorn","slam","victory","defeat"]:_pending=.5 if group!="victory" else 1.65
 
+# Only submit actual changes to the audio server. Fades and ducking still advance every frame.
+func _set_mix_level(player:AudioStreamPlayer,db:float)->void:
+	if not is_equal_approx(player.volume_db,db):
+		player.volume_db=db
+
 func advance(dt: float, paused: bool = false) -> void:
 	if _settings.is_empty(): return
 	_time += dt
@@ -235,14 +240,14 @@ func advance(dt: float, paused: bool = false) -> void:
 	_duck=lerpf(_duck,.44 if _pending>0. or paused else 1.,1.-exp(-dt*5.))
 	for i in 2:
 		_gain[i]=move_toward(_gain[i],1.0 if i==_current else 0.0,dt*1.03)
-		decks[i].volume_db=linear_to_db(maxf(.00001,sin(PI*.5*_gain[i])*_settings.music*.01*_duck))
+		_set_mix_level(decks[i],linear_to_db(maxf(.00001,sin(PI*.5*_gain[i])*_settings.music*.01*_duck)))
 		if _gain[i]==0. and i!=_current and decks[i].playing: decks[i].stop()
 		_land[i]=move_toward(_land[i],1. if i==_env else 0.,dt*1.36)
 		var env_gain:float=sin(PI*.5*_land[i])*_settings.ambience*.01*BED_LEVEL[_area]
-		places[i].volume_db=linear_to_db(maxf(.00001,env_gain))
+		_set_mix_level(places[i],linear_to_db(maxf(.00001,env_gain)))
 		if _land[i]==0. and i!=_env and places[i].playing:places[i].stop()
 	_stream=move_toward(_stream,1. if _area==0 else 0.,dt*1.72)
-	ambience.volume_db=linear_to_db(maxf(.00001,_stream*_settings.ambience*.01*.51))
+	_set_mix_level(ambience,linear_to_db(maxf(.00001,_stream*_settings.ambience*.01*.51)))
 	if _stream==0. and ambience.playing:ambience.stop()
 
 func silence() -> void:

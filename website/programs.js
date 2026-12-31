@@ -1,4 +1,4 @@
-// Godot 4.7.2 links programs synchronously on first use. Submit the same
+// Godot 4.8 links programs synchronously on first use. Submit the same
 // GLSL in parallel on its real context, then hand over each exact match once.
 // A different renderer configuration simply keeps Godot's usual link path.
 const wonderPrograms = (() => {
