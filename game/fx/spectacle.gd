@@ -44,6 +44,7 @@ var foes:=FoeFx.new(self)
 var ammo:=Ammunition.new(self)
 var gardens:=Gardens.new(self)
 var style:=Flourish.new(self)
+var frontier:=preload("res://fx/frontier.gd").new(self)
 var _rng := RandomNumberGenerator.new()
 var _next_puff := 0.
 var _last_fx := 0.
@@ -376,6 +377,9 @@ func _launch(p:Vector3,target:Vector3,life:float,skill:bool,level:int,skin:int,d
 	if delay>0.:
 		s*=.73
 		apex*=.82
+	if family>=8:
+		frontier.lob(p,target,life,family-8,s*3.)
+		return
 	if family in [6,7]:
 		style.lob(p,target,life,family,s,delay,apex)
 		return
@@ -476,7 +480,8 @@ func _impact(e:Dictionary)->void:
 		_gravity(p,e.radius,e.echo)
 		voice("impact",skin,p,.92)
 		return
-	if not big and skin==4:gardens.orchard(p,e.radius,e.echo)
+	if not big and skin>=8:frontier.detonate(p,e)
+	elif not big and skin==4:gardens.orchard(p,e.radius,e.echo)
 	elif not big and skin==5:gardens.pressure(p,e.radius,e.echo)
 	elif not big and skin in [6,7]:style.detonate(p,e)
 	else:_shock(p,e.radius,big,e.echo,.0,0 if big else skin)
@@ -605,6 +610,13 @@ func _shot(e:Dictionary) -> void:
 	if e.get("splash",0.)>0. and e.get("trait","")!="brew":
 		_halo(_ground(e.to),e.splash,COLORS[e.kind],.34,0,1.35)
 	voice(e.kind,e.skin,p,1.0-(e.level-1)*.026)
+	if e.kind=="arc" and e.get("charged",false) and not e.points.is_empty():
+		var charged:=_ground(e.points[0],actors.enemy_height(e.kinds[0]))
+		_halo(charged,.813,COLORS.bloom,.342,16,1.59)
+		_sparks(charged,MINT,5,4.13,.73)
+	if e.skin>=8:
+		frontier.shot(p,e,size)
+		return
 	if e.kind=="mortar":
 		_launch(p,_ground(e.to),e.duration,false,e.level,e.skin)
 		if e.has("salvo"):
@@ -625,9 +637,6 @@ func _shot(e:Dictionary) -> void:
 		var b:=_ground(e.points[i],h)
 		match e.kind:
 			"arc":
-				if e.get("charged",false) and i==0:
-					_halo(b,.813,COLORS.bloom,.342,16,1.59)
-					_sparks(b,MINT,5,4.13,.73)
 				if e.skin in [6,7]:
 					var glow:=style.chord(a,b,e,i,size)
 					if i<2:_lamp(b+Vector3.UP*.21,glow,2.133,1.126,.197)
@@ -674,6 +683,8 @@ func consume(events: Array) -> void:
 				for j in _rate(19 if e.type=="upgrade" else 10):
 					var r:=_angle(j*2.3999)
 					_box(p+r*.77,Vector3.UP*_rng.randf_range(1.2,4.1),Vector3(.05,.186,.05),c,.71,9,2.87,j*.01)
+				if e.type=="upgrade" and e.level==4:
+					_crown(p,e)
 				audio.play(e.type,1.09 if e.level==4 else 1.)
 			"leak":
 				var p:=_ground(e.pos)
@@ -785,3 +796,25 @@ func _deliver(p:Vector3,to:Vector3,support:bool) -> void:
 		for j in 3:
 			var v:=_angle(j*2.4)
 			_box(to,v*.82+Vector3.UP*.8,Vector3(.055,.074,.096),WHITE if j else col,.44,0,1.,.125)
+
+func _crown(p:Vector3,e:Dictionary)->void:
+	# Two different final silhouettes. Branch one blooms outward, the
+	# second folds two orbiting arcs into a vertical crest.
+	var tone:Color=COLORS[e.kind]
+	var spread:bool=e.branch==1
+	var count:=maxi(5,_rate(14))
+	var lift:=p+Vector3.UP*1.67
+	_halo(p,1.53,tone,.66,15 if spread else 13,1.27)
+	for i in count:
+		var f:=float(i)/count
+		var v:=_angle(TAU*f)
+		var delay:=.04+.18*f
+		if spread:
+			_box(p+v*.55,Vector3.UP*3.65+v*1.07,Vector3(.095,.245,.095),tone,.55,9,1.83,delay)
+			_box(lift+v*.58,v*2.+Vector3.UP*1.32,Vector3(.105,.05,.27),GOLD,.51,12,1.47,delay+.18)
+		else:
+			var radial:=_angle(f*TAU*1.25)
+			var at:=p+radial*(1.05-.6*f)+Vector3.UP*(.31+f*1.89)
+			_box(at,Vector3.UP*1.6-radial,Vector3.ONE*.114,tone,.42,9,1.83,f*.34)
+			_box(at-radial*(2.1-1.2*f),Vector3.UP*1.6+radial,Vector3.ONE*.104,GOLD,.42,9,1.65,f*.34)
+	_halo(lift+Vector3.UP*.73,.71,tone,.43,12 if spread else 17,1.47,.32,Vector3.UP*.87)

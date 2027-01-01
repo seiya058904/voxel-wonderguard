@@ -140,7 +140,13 @@ func _xuanwu() -> void:
 		var w := 2. * radius * sqrt(1. - v * v)
 		var glow:Color = [INDIGO, IRIS, gem, LILAC, MOON][i] if path == 2 else [BLUE, COOL, gem, ICE, SNOW][i]
 		slab(0., radius * v, 0., w, radius * .39, w, w * .21, glow, LIT if i == 2 else GEM)
-	box(-1.37, .71, radius, 1.74, 1.19, .49, MOON, CORE)
+	for i in 4:
+		push(Vector3.ZERO, Vector3(0, i * 90, 0))
+		box(.0, .0, radius, 1.27 * radius, .79 * radius, .61, INDIGO, GEM, Vector3(0, 0, -31))
+		link(Vector3(.17, radius*.67, radius*.91), Vector3(-1.24, -.11, radius+.57), 1.04, 1.11, MOON, CORE)
+		link(Vector3(-1.31, -.11, radius+.57), Vector3(1.31, .31, radius+.57), .93, .96, MOON, CORE)
+		link(Vector3(1.24, .31, radius+.57), Vector3(-.33, -radius*.76, radius*.91), 1.04, 1.11, MOON, CORE)
+		pop()
 	tip(Vector3.ZERO)
 	pop()
 	push(core)
@@ -211,6 +217,9 @@ func _shell(under: Color, plate: Color, face: Color, edge: Color, gem: Color) ->
 		mask(.0, .0, 2.35, 5.48, 5.65, 1.13, 1.16, plate, GEM)
 		if rank >= 2:
 			_knot(Vector3(.0,.0,3.16), 1.89, edge)
+		elif i % 2 == 0:
+			box(.0, .0, 3.07, 2.34, 2.34, .64, edge, BR, Vector3(0, 0, 45))
+			box(.0, .0, 3.45, 1.46, 1.46, .41, under, GEM, Vector3(0, 0, 45))
 		pop()
 		pop()
 	for s: int in [-1, 1]:
@@ -319,15 +328,20 @@ func _serpent(edge: Color, gem: Color) -> void:
 		var w := minf(1.0, .64 + i * .14) * (1.02 if i < 14 else .97)
 		var h := a.distance_to(b) + (1.54 if i < 10 else 1.08)
 		mask(.0, .0, .0, 5.91 * w, 5.11 * w, h, 1.31 * w, dark)
-		box(.0, 2.14 * w, .14, 3.56 * w, 1.24 * w, h, body if i % 2 else glint, GEM)
+		# Overlapping scutes follow the tangent. Keep a dark seam beside
+		# the belly so the emerald coil reads against the jade shell.
+		box(.0, 2.14 * w, .14, 3.56 * w, 1.24 * w, h, glint if i % 3 else body, GEM)
 		box(.0, -2.07 * w, .23, 4.19 * w, 1.73 * w, h - .43, IVORY if i % 2 else LINEN)
 		for s: int in [-1, 1]:
-			box(s * 2.47 * w, 1.26 * w, .49, 1.14 * w, 2.81 * w, h - .51, body if i % 3 else glint,
-				GEM, Vector3(0, 0, s * 19))
+			box(s * 2.47 * w, 1.16 * w, .49, 1.14 * w, 2.97 * w, h - .61, body if i % 3 else glint,
+				GEM, Vector3(-12, 0, s * 19))
 			box(s * 2.76 * w, -.59 * w, .17, 1.04 * w, 1.67 * w, h - .61, dark if i % 3 else body,
 				GEM, Vector3(0, 0, -s * 21))
 		if i % 3 == 1 or rank >= 3:
-			box(.0, 2.94 * w, -.09, 1.11, .81, h * .7, edge, BR)
+			box(.0, 2.94 * w, -.09, 1.27, .87, h * .77, edge, BR, Vector3(9, 0, 0))
+		if i % 3 == 1:
+			for s: int in [-1, 1]:
+				box(s * 1.73 * w, 2.5 * w, .7, 2.74, .77, 1.04, edge, BR, Vector3(0, s * -27, -s * 22))
 		if rank >= 2 and i % 4 == 1 and i > 4:
 			for s: int in [-1, 1]:
 				box(s * 2.33 * w, 2.41 * w, .0, 1.18, 2.33, 1.16, edge, BR, Vector3(-24, .0, -s * 31))
@@ -485,13 +499,13 @@ func _lotus_root() -> void:
 		for i in count:
 			var a := (i + ring_id * .5) * 360. / count
 			push(Vector3.ZERO, Vector3(0, a, 0))
-			var h := 4.37 + 3.47 * ring_id + (.91 if i % 2 else .0)
-			var end := Vector3(0, h, 14.36 - 5.07 * ring_id)
+			var h := 5.47 + 4.07 * ring_id + (1.23 if i % 2 else .0)
+			var end := Vector3(0, h, 14.36 - 4.23 * ring_id)
 			var start := Vector3(0, 2.11, 3.34 - 2.31 * ring_id)
 			var tip_color := PETAL if path == 0 else MOON if path == 1 else HONEY
 			joint(J.LOTUS, start)
 			_petal(start, end, 7.61 - ring_id * 1.43, ROSE if path != 1 else TEAL,
-				PETAL if path != 1 else SKY, BLUSH if ring_id == 0 else tip_color, 1.87)
+				PETAL if path != 1 else SKY, BLUSH if ring_id == 0 else tip_color, 2.07)
 			if rank >= 2:
 				box(0, h + .46, end.z + .59, 1.47, 1.16, 1.57, HONEY, BR, Vector3(0, 0, 45))
 			pop()
@@ -574,8 +588,11 @@ func _scar_fall(v: Vector3, s: int, dye: Color, border: Color) -> void:
 		link(prev - .24 * axis, next + .24 * axis, 1.26, span, dye, PELT)
 		link(prev + q - .26 * axis, next + q + .26 * axis, 1.36, .59,
 			GOLD_LEAF if rank >= 2 else border, BR)
-		if rank >= 3 and i > 4 and i < 10:
-			box(next.x - .61, next.y + sin(u * 21.41) * .67, next.z, 1., .71, 1.13, HONEY, BR, Vector3(.0, .0, 45))
+		if i >= 5 and i < 10:
+			# Leave a moving gilt wave on both faces of the silk.
+			var seam := Vector3(.0, .63 * sin(u * 22.41), .0)
+			var back := Vector3(.0, .63 * sin((u - 1. / count) * 22.41), .0)
+			link(prev + back - .16 * axis, next + seam + .16 * axis, 1.51, .44, HONEY, BR)
 		prev = next
 	for i in 3:
 		box(prev.x + i * .27, prev.y + (i - 1) * .93, prev.z - 1.47, 1.18, .73, 2.76, GOLD_LEAF, BR, Vector3(-7 + 14 * i, .0, .0))
@@ -630,6 +647,9 @@ func _egret_wings(plumage: Color, jade: Color) -> void:
 		for i in 3:
 			box(palm.x - s * .53, palm.y + (i - 1) * 1.21, palm.z + 1.24, 2.87, 1.11, 1.71, SNOW, PELT)
 		box(palm.x - s * 1.17, palm.y + .77, palm.z + .71, 1.47, 2.31, 1.86, PEARL, PELT, Vector3(-14, .0, 17 * s))
+		if s < 0:
+			var pin := elbow.move_toward(palm, forearm - 2.17)
+			_chime(pin.x, pin.y - 1.92, pin.z + 1.24, SILK if path != 1 else AQUA, 2.71)
 
 func _recurve(jade: Color, sash: Color) -> void:
 	var gold := GOLD_LEAF if path != 1 else HONEY
@@ -673,12 +693,14 @@ func _recurve(jade: Color, sash: Color) -> void:
 		push(pull, Vector3(-offset * 11, 19 + offset * 4, 0))
 		var n := 21.74 + rank * .91
 		var w := 1.77 if path == 2 else 1.
-		box(.0, .0, n * .5, .76 * w, .81 * w, n, gold, Finish.EYE)
-		box(.0, .0, n - .67, 1.81 * w, 1.81 * w, 2.34, PEARL, LIT, Vector3(0,0,45))
+		box(.0, .0, n * .5, 1.07 * w, 1.09 * w, n, gold, Finish.EYE)
+		box(.0, .0, n - 1.61, 2.14 * w, 2.13 * w, 3.11, jade, GEM, Vector3(0,0,45))
+		box(.0, .0, n + .7, 1.31 * w, 1.31 * w, 2.11, PEARL, LIT, Vector3(0,0,45))
 		for s: int in [-1,1]:
-			link(Vector3(.0, .0, n + 1.37), Vector3(.0, s * 1.96 * w, n - 2.11 * w), .96, .99, GOLD_LEAF, LIT)
-			box(.0, s * .71 * w, 1.91, .73, .71 * w, 2.67, SILK if path != 1 else SKY, 0, Vector3(s * 21,0,0))
-		if i == 0: tip(Vector3(.0, .0, n + 1.41))
+			link(Vector3(.0, .0, n + 1.37), Vector3(.0, s * 2.43 * w, n - 3.31 * w), 1.14, 1.11, GOLD_LEAF, LIT)
+			box(.0, s * 1.31 * w, 1.91, .94, 1.37 * w, 3.67, SILK if path != 1 else SKY, 0, Vector3(s * 27,0,0))
+			box(.0, s * .97 * w, 4.11, .96, .91 * w, 2.39, SNOW, 0, Vector3(s * 31,0,0))
+		if i == 0: tip(Vector3(.0, .0, n + 1.81))
 		pop()
 
 # Old orchard. A forked hand stretches a living sling across the body.
@@ -714,6 +736,19 @@ func _oak() -> void:
 			strip([vine[1] + Vector3(-1.47,.0,1.74), vine[2] + Vector3(-1.41,.0,1.57),
 				vine[2] + Vector3(-2.41, 2.,1.34)], .59, .57, sap, LIT, .66)
 		pop()
+	# The tree's sap feeds its ammunition. A hollow on the reverse shows
+	# the same colour as the loaded acorn, framed by two forked roots.
+	push(Vector3(0,16.27,-8.74),Vector3(0,180,0))
+	mask(0,.0,.0,8.2,10.41,2.41,1.91,bark)
+	for s: int in [-1,1]:
+		strip([Vector3(.0,4.67,1.27),Vector3(s*3.77,2.37,1.61),
+			Vector3(s*4.34,-3.77,2.19),Vector3(s*2.11,-7.41,4.67)],1.94,2.06,rind,0,.71)
+		_leaf(Vector3(s*2.17,3.71,1.67),Vector3(s*5.87,5.31,1.04),2.67,colors[1],colors[3])
+	_plaque(Vector3(.0,.81,1.47),3.77,sap,vein,true)
+	box(.0,-3.03,1.43,1.07,5.47,.94,sap,GEM)
+	slab(.0,-5.87,2.37,6.91,1.27,4.17,.91,vein)
+	slab(.0,-5.11,2.37,5.67,.47,3.91,.87,sap,GEM)
+	pop()
 	_canopy(heartwood, rind, vein, colors, rise)
 	_ancient_face(heartwood, rind, vein, sap, rise)
 	_sling_arms(heartwood, rind, vein, colors, sap)
@@ -778,8 +813,8 @@ func _canopy(heartwood: Color, rind: Color, vein: Color, colors: Array, rise: fl
 		box(-.61, .77, .71, w * .89, 5.61, d, colors[1])
 		box(-1.57, 2.77, .61, w * .96, 3.67, d * .77, colors[2])
 		box(.77, 3.41, .13, w * .71, 3.47, d * .73, colors[3])
-		for k in 15:
-			var a := TAU * k / 15.
+		for k in 12:
+			var a := TAU * k / 12.
 			var y := sin(k * 4.67 + i * 3.47) * 2.33 + 1.11
 			var c := clampi(int((y + 2.37) * .57) + k % 2, 1, 4)
 			var x := cos(a) * .49 * w
@@ -797,6 +832,10 @@ func _canopy(heartwood: Color, rind: Color, vein: Color, colors: Array, rise: fl
 		if i in [0,1,5,8,10,11]:
 			_rosette(-.31, 2.41, d * .61, 1.47, PEARL, GOLD_LEAF)
 			_leaf(Vector3(1.17,1.61,d*.51), Vector3(4.63,3.61,d*.71),2.41, colors[2],colors[4])
+		if i in [0,2,3,7,12,13]:
+			push(Vector3(.14,2.31,-d*.59),Vector3(-24,180,21))
+			_rosette(.0,.0,.0,1.31,PEARL,AQUA if path == 2 else GOLD_LEAF)
+			pop()
 		if rank >= 2 and (i < 3 or i == 5):
 			_chime(1.11, -1.11, d * .29, SUN_GOLD if path != 2 else AQUA, 2.31)
 		pop()
@@ -924,11 +963,14 @@ func _burning_seed(sap: Color, colors: Array) -> void:
 	var root := Vector3(.0,3.67*f,.0)
 	var stem := root + Vector3(-.47,1.83,.0)
 	strip([root, stem,stem+Vector3(-1.11,.67,.41)],.89,.96,BARK)
-	_leaf(stem,stem+Vector3(3.41,1.53,.36),2.31,colors[2],colors[4])
+	_leaf(stem,stem+Vector3(5.76,2.71,.36),3.11,colors[2],colors[4],1.24)
+	_leaf(stem,stem+Vector3(-3.91,3.54,-.71),2.67,colors[1],colors[3],1.14)
 	for i in 8:
 		push(Vector3.ZERO,Vector3(0,45*i,0))
 		box(.0,1.81*f,3.37*f,1.33*f,1.31*f,.79,[HONEY, GOLD][i%2],BR,Vector3(.0,.0,45))
-		box(.0,.0,2.91*f,1.76*f,2.84*f,1.04,sap if i%2 else LEMON,LIT)
+		box(.0,-.47*f,2.84*f,2.11*f,3.21*f,1.04,UMBER if i%2 else sap,BR if i%2 else LIT)
+		if i%2==0:
+			box(.0,-.71*f,3.31*f,1.11*f,1.17*f,.86,LEMON,CORE,Vector3(0,0,45))
 		if path == 2:
 			_petal(Vector3(0,.81*f,2.81*f),Vector3(0,6.43*f,4.36*f),2.31,TEAL,SKY,AQUA)
 		pop()
@@ -1027,12 +1069,13 @@ func _nixie() -> void:
 		if s>0:
 			joint(J.NIXIE_GEM,shoulder)
 			var crystal := wrist + Vector3(.0,4.46,1.41)
-			_dewdrop(crystal,1.63+rank*.19,palette[4],pearl)
+			_dewdrop(crystal,2.16+rank*.23,palette[4],pearl)
 			tip(crystal)
 			for j in 4:
 				var a := j*PI*.5
-				var p := crystal + Vector3(cos(a)*2.94, sin(a)*1.87,sin(a)*2.94)
-				box(p.x,p.y,p.z,.57,.71,.59,pearl,CORE,Vector3(0,0,45))
+				var p := crystal + Vector3(cos(a)*4.11, sin(a)*1.67,sin(a)*4.11)
+				box(p.x,p.y,p.z,1.31,1.67,1.24,pearl,CORE,Vector3(0,0,45))
+				link(p,crystal+Vector3(cos(a)*1.71,-2.61,sin(a)*1.71),.92,.91,palette[2],GEM)
 	_nixie_head(palette,shell)
 	pop()
 
@@ -1091,9 +1134,22 @@ func _winter_vines(palette:Array,lift:float) -> void:
 		if rank >= 2:
 			var root := p+Vector3(.0,.73,1.66)
 			_petal(root,root+Vector3(.0,7.77,2.61),4.17,palette[2],palette[4],palette[6],1.41)
-		if path == 1:
-			joint(J.POLLEN,end+Vector3(.0,12.11,1.67))
-			_dewdrop(end+Vector3(.0,12.11,1.67),1.71,palette[4],palette[5])
+		pop()
+	# A tilted orbit passes behind the wings and across the open chalice.
+	# The compact shards keep the caster's silhouette clear during a cast.
+	var count := 7 if path == 1 else 5 if path == 2 else 2 + rank
+	for i in count:
+		var a := TAU * i / count + .73
+		var anchor := Vector3(cos(a)*16.7, h+17.11, sin(a)*16.7)
+		if _portable:
+			joint(J.MAGIC_ORBIT,Vector3(.0,anchor.y,.0))
+		else:
+			joint(J.NIXIE_PETAL,anchor)
+		push(anchor,Vector3(21, -rad_to_deg(a), 24))
+		box(.0,.0,.0,2.98,2.98,2.24,palette[2],GEM,Vector3(0,0,45))
+		box(.0,.47,.46,2.11,3.01,1.87,palette[4],GEM,Vector3(0,0,31))
+		box(.0,.47,.0,1.03,5.43,1.11,palette[5],Finish.EYE)
+		box(-.47,.51,1.27,1.11,1.64,.64,palette[6],GEM,Vector3(0,0,33))
 		pop()
 
 func _nixie_head(palette:Array,skin:Color) -> void:
@@ -1168,6 +1224,11 @@ func _sunflower() -> void:
 	var ridge:Array[Vector3]=[]
 	for p in stem: ridge.append(p+Vector3(.74,.11,1.71))
 	strip(ridge,.87,1.13,APPLE)
+	strip([Vector3(1.47,8.91,-1.97),Vector3(.47,15.54,-1.67),
+		Vector3(2.54,22.11,-4.47),Vector3(.77,y-3.71,-9.41)],1.13,1.24,BARK,0,.53)
+	push(Vector3(.0,9.16,.0),Vector3(90,0,0))
+	ring(.0,.0,.0,3.71,1.37,1.77,GOLD_LEAF,BR)
+	pop()
 	for s: int in [-1,1]:
 		for i in 2:
 			var start := Vector3(.0,12.76+i*4.11,.41)
@@ -1180,6 +1241,10 @@ func _sunflower() -> void:
 				var v := f.lerp(end,.23*j+.11)
 				for k: int in [-1,1]:
 					link(v+Vector3(.0,.79,.0),v+Vector3(s*1.71,.07,k*2.54),.47,.53,MEADOW)
+			if i == 0:
+				push(f.lerp(end,.63)+Vector3(.0,1.84,.0),Vector3(-71,0,s*17))
+				_rosette(0,0,0,1.21,PEARL,amber)
+				pop()
 	push(Vector3(0,y,.0), Vector3(-9,0,-3))
 	joint(J.SUN_HEAD)
 	mask(.0,.0,-2.34,16.21,16.14,6.37,3.74,FOREST)
@@ -1188,9 +1253,26 @@ func _sunflower() -> void:
 		_petal(Vector3(.0,1.37,-.27),Vector3(.0,13.67,2.41),4.31,SPRUCE,HERB,APPLE)
 		pop()
 	push(Vector3(0,0,-6.13),Vector3(0,180,0))
-	ring(.0,.0,.0,4.07,.91,1.11,MEADOW,0,6)
-	_plaque(Vector3(.0,.0,.0),3.77,amber,GOLD_LEAF)
+	# A brass flywheel draws light into a second, rear-facing prism.
+	mask(.0,.0,.0,12.67,12.67,2.71,3.16,BARK)
+	ring(.0,.0,.74,6.11,1.16,2.17,GOLD_LEAF,BR,10)
+	for i in 4:
+		push(Vector3.ZERO,Vector3(.0,.0,i*90+26))
+		box(.0,6.27,2.24,2.21,2.33,1.37,UMBER,BR)
+		box(.0,6.27,3.01,1.27,1.27,.64,HONEY,BR)
+		pop()
+	joint(J.SUN_GLASS)
+	ring(.0,.0,2.37,4.04,1.84,3.87,HEMATITE,FE)
+	ring(.0,.0,3.14,3.64,1.37,2.81,amber,BR)
+	mask(.0,.0,4.81,5.44,5.44,3.71,1.39,AQUA if path!=2 else LILAC,GEM)
+	ring(.0,.0,6.24,3.11,1.36,1.91,GOLD_LEAF,BR)
+	for i in 4:
+		push(Vector3.ZERO,Vector3(.0,.0,i*90))
+		box(.0,3.74,4.71,1.54,1.84,3.77,GOLD,BR)
+		pop()
+	_plaque(Vector3(.0,.0,6.67),3.41,COOL if path!=2 else ROSE,HONEY)
 	pop()
+	joint(J.SUN_HEAD)
 	var r := 9.47 + .34*rank
 	mask(.0,.0,-.61,r*2,r*2,5.31,r*.29,deep)
 	mask(.0,.0,1.37,r*1.77,r*1.77,5.33,r*.24,bark)
@@ -1290,14 +1372,20 @@ func _loupe(p:Vector3,r:float,frame:Color,primary:bool) -> void:
 	for i in 3:
 		var w := r*(1.56-i*.41)
 		mask(.0,.0,1.31+i*.76,w,w,1.61,w*.23,
-			[ORANGE,GOLD_LEAF,LEMON][i] if path!=2 else [CARMIN,PETAL,SNOW][i],GEM if i!=2 else LIT)
-	box(-r*.34,r*.36,2.71,r*.41,r*.19,.84,SNOW,LIT,Vector3(0,0,39))
+			[LAGOON,SKY,GOLD_LEAF][i] if path!=2 else [CARMIN,PETAL,SNOW][i],GEM if i!=2 else LIT)
 	if primary:
-		tip(Vector3(.0,.0,3.57))
+		for s: int in [-1,1]:
+			box(s*.74,.47,3.47,1.71,1.33,.67,ORANGE if path!=2 else ROSE,GEM)
+		box(.0,-.31,3.51,1.73,1.73,.77,GOLD_LEAF if path!=2 else PETAL,GEM,Vector3(0,0,45))
+	box(-r*.34,r*.36,3.03,r*.48,r*.24,1.03,SNOW,LIT,Vector3(0,0,39))
+	if primary:
+		tip(Vector3(.0,.0,3.71))
 		for i in 4:
 			push(Vector3.ZERO, Vector3(0,0,i*90))
-			box(.0,r+.36,.0,1.97,1.44,2.71,UMBER,BR)
-			box(.0,r+.41,1.67,1.34,1.41,1.31,HONEY,BR)
+			box(.0,r+.36,.0,2.77,1.96,3.24,UMBER,BR)
+			box(.0,r+.41,1.67,2.21,2.07,1.74,HONEY,BR)
+			box(.0,r+.61,2.71,1.39,1.34,1.11,ROSE if path==2 else CARMIN,GEM,Vector3(0,0,45))
+			box(.0,r*.77,2.49,1.17,r*.49,.93,UMBER,BR)
 			pop()
 		strip([Vector3(r,-1.13,.0),Vector3(r+2.,-1.47,-2.74),Vector3(r+1.61,-1.73,-6.77)],
 			1.81,2.33,GOLD_LEAF,BR)
@@ -1412,10 +1500,6 @@ func _apothecary_robe(robe:Color, cap:Color, body:Color, rise:float) -> void:
 		slab(.0,10.44+i*2.63+i*rise*.23,-4.94,r,4.11+rise*.34,r-1.16,r*.21,
 			robe.darkened(.37-.11*i))
 	slab(.0,13.21,-5.17,18.61,2.03,16.87,3.41,BARK)
-	for i in 7:
-		var p:=Vector3((i-3)*2.16,13.01,-13.57)
-		box(p.x,p.y,p.z,1.87,3.33,1.97,UMBER if i%2 else GOLD)
-		box(p.x,p.y,p.z-.91,1.04,1.54,.71,HONEY,BR)
 	# A woven pannier with spotted fungi and cut herbs on the back.
 	slab(.0,17.67,-13.41,16.71,10.11,7.74,1.81,UMBER)
 	for i in 5:
@@ -1424,7 +1508,32 @@ func _apothecary_robe(robe:Color, cap:Color, body:Color, rise:float) -> void:
 		box((k-3)*2.36,17.71,-17.47,.86,10.91,1.07,SAND)
 		var p:=Vector3((k-3)*2.36,21.41,-13.73)
 		_leaf(p,p+Vector3((k-3)*1.91,5.41+2.71*(k%2),-3.41),3.61,FOREST,HERB)
+	push(Vector3(.0,17.61,-17.41),Vector3(0,180,0))
+	box(.0,-.61,1.21,6.06,9.71,1.11,robe,PELT)
+	box(.0,4.07,1.47,6.14,1.21,1.87,GOLD_LEAF,BR)
+	box(.0,-4.87,1.61,6.17,.66,.77,GOLD_LEAF,BR)
+	box(.0,-1.11,1.97,.64,3.77,.51,MEADOW)
 	for s: int in [-1,1]:
+		box(s*.96,.71,2.04,1.06,3.01,.64,PEARL,0,Vector3(0,0,-s*37))
+		box(s*.84,-1.17,2.01,1.11,2.41,.61,APPLE,0,Vector3(0,0,-s*51))
+		var herb:=Vector3(s*2.47,4.11,-1.63)
+		var end:=herb+Vector3(s*1.81,8.61+(s+1)*.87,3.47)
+		link(herb,end,.71,.71,FOREST)
+		for i in 4:
+			var pos:=end.lerp(herb,.136*i)
+			box(pos.x+.33*(1-i%2*2),pos.y,pos.z,1.14+i*.31,1.86,1.76,LILAC if i%2 else IRIS,GEM)
+	box(.0,-7.61,-.16,10.93,3.07,3.23,LINEN,PELT)
+	box(.0,-7.61,-.16,12.17,2.27,2.07,IVORY,PELT)
+	box(.0,-7.61,-.16,1.17,3.31,3.41,cap)
+	for s: int in [-1,1]:
+		var hook:=Vector3(s*6.44,4.37,.44)
+		joint(J.CHIME,hook)
+		box(hook.x,2.81,.97,.57,3.61,.63,HONEY,BR)
+		_vial(Vector3(hook.x,-2.41,1.24),SKY if s>0 else ORANGE)
+	pop()
+	for s: int in [-1,1]:
+		joint(J.BODY)
+		_vial(Vector3(s*11.47,3.41,7.97),TEAL if s<0 else SKY)
 		push(Vector3(s*8.61,18.11,-9.71), Vector3(0,s*89,0))
 		strip([Vector3(4.41,-5.47,1.37), Vector3(3.61,3.41,2.47), Vector3(-1.21,5.41,1.41),
 			Vector3(-3.41,3.67,1.33),Vector3(-4.11,-2.71,1.47)], 1.43,1.44,SAND)
@@ -1447,6 +1556,15 @@ func _apothecary_robe(robe:Color, cap:Color, body:Color, rise:float) -> void:
 		for s: int in [-1,1]:
 			box(friend.x+s*.87,friend.y+2.36,friend.z+2.11,.79,1.41,.47,OBSIDIAN)
 		_rosette(friend.x-3.14,friend.y+6.51,friend.z+2.47,.87,PEARL,HONEY)
+
+func _vial(base:Vector3,dye:Color) -> void:
+	push(base)
+	box(.0,1.34,.0,2.81,2.61,2.91,dye,GEM)
+	box(.0,2.74,.0,2.26,.64,2.27,dye.lightened(.46),GEM)
+	box(.0,3.36,.0,1.81,.81,1.71,IVORY)
+	box(.0,3.93,.0,2.21,.71,2.27,GOLD,BR)
+	box(-.81,1.74,1.47,.59,1.37,.37,MOON,GEM)
+	pop()
 
 func _button_cap(p:Vector3,scale:float,cap:Color,surface:Color) -> void:
 	push(p)
@@ -1539,7 +1657,11 @@ func _stir(brew:Color,robe:Color,cap:Color,rise:float) -> void:
 		slab(cup.x,cup.y,cup.z,6.76,2.36,6.87,1.73,UMBER)
 		slab(cup.x,cup.y+1.04,cup.z,7.41,1.01,7.43,1.91,GOLD,BR)
 		slab(cup.x,cup.y+1.61,cup.z,6.14,.84,6.16,1.47,brew,LIT)
-		joint(J.SPORE,shoulder)
 		var spore:=cup+Vector3(.0,1.87,.0)
-		_button_cap(spore,.71,cap,ROSE if path!=1 else LILAC)
+		# The cap vanishes at release. Keep the launch point attached to the ladle.
 		tip(spore+Vector3.UP*3.61)
+		joint(J.SPORE,shoulder)
+		_button_cap(spore,.86,cap,ROSE if path!=1 else LILAC)
+		for side in [-1,1]:
+			box(spore.x+.84*side,spore.y+2.16,spore.z+1.94,.71,1.34,.53,BARK,Finish.EYE)
+			box(spore.x+2.36*side,spore.y+5.54,spore.z+2.17,1.57,1.11,.93,SNOW)

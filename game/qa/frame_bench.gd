@@ -2,7 +2,7 @@ extends SceneTree
 ## Measure uncapped wall time on a physical GPU. The simulation advances by
 ## exactly 1/60 s of game time per frame for comparable runs, even at 180 fps.
 ## godot --path game --disable-vsync --audio-driver Dummy --resolution 1920x1080
-##       --script res://qa/frame_bench.gd -- tag map wave skip quality frames [stress]
+##       --script res://qa/frame_bench.gd -- tag map wave skip quality frames [stress] [triple] [frontier] [metrics] [dense]
 const Main=preload("res://main.tscn")
 const Strategy=preload("res://sim/strategy.gd")
 const Battle=preload("res://sim/battle.gd")
@@ -17,6 +17,7 @@ var skip:=17.
 var sample_size:=420
 var stresses:=false
 var warm:=120
+var members:=Battle.SKIN_COUNT
 var report:Dictionary={}
 var dt:=1./60.
 
@@ -39,13 +40,19 @@ func _prepare()->bool:
 		sim.endless=true
 		sim.wave=wave-1
 		sim.gold=2_000_000
-		for z in range(-7,8,2):
-			for x in range(-13,14,2):
-				var spot:=Vector2(x,z)
+		# Keep the legacy lattice for paired samples. Dense visits every legal
+		# cell in row order and still enforces the actual spacing and terrain.
+		var dense:=args.has("dense")
+		var land:=preload("res://world/layout.gd")
+		for z in (range(-land.EXTENT.y,land.EXTENT.y) if dense else range(-7,8,2)):
+			for x in (range(-land.EXTENT.x,land.EXTENT.x) if dense else range(-13,14,2)):
+				var spot:=land.centre(x,z) if dense else Vector2(x,z)
 				if not app.island.can_build(spot) or not sim.can_place(spot):continue
 				var n:int=sim.towers.size()
 				var role:String=Cast.TOWERS[n%6]
-				var who:int=sim.build(role,spot,posmod(n+floori(n/6.),Battle.SKIN_COUNT))
+				var style:=posmod(n+floori(n/6.),members)
+				if not Battle.Arsenal.TRAITS[style].has(role):style-=1
+				var who:int=sim.build(role,spot,style)
 				for branch in [0,0,1+n%2]:
 					if not sim.upgrade(who,branch):return false
 				if sim.towers.size()==48:break
@@ -94,6 +101,7 @@ func _measure(q:int)->Dictionary:
 	app.book.prefs.quality=q
 	app._apply_options()
 	if not _prepare():return {}
+	app.speed=3 if args.has("triple") else 1
 	var handle:=root.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(handle,true)
 	for i in warm:
@@ -153,7 +161,8 @@ func _measure(q:int)->Dictionary:
 		"towers":sim.towers.size(),"kills":sim.kills-first,"frames_over_16_67ms":over_budget,"max_nodes":nodes,
 		"frame_spikes":slow,"compilations":builds}
 	RenderingServer.viewport_set_measure_render_time(handle,false)
-	root.get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../evidence/%s-q%d.png"%[args[0],q]))
+	if not args.has("metrics"):
+		root.get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../evidence/%s-q%d.png"%[args[0],q]))
 	return data
 
 func _pipelines()->Array:
@@ -171,6 +180,7 @@ func run()->void:
 	skip=float(args[3])
 	sample_size=maxi(90,int(args[5]))
 	stresses=args.has("stress")
+	if args.has("frontier"):members=Cast.TOWER_STYLES.size()
 	Engine.max_fps=0
 	if root.size.x==1920 and root.size.y!=1080:
 		root.borderless=true
@@ -186,7 +196,7 @@ func run()->void:
 	report={"engine":Engine.get_version_info().string,"renderer":RenderingServer.get_current_rendering_method(),
 		"build":"debug" if OS.is_debug_build() else "release","gpu":RenderingServer.get_video_adapter_name(),
 		"cpu":OS.get_processor_name(),"os":OS.get_name()+" "+OS.get_version(),"resolution":[root.size.x,root.size.y],
-		"wave":wave,"map":map_id,"members":Battle.SKIN_COUNT,"synthetic":stresses,"warm":warm,"results":[]}
+		"wave":wave,"map":map_id,"members":members,"speed":3 if args.has("triple") else 1,"synthetic":stresses,"dense":args.has("dense"),"warm":warm,"results":[]}
 	for q in ([0,1,2,3] if args[4]=="all" else [int(args[4])]):
 		var sample:=await _measure(q)
 		if sample.is_empty():

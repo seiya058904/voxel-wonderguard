@@ -26,7 +26,7 @@ h2 b{color:var(--sky);font-size:16px;margin-right:13px;letter-spacing:.08em}
 .card i{color:var(--fade);font-size:13px;font-weight:normal;font-style:normal}
 .card.boss{background:radial-gradient(ellipse at 50% 52%,#714044,#382331 74%);border-color:#954f50}
 .card.boss i{color:#ffbb97}
-.icon{display:block;width:min(84%,178px);aspect-ratio:1;background-size:700% 600%;background-repeat:no-repeat;filter:drop-shadow(0 8px 5px #0004);margin:4px auto 8px}
+.icon{display:block;width:min(84%,178px);aspect-ratio:1;background-repeat:no-repeat;filter:drop-shadow(0 8px 5px #0004);margin:4px auto 8px}
 dialog{border-radius:22px;border:1px solid #547288;background:#102c3f;color:var(--fg);width:min(96vw,1190px);max-width:96vw;padding:clamp(16px,3vw,38px);max-height:94vh}
 dialog::backdrop{background:#000a;backdrop-filter:blur(4px)}
 #close{float:right;font-size:15px;background:#25495b;padding:6px 15px}
@@ -44,18 +44,22 @@ article b{display:block;font-size:17px;color:var(--gold)}article span{font-size:
 /*PORTRAITS*/
 </style>
 <main>
-<header><div class="brand"><img src="EMBLEM_SRC" alt=""><div><small>VOXEL WONDERGUARD　 /　 1.1.2</small><h1>体素奇境塔防 · 单位图册</h1></div></div><p>点选模型，查看进化分支、特性或首领招式</p></header>
-<div class="controls"><nav aria-label="单位类别"><button data-mode="0">防御 48</button><button data-mode="1">怪物 56</button><button data-mode="2">首领 8</button></nav><input type="search" aria-label="搜索" placeholder="搜索名称或定位"></div>
+<header><div class="brand"><img src="EMBLEM_SRC" alt=""><div><small>VOXEL WONDERGUARD　 /　 GAME_VERSION</small><h1>体素奇境塔防 · 单位图册</h1></div></div><p>点选模型，查看进化分支、特性或首领招式</p></header>
+<div class="controls"><nav aria-label="单位类别"><button data-mode="0">防御</button><button data-mode="1">怪物</button><button data-mode="2">首领</button></nav><input type="search" aria-label="搜索" placeholder="搜索名称或定位"></div>
 <div id="book"></div><p id="empty" hidden>没找到匹配的单位，试试更短的名称。</p>
 </main>
 <dialog aria-labelledby="title"><button id="close">关闭</button><div id="focus"></div></dialog>
 <script>
 const all=/*DATA*/[], $=sel=>document.querySelector(sel);
-const labels=["机械工坊","山门奇术","极地潮汐","奇趣食堂","林间精灵","星际远征","灯会乐团","深潜炮台"];
-const monsters=["轻兵","突进","重甲","浮空","分裂","护卫","首领"];
+const styles=all.map((row,i)=>i), foes=styles.filter(s=>all[s].enemies.length);
+const counts=[all.flatMap(row=>row.guards).length,all.flatMap(row=>row.enemies).length,foes.length];
+const monsters=["轻兵","快攻","重甲","浮空","分裂","护卫","首领"];
 const abilities=["结队前进，适合用范围伤害清理。","会短暂加速，注意路口的漏网之敌。","护甲能抵消部分伤害。","浮空前进并携带能量护盾。","击破后会分出小型敌人。","定时为附近的同伴补充护盾。"];
 const dlg=$("dialog");let mode=0;
-const icon=(s,x,y)=>'<span aria-hidden="true" class="icon skin'+s+'" style="background-position:'+(x/6*100)+'% '+(y*20)+'%"></span>';
+function icon(s,x,y){
+ const mixed=all[s].enemies.length>0;
+ return '<span aria-hidden="true" class="icon skin'+s+'" style="background-position:'+(x/(mixed?6:5)*100)+'% '+(y/(mixed?5:4)*100)+'%"></span>';
+}
 function details(s,k,u){
  const foe=mode!==0;
  const stages=["一级","二级","三级","四级 · 分支一","四级 · 分支二"];
@@ -68,26 +72,29 @@ function render(){
  const term=$("input").value.trim(),book=$("#book");book.replaceChildren();
  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.mode===mode)));
  book.className=mode===1?"foe":"";
- for(let i=0;i<(mode===2?1:all.length);i++){
-  let s=mode===0?[7,0,1,2,3,4,5,6][i]:i;
-  const list=mode===2?all.map(g=>g.enemies[6]):mode?all[s].enemies:all[s].guards;
+ const groups=mode===0?styles:mode===1?foes:[0];
+ for(const [i,s] of groups.entries()){
+  const list=mode===2?foes.map(id=>all[id].enemies[6]):mode?all[s].enemies:all[s].guards;
   const section=document.createElement("section"),grid=document.createElement("div");
   grid.className="grid";
   list.forEach((u,j)=>{
-    const skin=mode===2?j:s,k=mode===2?6:j,role=mode?monsters[k]:u.role;
-    if(!(u.name+role).includes(term))return;
+    const skin=mode===2?foes[j]:s,k=mode===2?6:j,role=mode?monsters[k]:u.role;
+    if(!(u.name+role+(mode?"":all[s].series)).includes(term))return;
     const b=document.createElement("button");b.className="card"+(mode&&k===6?" boss":"");
     b.innerHTML=icon(skin,k,mode?5:0)+u.name+'<i>'+role+'</i>';
     b.onclick=()=>details(skin,k,u);grid.append(b)
   });
   if(!grid.children.length)continue;
-  const heading=mode===2?"八位首领":mode?"怪物阵容":labels[s];
-  section.innerHTML='<div class="caption"><h2><b>'+String(i+1).padStart(2,'0')+'</b>'+heading+'</h2><span>'+(mode===2?'首领已计入 56 种怪物':mode?'该组首领 · '+list[6].name:'三级后可二选一进化')+'</span></div>';
+  const heading=mode===2?"全部首领":mode?"怪物阵容":all[s].series;
+  section.innerHTML='<div class="caption"><h2><b>'+String(i+1).padStart(2,'0')+'</b>'+heading+'</h2><span>'+(mode===2?'首领已计入 '+counts[1]+' 种怪物':mode?'该组首领 · '+list[6].name:'三级后可二选一进化')+'</span></div>';
   section.append(grid);book.append(section)
  }
  $("#empty").hidden=!!book.children.length;
 }
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{mode=+b.dataset.mode;$("input").value="";render()});
+document.querySelectorAll("nav button").forEach(b=>{
+ b.textContent+=" "+counts[+b.dataset.mode];
+ b.onclick=()=>{mode=+b.dataset.mode;$("input").value="";render()}
+});
 $("input").oninput=render;$("#close").onclick=()=>dlg.close();dlg.onclick=e=>{if(e.target===dlg)dlg.close()};render()
 </script>
 </html>

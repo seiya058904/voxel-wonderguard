@@ -1,5 +1,6 @@
 // Foe bone IDs 96 and above, evaluated before the shared bob and impact.
 if (lineage == 4) {
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	if (part == 96) {
 		pose = around_z(0.064 * cos(stride) - 0.138 * hit) * around_y(0.087 * sin(stride));
 		offset.z += 0.038 * gait + 0.127 * action;
@@ -40,7 +41,9 @@ if (lineage == 4) {
 		pose = around_y(0.079*sin(t*2.73)) * around_x(-0.136*action+0.036*hit);
 	} else if (part == 108) {
 		pose = around_z(0.079*sin(t*3.33+pivot.x*7.61)) * around_x(0.062*sin(stride*1.739));
-	} else if (part == 110 || part == 118) {
+	} else
+#endif
+	if (part == 110 || part == 118) {
 		mat3 staff = around_x(0.103*cos(stride+0.349)-0.364*action);
 		staff *= around_z(0.057*sin(stride*0.71)+0.089*action);
 		pose = staff;
@@ -80,6 +83,7 @@ if (lineage == 4) {
 		pose *= 0.029+sin(3.14159*flight);
 	}
 } else if (lineage == 5) {
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	if (part == 120) {
 		pose = around_x(0.309*cos(stride+0.541)+0.774*action);
 		pose *= around_z(0.112*sin(t*3.18)-0.21*hit);
@@ -128,18 +132,21 @@ if (lineage == 4) {
 		pose *= around_y(0.182*cos(t*3.477));
 	} else if (part == 135) {
 		pose = around_x(sign(pivot.x)*0.108*cos(stride)-0.156*action);
-	} else if (part == 136) {
+	} else
+#endif
+	if (part == 136) {
 		pose = around_z(t*0.436);
 	} else if (part == 137) {
 		pose = around_z(-t*0.147);
 	} else if (part == 138 || part == 149) {
 		offset += vec3(0.069*sin(t*2.438),0.133*sin(t*2.738)+0.184*action,0.117*action);
-		pose = around_z(t*(part==138 ? 0.731 : -1.761));
+		pose = around_z(t*(part==138 ? .731 : -1.761) + (part==138 ? .71 : -1.15)*action);
+		if (part == 149) { pose *= 1.+.31*action-.07*hit; }
 		pulse += feedback ? 0.081+0.137*sin(t*6.832) : 0.038;
 	} else if (part == 139) {
 		float side = sign(pivot.x);
 		pose = around_x(0.051*cos(t*2.738+side*0.197)-0.126*action);
-		pose *= around_y(side*(0.044*sin(t*2.43)+0.147*action));
+		pose *= around_y(side*(0.044*sin(t*2.43)+0.245*action));
 		offset.y += 0.06*sin(t*2.738);
 	} else if (part == 144) {
 		pose = around_z(-0.183*t+0.47*action);

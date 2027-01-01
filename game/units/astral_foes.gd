@@ -736,10 +736,15 @@ func _lodestar() -> void:
 	pop()
 	joint(W.HALO,LODESTAR)
 	push(LODESTAR)
-	ring(0,0,0,7.792,0.251,0.334,HONEY,LIT,26)
-	for j in 3:
-		push(Vector3.ZERO,Vector3(0,0,j*120))
-		box(0,7.829,0,1.743,1.739,1.412,SNOW,LIT,Vector3(0,0,45))
+	# A rotating chapter ring and four cardinal stars frame the core.
+	ring(0,0,0,8.08,.79,.93,BRONZE,BR,24)
+	for j in 12:
+		push(Vector3.ZERO,Vector3(0,0,j*30))
+		if j%3==0:
+			box(0,8.16,0,3.44,3.43,1.48,LAPIS,GEM,Vector3(0,0,45))
+			box(0,8.16,.97,2.36,2.32,1.14,OPAL,Finish.EYE,Vector3(0,0,45))
+		else:
+			box(0,7.91,0,.83,2.12,1.19,HONEY,BR)
 		pop()
 	pop()
 
@@ -879,7 +884,7 @@ func _orbit_eye(s: float) -> void:
 	mask(0,0.133,1.727,8.357,5.617,2.573,1.159,TAR)
 	mask(0.111*s,0.188,2.946,6.961,4.318,1.477,1.149,SEA,GEM)
 	mask(-0.209*s,0.141,3.456,5.681,3.744,1.278,0.984,MINT,LIT)
-	box(-0.461*s,0.096,4.183,1.249,3.337,0.691,DEPTHS)
+	box(-0.461*s,0.096,4.183,1.77,3.39,.83,DEPTHS)
 	box(-1.016*s,0.764,4.578,1.286,1.053,0.739,SNOW,LIT)
 	box(1.619*s,-0.676,4.231,0.849,0.941,0.624,SKY,GEM)
 	box(0,2.013,4.104,10.692,1.561,1.843,VELVET,0,Vector3(0,0,21*s))

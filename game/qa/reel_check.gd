@@ -57,11 +57,13 @@ func run()->void:
 	if cmds.has("all"):
 		for which in [false,true]:
 			await tap("show_foes" if which else "show_allies")
+			await tap("shelf0")
 			await tap("view_0_0")
 			await tap("demo")
 			var width:int=7 if which else 6
-			for family in app.Battle.SKIN_COUNT:
+			for family in (app.Battle.SKIN_COUNT if which else app.Battle.TOWER_COUNT):
 				for role in width:
+					if not which and app.stock[role][family].is_empty():continue
 					for form in (1 if which else 5):
 						if not which:await tap("evolve%d"%form)
 						var keyname:="%s-%d-%d-%d"%["foe" if which else "guard",family,role,form]

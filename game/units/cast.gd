@@ -10,6 +10,19 @@ const Grove := preload("res://units/grove.gd")
 const Expedition := preload("res://units/expedition.gd")
 const Toybox := preload("res://units/toybox.gd")
 const Armada := preload("res://units/armada.gd")
+const Apiary := preload("res://units/apiary.gd")
+const Quarry := preload("res://units/quarry.gd")
+const Airmail := preload("res://units/airmail.gd")
+const Moonware := preload("res://units/moonware.gd")
+const Orchestra := preload("res://units/orchestra.gd")
+const Conjurers := preload("res://units/conjurers.gd")
+const Observatory := preload("res://units/observatory.gd")
+const Siege := preload("res://units/siege.gd")
+const Celestial := preload("res://units/celestial.gd")
+class Armor extends Siege:
+	func make(kind: String, level: int, branch: int) -> void:
+		make_armor(kind, level, branch)
+
 const Threats := preload("res://units/threats.gd")
 const Tideborn := preload("res://units/tideborn.gd")
 const Yaoguai := preload("res://units/yaoguai.gd")
@@ -19,7 +32,8 @@ const AstralFoes := preload("res://units/astral_foes.gd")
 const ToyFoes := preload("res://units/toy_foes.gd")
 const AbyssFoes := preload("res://units/abyss_foes.gd")
 const AbyssBoss := preload("res://units/abyss_boss.gd")
-const TOWER_STYLES := [Guardians, Jade, Aurora, Oddities, Grove, Expedition, Toybox, Armada]
+const TOWER_STYLES := [Guardians, Jade, Aurora, Oddities, Grove, Expedition, Toybox, Armada,
+	Apiary, Quarry, Airmail, Moonware, Orchestra, Conjurers, Observatory, Armor]
 const FOE_STYLES := [Threats, Yaoguai, Tideborn, Mischief, GroveFoes, AstralFoes, ToyFoes, AbyssFoes]
 const BOSS_STYLES := [Threats, Yaoguai, Tideborn, Mischief, GroveFoes, AstralFoes, ToyFoes, AbyssBoss]
 const Workshop := preload("res://units/workshop.gd")
@@ -52,7 +66,6 @@ class Figure:
 
 class Motion:
 	var key: int
-	var index := 0
 	var slot := 0
 	var last := 0
 	var position := Vector3.ZERO
@@ -243,6 +256,7 @@ var _queue: Array[int] = []
 var _preparing: Workshop
 var _preparing_key := -1
 var _task := -1
+var _discard_prefetch := false
 var _turn_rates := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 var _foe_yaw_rate := 0.0
 var _foe_bank_rate := 0.0
@@ -255,6 +269,8 @@ func _guard_id(kind: String, level: int, branch: int, skin: int = -1) -> int:
 	var category: int = TOWER_INDEX.get(kind, 0)
 	var variant := 2 + clampi(branch, 1, 2) if level >= 4 else clampi(level - 1, 0, 2)
 	var style := mini(_theme if skin < 0 else skin, TOWER_STYLES.size() - 1)
+	if style * TOWERS.size() + category >= preload("res://sim/arsenal.gd").UNIT_COUNT:
+		style = 0
 	return style * 64 + category * FORMS + variant
 
 func _material(family: int, skin: int) -> ShaderMaterial:
@@ -281,7 +297,7 @@ func _asset(address: int) -> Figure:
 			@warning_ignore("integer_division")
 			var index := key / FORMS
 			var variant := key % FORMS
-			var builder = TOWER_STYLES[skin].new()
+			var builder = _guard_builder(skin, index)
 			builder.make(TOWERS[index], mini(4, variant + 1), maxi(0, variant - 2))
 			figure.capture(builder, _material(0, skin))
 		else:
@@ -292,6 +308,12 @@ func _asset(address: int) -> Figure:
 			figure.capture(builder, _material(figure.family, skin))
 		_assets[address] = figure
 	return _assets[address]
+
+func _guard_builder(skin: int, index: int) -> Workshop:
+	if skin == 14:
+		if index <= 1: return Siege.new()
+		if index <= 3: return Celestial.new()
+	return TOWER_STYLES[skin].new()
 
 func _enemy_builder(skin: int, index: int) -> Workshop:
 	return BOSS_STYLES[skin].new() if index == 6 else FOE_STYLES[skin].new()
@@ -320,7 +342,7 @@ func _process(_dt: float) -> void:
 	if _task != -1:
 		if not WorkerThreadPool.is_task_completed(_task):
 			return
-		_join()
+		_join(not _discard_prefetch)
 	while not _queue.is_empty():
 		var address: int = _queue.pop_front()
 		if _assets.has(address):
@@ -337,18 +359,20 @@ func _process(_dt: float) -> void:
 		else:
 			var slot:=address & 63
 			var variant:=slot%FORMS
-			_preparing=TOWER_STYLES[address>>6].new()
+			_preparing = _guard_builder(address >> 6, floori(float(slot)/FORMS))
 			job=Callable(_preparing,"make").bind(TOWERS[floori(float(slot)/FORMS)],mini(4,variant+1),maxi(0,variant-2))
 		_task = WorkerThreadPool.add_task(job, false, "VoxelWonderguard creature")
 		return
 	set_process(false)
 
-func _join() -> void:
+func _join(keep := true) -> void:
 	WorkerThreadPool.wait_for_task_completion(_task)
-	var figure := Figure.new()
-	figure.family = maxi(0,(_preparing_key & 63) - FOE_OFFSET + 1)
-	figure.capture(_preparing, _material(figure.family, _preparing_key >> 6))
-	_assets[_preparing_key] = figure
+	if keep:
+		var figure := Figure.new()
+		figure.family = maxi(0,(_preparing_key & 63) - FOE_OFFSET + 1)
+		figure.capture(_preparing, _material(figure.family, _preparing_key >> 6))
+		_assets[_preparing_key] = figure
+	_discard_prefetch = false
 	_preparing = null
 	_preparing_key = -1
 	_task = -1
@@ -356,10 +380,7 @@ func _join() -> void:
 func _exit_tree() -> void:
 	_queue.clear()
 	if _task != -1:
-		WorkerThreadPool.wait_for_task_completion(_task)
-		_preparing = null
-		_preparing_key = -1
-		_task = -1
+		_join(false)
 
 func _batch(key: int) -> Batch:
 	if not _layers.has(key):
@@ -477,11 +498,14 @@ func clear() -> void:
 		batch.flush()
 
 ## The guide may visit every upgrade in one session. Trim only an empty
-## reference display, never an active battle or an in-flight preparation.
+## reference display. A running builder may finish asynchronously without
+## uploading a mesh. A direct request for that mesh still claims it in _asset.
 func trim_gallery(limit: int = 16) -> void:
-	if _assets.size() <= limit or _task != -1 or not _remnants.is_empty():
+	if not _remnants.is_empty() or not _towers.is_empty() or not _enemies.is_empty():
 		return
-	if not _towers.is_empty() or not _enemies.is_empty():
+	_queue.clear()
+	_discard_prefetch = _task != -1
+	if _assets.size() <= limit:
 		return
 	for key: int in _assets.keys():
 		if _assets.size() <= limit:
@@ -491,7 +515,9 @@ func trim_gallery(limit: int = 16) -> void:
 			_layers.erase(key)
 		_assets.erase(key)
 
-func sync(towers: Array, enemies: Array, dt: float) -> void:
+## A Battle issues one ID per spawn. Gallery and staging clients may swap
+## a figure or resize a child under an existing ID, so recheck by default.
+func sync(towers: Array, enemies: Array, dt: float, stable_foes := false) -> void:
 	_frame += 1
 	var elapsed := clampf(dt, 0.0, 0.5)
 	if not towers.is_empty():
@@ -504,7 +530,7 @@ func sync(towers: Array, enemies: Array, dt: float) -> void:
 		_foe_bank_rate = 1.0 - exp(-9.0 * elapsed)
 		_foe_act_rate = 1.0 - exp(-12.0 * elapsed)
 		for enemy: Dictionary in enemies:
-			_threat(enemy, elapsed)
+			_threat(enemy, elapsed, stable_foes)
 	if not _remnants.is_empty():
 		_scatter(elapsed)
 	for batch: Batch in _layers.values():
@@ -551,34 +577,24 @@ func _guard(t: Dictionary, dt: float) -> void:
 	if batch == null: batch = _batch(key)
 	batch.actors.append(actor)
 
-func _threat(e: Dictionary, dt: float) -> void:
+func _threat(e: Dictionary, dt: float, stable: bool) -> void:
 	var id: int = e.id
 	var dir: Vector2 = e.dir
 	var angle := atan2(dir.x, dir.y)
 	var actor: Motion = _enemies.get(id)
-	var index: int
-	var key: int
-	var batch: Batch
-	if actor == null:
-		index = ENEMY_INDEX.get(e.kind, 0)
-		key = _skin(e.get("skin", -1)) * 64 + FOE_OFFSET + index
-		actor = Motion.new(id, angle)
-		actor.key = key
-		actor.index = index
+	if actor == null or not stable:
+		var species: int = ENEMY_INDEX.get(e.kind, 0)
+		var address := _skin(e.get("skin", -1)) * 64 + FOE_OFFSET + species
+		if actor == null or actor.key != address:
+			actor = Motion.new(id, angle)
+			actor.key = address
+			actor.batch = _batch(address)
+			actor.is_full = e.has("poison") and e.has("fragile") and e.has("seal") and e.has("calls") and e.has("pulse") and e.has("velocity") and e.has("speed")
+			_enemies[id] = actor
 		actor.scale = 0.71 if e.get("child", false) else 1.0
-		actor.is_full = e.has("poison") and e.has("fragile") and e.has("seal") and e.has("calls") and e.has("pulse") and e.has("velocity") and e.has("speed")
-		batch = _layers.get(key)
-		if batch == null: batch = _batch(key)
-		actor.batch = batch
-		_enemies[id] = actor
-	else:
-		index = actor.index
-		key = actor.key
-		batch = actor.batch
-		if batch == null:
-			batch = _layers.get(key)
-			if batch == null: batch = _batch(key)
-			actor.batch = batch
+	var key := actor.key
+	var index := (key & 63) - FOE_OFFSET
+	var batch := actor.batch
 	actor.last = _frame
 	actor.time += dt
 	var pos: Vector2 = e.pos
@@ -655,9 +671,11 @@ func fire(id: int, to := Vector2.INF) -> Vector3:
 			actor.yaw = atan2(delta.x, delta.y)
 	var batch := _layers[actor.key]
 	actor.impulse = 1.0
-	actor.port = (actor.port + 1) % maxi(1, batch.geometry.ports.size())
+	var socket := int(batch.geometry.sockets[0].w) if not batch.geometry.sockets.is_empty() else -1
+	# Rift blades fire together. Port 1 is the mirror of the primary shot.
+	actor.port = 0 if socket == Sockets.J.RIFT else (actor.port + 1) % maxi(1, batch.geometry.ports.size())
 	# Choose the nearest of the orbiting swords at its release angle.
-	if not batch.geometry.sockets.is_empty() and batch.geometry.sockets[0].w == Sockets.J.SWORD:
+	if socket == Sockets.J.SWORD:
 		var front := -INF
 		var ring := Basis(Vector3.UP, actor.time * .96 + .32)
 		for k in batch.geometry.ports.size():

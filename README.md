@@ -1,12 +1,12 @@
 <p align="center"><img src="game/ui/emblem.svg" width="80" alt="Voxel Wonderguard"></p>
 
 <h1 align="center">Voxel Wonderguard · 体素奇境塔防</h1>
-<p align="center">Eight tiny worlds. Twenty waves. One more night at the lighthouse.</p>
+<p align="center">Twelve floating islands. Twenty waves. Two ways to evolve each defender.</p>
 
 <p align="center">
   <a href="https://seiya058904.github.io/voxel-wonderguard/"><strong>Play in your browser</strong></a>　·　
-  <a href="https://github.com/seiya058904/voxel-wonderguard/releases/download/v1.1.2/VoxelWonderguard-1.1.2-Windows-x64.zip"><strong>Download for Windows</strong></a>　·　
-  <a href="https://github.com/seiya058904/voxel-wonderguard/releases/download/v1.1.0/VoxelWonderguard-1.1.0-Gameplay.mp4"><strong>Gameplay film ↗</strong></a>
+  <a href="https://github.com/seiya058904/voxel-wonderguard/releases/download/v2.0.0/VoxelWonderguard-2.0.0-Windows-x64.zip"><strong>Download for Windows</strong></a>　·　
+  <a href="https://github.com/seiya058904/voxel-wonderguard/releases/download/v1.1.0/VoxelWonderguard-1.1.0-Gameplay.mp4"><strong>1.1 gameplay film ↗</strong></a>
 </p>
 
 [![The islands of Voxel Wonderguard, captured in Godot](docs/media/cover.jpg)](https://seiya058904.github.io/voxel-wonderguard/)
@@ -17,7 +17,28 @@
 
 Watch the waterwheel turn while you find a bend that covers two lanes. Place a cannon, freeze the crowd, then choose how your defenders evolve. Every fifth wave brings a boss. Clear wave 20 to keep the same defenses and take on endless mode.
 
-## An island at a time
+## Four new islands in 2.0
+
+| Honeywind Conservatory | Copper Canyon |
+| :--: | :--: |
+| [![Flower beds, glass and honeycomb on the island](docs/media/orchard.jpg)](docs/media/orchard.jpg) | [![The mine and the switchbacks of the canyon](docs/media/copper.jpg)](docs/media/copper.jpg) |
+| **Cloud Whale Post** | **Moonlit Porcelain Garden** |
+| [![The floating post office](docs/media/airmail.jpg)](docs/media/airmail.jpg) | [![Lotus pools in the porcelain garden](docs/media/lotus.jpg)](docs/media/lotus.jpg) |
+
+Build a six-unit roster from **92 defenders**. Try the windmill on a straightaway to interrupt a dash, or place an ink bottle near a slowing tower to mark enemies for extra gold. A poisoned target stays poisoned longer when the lily bells ring. All 12 islands share the full roster. Rapid fire and artillery have 16 choices each. The other four roles have 15 each.
+
+| Honey needles | Sealed letters | Crescent frost |
+| :--: | :--: | :--: |
+| ![Bee cannon firing a honeycomb round](docs/media/bee.jpg) | ![Whale searchlight illuminating three targets](docs/media/post.jpg) | ![Jade rabbit casting frost](docs/media/moon.jpg) |
+
+| Missile salvo | Stellar flare | Gravity lash |
+| :--: | :--: | :--: |
+| ![Two rockets clearing the crab’s shoulder pods](docs/media/pincer.jpg) | ![An open stellar cage focusing its beam](docs/media/dyson.jpg) | ![A portal striking three enemies](docs/media/void.jpg) |
+
+The in-game field guide plays out each of the **460 defender forms** and **56 enemies**, including eight bosses. Rotate a miniature, slow down the attack or replay it. [Compare the bosses and see a late wave](docs/Frontiers.md). These are captures from the game.
+
+<details>
+<summary>Revisit the original islands</summary>
 
 | [Sunlit mill](docs/media/mill.jpg) | [Pop-up kingdom](docs/media/book.jpg) | [Clockwork observatory](docs/media/stars.jpg) |
 | :--: | :--: | :--: |
@@ -25,7 +46,9 @@ Watch the waterwheel turn while you find a bend that covers two lanes. Place a c
 | **Frosting express** | **Koi lanterns** | **Conch reef** |
 | ![Train](docs/media/candy.jpg) | ![Koi](docs/media/kites.jpg) | ![Reef](docs/media/reef.jpg) |
 
-Build a six-unit roster from **48 defenders** and inspect **56 enemies** in the animated field guide. Each defender has two final evolutions. Each island has three difficulties and a separate save for each. The [title screen](docs/media/title.jpg) and [1080p film](https://github.com/seiya058904/voxel-wonderguard/releases/download/v1.1.0/VoxelWonderguard-1.1.0-Gameplay.mp4) use real game renders. The film follows a scripted battle and camera path.
+[Original title screen](docs/media/title.jpg) · [Scripted 1.1 battle and camera tour](https://github.com/seiya058904/voxel-wonderguard/releases/download/v1.1.0/VoxelWonderguard-1.1.0-Gameplay.mp4)
+
+</details>
 
 ## First watch
 
@@ -38,11 +61,13 @@ Build a six-unit roster from **48 defenders** and inspect **56 enemies** in the 
 | Zoom, rotate, pan, reset | Wheel, right drag, middle drag, **R** |
 | Hide the interface | **H** |
 
-**Browser** · Use a desktop browser with WebGL 2 and hardware acceleration. Allow time for the first scene to compile. Click to enable sound. The engine and game data are compressed for download. Long music loops download on demand. Your progress stays in this browser's site data. Use one tab, return to the menu before closing, and avoid clearing site data.
+**Touch** · Turn the phone sideways. Tap a site to preview a tower, then tap it again or use the build button. Tap a placed tower to upgrade or sell it. Drag over roster cards to inspect them, then tap to choose. Drag empty ground to pan and twist or pinch with two fingers to turn or zoom.
 
-**Windows x64** · Extract the whole archive, then run `VoxelWonderguard.exe` beside `VoxelWonderguard.pck`. This unsigned build works offline with Forward+ lighting and the full set of character shaders. The interface is in Simplified Chinese on both platforms.
+**Browser** · Use a recent browser with WebGL 2 and hardware acceleration. Each fresh page starts on Low. The campaign, three difficulties, 36 save slots and endless mode are shared across editions. Allow time for the first scene to compile. Click to enable sound. The engine and game data are compressed for download. Long music loops download on demand. Your progress stays in this browser's site data. Use one tab, return to the menu before closing, and avoid clearing site data.
 
-**Returning players** · Close Chimeward 1.0.0 first. The Windows game copies valid records from `%APPDATA%\Chimeward` into missing slots in `%APPDATA%\VoxelWonderguard`. It leaves the original directory intact. Back up both folders before moving PCs. Desktop and browser saves are independent.
+**Windows x64** · High quality is the default for a new profile. Extract the whole archive, then run `VoxelWonderguard.exe` beside `VoxelWonderguard.pck`. This unsigned build works offline with Forward+ lighting and the full set of character shaders. The interface is in Simplified Chinese on both platforms.
+
+**Returning players** · Close earlier versions and back up your saves. 2.0 reads 1.1.2 progress. The eclipse dragon takes over the peacock’s slot and keeps its level and evolution. Its third consecutive beam begins piercing nearby targets. Avoid opening newer saves with an older build. The Windows game copies valid records from `%APPDATA%\Chimeward` into missing slots in `%APPDATA%\VoxelWonderguard`. It leaves the original directory intact. Back up both folders before moving PCs. Desktop and browser saves are independent.
 
 ## Build from source
 
@@ -52,11 +77,16 @@ Use the standard **Godot 4.8 stable** editor and matching export templates. An e
 New-Item -ItemType Directory -Force build/windows,build/web,evidence/v11,scratch
 godot --headless --path game --import
 godot --path game --audio-driver Dummy --script res://qa/bake.gd
+# Web only, Python 3.11+ in a separate build environment
+python -m venv "$env:TEMP/wonderguard-font"
+& "$env:TEMP/wonderguard-font/Scripts/python.exe" -m pip install --no-index --only-binary=:all: --no-deps --require-hashes -r tools/requirements-font.txt
+& "$env:TEMP/wonderguard-font/Scripts/python.exe" tools/web_font.py
+godot --headless --path game --script res://qa/web_icons.gd
 godot --headless --path game --import
 godot --path game -- --guest
 ```
 
-The guest session leaves your normal profile untouched. Close it before exporting. The packaging scripts use Python 3.10+ and its standard library. The optional shader recording step uses an installed Chrome browser to record the game's WebGL programs in an isolated profile. If Chrome is unavailable, omit that step to produce a working build with on-demand shader linking.
+If you change a model, run `godot --path game --audio-driver Dummy --script res://qa/portraits.gd` before generating the Web icons and importing again. The guest session leaves your normal profile untouched. Close it before exporting. Regenerate the Web font after editing in-game copy. FontTools only runs at build time. The packaging scripts use the Python standard library. The optional shader recording step uses an installed Chrome browser to record the game's WebGL programs in an isolated profile. If Chrome is unavailable, omit that step to produce a working build with on-demand shader linking.
 
 ```powershell
 godot --headless --path game --export-release "Windows Desktop" ../build/windows/VoxelWonderguard.exe
@@ -69,6 +99,6 @@ python -m http.server 8124 --bind 127.0.0.1 --directory build/site
 
 Open [the local build](http://127.0.0.1:8124/). The single-threaded browser build uses the Compatibility renderer. [Build and publish](.github/workflows/publish.yml) checks the engine downloads, runs gameplay and content tests, verifies all baked islands, packages Windows and deploys Pages from main.
 
-[Performance and test methods](docs/Performance.md)　·　[Asset credits](docs/Credits.md)　·　[Engine and font notices](licenses/)
+[2.0 benchmarks](docs/Benchmarks.md)　·　[Historical results](docs/Performance.md)　·　[Asset credits](docs/Credits.md)　·　[Engine and font notices](licenses/)
 
 © seiya058904. All rights reserved for original work. Public source for inspection and personal play. See [LICENSE](LICENSE) for terms.

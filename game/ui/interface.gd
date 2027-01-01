@@ -1,11 +1,18 @@
 extends "res://ui/battle_hud.gd"
-const MOOD := ["燕麦田、樱花与一座转个不停的水车","沿着云海上的红桥，守住山门","在灯塔与冰隙之间拦截来客","翻开一本藏着城堡的立体书","在行星的光环下迎战","穿过甜点工坊，赶在汽笛响起前","跟着锦鲤游过云海，点亮两岸花灯","潜入珊瑚礁，守住海螺里的小灯火"]
+const MOOD := ["燕麦田、樱花与一座转个不停的水车","沿着云海上的红桥，守住山门","在灯塔与冰隙之间拦截来客","翻开一本藏着城堡的立体书","在行星的光环下迎战","穿过甜点工坊，赶在汽笛响起前","跟着锦鲤游过云海，点亮两岸花灯","潜入珊瑚礁，守住海螺里的小灯火","在葵花风车下，守住花心的两道弯","矿车越过裂谷，两座桥头都要守","追着云鲸的邮袋，拦住回程的快敌","月门照着水庭，敌人会折回莲池"]
 const HELP := [
 	["如何放置","点击快捷栏，或按 1 到 6 选单位。把它放在路旁高亮为绿色的空地，按住 Shift 可连续摆放。右键或 Esc 取消。"],
 	["升级与阵容","点击已放置的单位，调整瞄准目标或升级。三级后有两种进化可选。点阵容或按 Tab，就能换入不同特性的单位。"],
 	["陨星与波次","空格开战或暂停布防，P 打开菜单。点自动可连续开波。按 F 再点落点释放陨星。每 5 波出现首领，守完 20 波可进入无尽模式。"],
 	["观察战场","滚轮缩放，拖动右键旋转，拖动中键平移。也可用 Q、E 旋转和 W、A、S、D 平移。R 复位，H 隐藏界面。"],
 	["存档与结算","按地图和难度自动保存。通关保留一半生命可得两星，满血三星。从主菜单继续，或在选择地图时读取这一局。"]
+]
+const TOUCH_HELP := [
+	["布置防御","点下方的单位，再点空地查看射程。点「建造」或再点同一处确认，点「取消」收起预览。"],
+	["调整阵容","点「阵容」换上新的防御单位。点场上的单位可以升级、调整瞄准或出售。升到三级后可选一次进化。"],
+	["战斗与陨星","点开战按钮开始或暂停布防，点波次查看预告。战斗中点陨星，再点路面选择落点，确认后释放。"],
+	["移动镜头","单指拖动平移，双指开合缩放，转动双指旋转镜头。点「复位」回到原处。图鉴模型也可以拖动和缩放。"],
+	["进度与结算","每张地图、每个难度分别保存。第 20 波后可继续无尽模式。离开前请先暂停，保存并返回主菜单。"]
 ]
 var page_entered:=0.
 var star_cues:=0
@@ -155,14 +162,16 @@ func maps()->void:
 	var r:=Rect2(52.,mid.y-390.,494.,784.)
 	var a:=r.position
 	left("选择地图",a+Vector2(12,29),39,MILK,2)
-	endtext("共 %d 座岛屿" % game.OPEN_MAPS,Vector2(r.end.x-21.,a.y+32.),18,HINT)
+	var first:int=game.map_choice-game.map_choice%6
+	for tab in 2:
+		btn("isles%d"%tab,frame(a+Vector2(264.+148.*tab,30.),136.,54.),"初航  1–6" if tab==0 else "远航  7–12","",20,first==tab*6)
 	var map_id:int=game.map_choice
 	var diff:int=game.difficulty
 	var q:int=Archive.key(map_id,diff)
 	var resume_ok:bool=game.book.runs.has(q)
-	var row_spacing:=minf(68.,408./game.OPEN_MAPS)
-	for j in game.OPEN_MAPS:
-		var center:=a+Vector2(236,71.+row_spacing*(j+.5))
+	var row_spacing:=68.
+	for j in range(first,mini(first+6,game.OPEN_MAPS)):
+		var center:=a+Vector2(236,71.+row_spacing*(j-first+.5))
 		var p:=mark("map%d"%j,frame(center,463,row_spacing*.855),j==map_id,13)
 		var b:=p.get_center()
 		left("%02d" % (j+1),b+Vector2(-206,0),17.,SUN,2)
@@ -344,7 +353,7 @@ func options()->void:
 		_choices("limit","帧率上限",["30 帧","60 帧","120 帧","不限"],Vector2(x,y+74))
 		_choices("rightbar","战斗界面",["底部横栏","右侧竖栏"],Vector2(x,y+148))
 		if OS.has_feature("web"):
-			words("画面随浏览器窗口大小自动适配",Vector2(mid.x,y+222.),19,HINT)
+			words("每次打开默认低画质，可在本次游玩中调高",Vector2(mid.x,y+222.),19,HINT)
 			_switch("fps","显示帧率",Vector2(x,y+304))
 		else:
 			_choices("res","窗口大小",["1280×720","1440×810","1600×900","1920×1080"],Vector2(x,y+222))
@@ -380,12 +389,13 @@ func help()->void:
 	var a:=r.position
 	left("玩法与操作",a+Vector2(52,56),32,MILK,2)
 	cross("cancel",a+Vector2(825,54))
-	for i in HELP.size():
+	var instructions:=TOUCH_HELP if touch else HELP
+	for i in instructions.size():
 		var p:=a+Vector2(55.,125.+i*113.)
 		gem(p+Vector2(3,0),7.,SUN)
-		left(HELP[i][0],p+Vector2(25,0),21,SUN,2)
-		var s:String=HELP[i][1]
-		draw_multiline_string(fonts[0],p+Vector2(25.,42.),s,HORIZONTAL_ALIGNMENT_LEFT,721.,18,3,HINT,TextServer.BREAK_MANDATORY|TextServer.BREAK_WORD_BOUND|TextServer.BREAK_ADAPTIVE)
+		left(instructions[i][0],p+Vector2(25,0),21,SUN,2)
+		var s:String=instructions[i][1]
+		draw_multiline_string(fonts[0],p+Vector2(25.,42.),s,HORIZONTAL_ALIGNMENT_LEFT,721.,21 if touch else 18,3,HINT,TextServer.BREAK_MANDATORY|TextServer.BREAK_WORD_BOUND|TextServer.BREAK_ADAPTIVE)
 	btn("cancel",frame(Vector2(mid.x,r.end.y-58.),300.,56.),"知道了","gold")
 
 func guide()->void:
@@ -410,17 +420,25 @@ func guide()->void:
 	triangle(play.get_center()-Vector2(77.,0),10.4,Color("653725"))
 	words("动作演示" if foe else "攻击演示",play.get_center()+Vector2(10,0),21,Color("502d17"),2)
 	var cols:=795./nc
-	var stride:=minf(161.,644./Battle.SKIN_COUNT)
-	var thumb:=minf(cols-3.,stride*.77)
-	for y in Battle.SKIN_COUNT:
+	var rows:=4 if foe else PAGE_ROWS
+	var first:=skin-skin%rows
+	var total:=Battle.SKIN_COUNT if foe else Battle.TOWER_COUNT
+	for tab in ceili(float(total)/rows):
+		var start:=tab*rows
+		btn("shelf%d"%start,frame(a+Vector2(766.+75.*tab,56.),71.,55.),
+			"%d–%d"%[start+1,mini(total,start+rows)],"",18,start==first)
+	var stride:=644./mini(rows,total-first)
+	var thumb:=minf(cols-13.,stride-40.)
+	for y in range(first,mini(total,first+rows)):
 		for xx in nc:
-			var p:=a+Vector2(29.+(xx+.5)*cols,103.+stride*(y+.5))
+			if not foe and game.stock[xx][y].is_empty():continue
+			var p:=a+Vector2(29.+(xx+.5)*cols,103.+stride*(y-first+.5))
 			var b:=mark("view_%d_%d"%[xx,y],frame(p,cols-8.,stride-8.),pick==xx and y==skin,12)
 			var name_text:String=sim.enemy_name(Cast.ENEMIES[xx],y) if foe else game.stock[xx][y].name
 			model(y,xx,5 if foe else 0,b.get_center()-Vector2(0,11.),thumb)
-			words(name_text,b.get_center()+Vector2(0,stride*.5-19.),16,MILK,1,0,b.size.x-5.)
-	left("拖动旋转    滚轮缩放    方向键切换单位",a+Vector2(37.,786),17,HINT)
-	endtext("空格播放演示",a+Vector2(816.,786.),17,SUN)
+			words(name_text,b.get_center()+Vector2(0,stride*.5-21.),18,MILK,1,0,b.size.x-8.)
+	left("拖动模型旋转    双指开合缩放" if touch else "拖动旋转    滚轮缩放    方向键切换单位",a+Vector2(37.,786),17,HINT)
+	if not touch:endtext("空格播放演示",a+Vector2(816.,786.),17,SUN)
 	var area:=frame(a+Vector2(1141.,325.),570.,441.)
 	rect(area,Color("13384e"),24,Color("385c6c"),2)
 	var center:=area.get_center()
@@ -438,7 +456,7 @@ func guide()->void:
 		var info:Dictionary=sim.info(Cast.TOWERS[pick],mini(4,row+1),maxi(0,row-2),skin)
 		for j in 5:
 			var item:Dictionary=sim.info(Cast.TOWERS[pick],mini(4,j+1),maxi(0,j-2),skin)
-			btn("evolve%d"%j,frame(p+Vector2((j-2)*114.,-22),106.,41.),"等级 %d" % (j+1) if j<3 else item.label,"",17,j==row)
+			btn("evolve%d"%j,frame(p+Vector2((j-2)*114.,-22),106.,58. if touch else 41.),"等级 %d" % (j+1) if j<3 else item.label,"",17,j==row)
 		words(info.name+"   ·   "+info.label,p+Vector2(0,36.),26,SUN,2)
 		words(info.effect,p+Vector2(0,80.),20,MILK,1,0,530.)
 		words(info.trait,p+Vector2(0,122.),18,TEAL,1,0,530.)
@@ -460,7 +478,7 @@ func _showcase()->void:
 	left("动作演示" if foe else "攻击演示",top,31,MILK,2)
 	gem(top+Vector2(152.,0.),6.,tint)
 	left(title,top+Vector2(180.,0.),26,tint,2,308.)
-	endtext("拖动旋转    滚轮缩放    空格暂停",origin+Vector2(1132.,56.),18,HINT)
+	endtext("拖动旋转    双指开合缩放" if touch else "拖动旋转    滚轮缩放    空格暂停",origin+Vector2(1132.,56.),18,HINT)
 	btn("cancel",frame(origin+Vector2(1378.,54.),188.,48.),"返回图鉴","",19)
 	var area:=Rect2(origin+Vector2(34.,102.),Vector2(1104.,621.))
 	var c:=area.get_center()

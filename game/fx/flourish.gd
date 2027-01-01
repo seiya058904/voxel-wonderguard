@@ -188,33 +188,46 @@ func slice(a:Vector3,b:Vector3,e:Dictionary)->void:
 				fx._billow(vent,Vector3.UP*2.363+steam*.77,Vector3(.513,.973,.481),GLASS,.493,1,.172,k*.0068+.031)
 				fx._box(vent,Vector3.UP*2.563+steam*2.,Vector3(.071,.076,.292),FLAME,.304,1,2.374,.047)
 
+func _eclipse(p:Vector3,b:Vector3,e:Dictionary,i:int,gain:float,heat:float)->void:
+	# One dark shaft with two opaque incandescent lips, even without ribbons.
+	var rim:=STAR if e.branch==2 else GOLD
+	var width:=minf(gain,1.74)
+	fx._line(p,b,.104*width,Color("0b050d"),.204,1.)
+	for side in [-1.,1.]:
+		var lip:Color=rim if side>0. else FLAME
+		fx._box(p,b-p,Vector3(.039,.061*side,1.)*width,lip,.204,15,2.37)
+	fx._ribbon(p,b,.506*width,Color(1.,.098,.008),.204,7,1.14)
+	fx._halo(b,.525*width,FLAME,.17,2,1.22)
+	if i!=0:return
+	fx._lamp(b,FLAME,2.11,.78+.66*heat,.22)
+	fx._sparks(b,rim,4,3.12,.64)
+	if fx.quality>0:
+		var ray:=p.direction_to(b)
+		var side:=ray.cross(Vector3.UP).normalized()
+		var up:=side.cross(ray)
+		var count:int=fx._rate(6)
+		for j in count:
+			var phase:float=TAU*j/count+fx.clock*4.
+			var radial:=side*cos(phase)+up*sin(phase)
+			fx._box(p+radial*.21,radial*1.46+ray*2.11,Vector3(.044,.026,.15),rim,.19,1,2.13)
+	if not e.has("umbra"):return
+	# Only the primary shaft pierces. Trace each actual burn back to its
+	# nearest point on that shaft, regardless of the order of enemy ids.
+	var chord:=Vector2(b.x-p.x,b.z-p.z)
+	for point:Vector2 in e.umbra:
+		var t:=clampf((point-Vector2(p.x,p.z)).dot(chord)/maxf(.0001,chord.length_squared()),0.,1.)
+		var hit:Vector3=fx._ground(point,.54)
+		var cut:=p.lerp(b,t)
+		fx._line(cut,hit,.026,FLAME,.16,2.14)
+		fx._box(hit,Vector3.UP*.47,Vector3(.149,.216,.149),rim,.146,4,1.96)
+		fx._sparks(hit,rim,5,2.98,.7)
+		if fx.quality>0:fx._halo(hit,.37,rim,.219,12,1.03)
+
 func focus(p:Vector3,b:Vector3,e:Dictionary,i:int,size:float)->void:
 	var heat:=clampf(e.get("heat",0)/14.,0.,1.)
 	var gain:=size*(.873+.291*heat)*(.789 if e.branch==2 else 1.)
 	if e.skin==6:
-		var relay:int=e.get("relay",0)
-		var turns:=relay>0 and i>=relay
-		var from:=p
-		var wait:=0.
-		if turns:
-			from=fx._ground(e.points[0],fx.actors.enemy_height(e.kinds[0]))
-			wait=.051
-			fx._halo(from,.961,MAGENTA,.312,17,1.79)
-			fx._sparks(from,GLASS,4,3.92,.773)
-		var hue:Color=[CYAN,MAGENTA,GOLD][i%3]
-		fx._line(from,b,.064*gain,hue,.184,1.832,wait)
-		fx._ribbon(from,b,.617*gain,hue,.229,4,1.21,wait)
-		fx._halo(b,.732*gain,hue,.174,2,1.37,wait)
-		if i==0:
-			fx._halo(p,.63*gain,GLASS,.182,12,1.514)
-			fx._lamp(b,hue,2.04,.866+.73*heat,.258)
-			var axis:=p.direction_to(b)
-			for j in (3 if heat>.68 else 1):
-				var step:=(j+1.)*.263
-				var tip:=p.lerp(b,step)
-				var tint:Color=[GOLD,CYAN,MAGENTA][j]
-				fx._box(tip,axis*.847+Vector3.UP*.571,Vector3(.079,.073,.139),tint,.242,9,2.473,j*.036)
-				if turns:fx._halo(tip,.279,tint,.231,17,1.237,j*.032)
+		_eclipse(p,b,e,i,gain,heat)
 	else:
 		var tint:=VIOLET.lerp(MAGENTA,.28) if e.branch!=2 else SKY
 		var field:float=e.get("field",0.)

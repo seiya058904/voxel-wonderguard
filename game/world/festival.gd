@@ -35,6 +35,8 @@ var breeze := ShaderMaterial.new()
 var banners := Voxels.new()
 var petals := Voxels.new()
 var blossoms: Voxels
+var pollen: Voxels
+var _pollen: MultiMeshInstance3D
 var petals_mat := ShaderMaterial.new()
 var spray_mat := ShaderMaterial.new()
 var spray := Voxels.new()
@@ -86,6 +88,7 @@ func set_quality(q: int) -> void:
 	brook.set_shader_parameter("detail",q)
 	_spray_node.visible = q>0
 	_leaves.visible = q>0
+	if _pollen: _pollen.visible = q>0
 	_flowers.cast_shadow = (GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q>=2
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 
@@ -591,6 +594,7 @@ func _pinwheel(at: Vector3,size: float) -> void:
 
 func _garden() -> void:
 	blossoms = Voxels.new()
+	pollen = Voxels.new()
 	petals_mat.shader = preload("res://world/drift.gdshader")
 	_plum_tree(Vector3(-4.021,0,-7.413))
 	_tea(Vector3(-7.344,0,-6.971),Vector3(1.991,1.293,1.142),3,.071)
@@ -600,7 +604,9 @@ func _garden() -> void:
 	_banks()
 	_wildbeds()
 	_flowers = blossoms.attach(root,"Flowering plum",material)
+	_pollen = pollen.attach(root,"Plum stamens",material,false)
 	blossoms = null
+	pollen = null
 	_leaves = petals.attach(root,"Plum petals in the wind",petals_mat,false)
 	_leaves.extra_cull_margin = 3.517
 	petals = null
@@ -672,15 +678,19 @@ func _floret(p: Vector3,r: float) -> void:
 		tint = tint.lerp(SOFT,clampf(.187+h*.721+rng.randf_range(-.098,.096),0.0,1.0))
 		var w := width*rng.randf_range(.751,1.481)
 		blossoms.sway = .024+.019*(h+.983)
-		blossoms.box(q,Vector3(w*1.117,w*.776,w),tint)
+		# The body and every other petal define the silhouette. Batch
+		# stamens and tiny overlapping caps without a second shadow cast.
+		pollen.sway = blossoms.sway
+		var sprig := pollen if j%2 else blossoms
+		sprig.box(q,Vector3(w*1.117,w*.776,w),tint)
 		if j%3==0 or h>.673:
 			var fresh := SOFT.lerp(IVORY,rng.randf_range(.06,.818))
-			blossoms.box(q+delta*.17*r+Vector3.UP*.387*w,Vector3(w*.769,w*.661,w*.614),fresh)
+			sprig.box(q+delta*.17*r+Vector3.UP*.387*w,Vector3(w*.769,w*.661,w*.614),fresh)
 		if j%5==2:
 			var tuft := q+Vector3(0,.313*w,.543*w)
-			blossoms.box(tuft,Vector3(w*.864,w*.247,w*.313),IVORY)
-			blossoms.box(tuft,Vector3(w*.274,w*.843,w*.271),SOFT)
-			blossoms.box(tuft+Vector3.BACK*.143*w,Vector3.ONE*.203*w,GOLD)
+			pollen.box(tuft,Vector3(w*.864,w*.247,w*.313),IVORY)
+			pollen.box(tuft,Vector3(w*.274,w*.843,w*.271),SOFT)
+			pollen.box(tuft+Vector3.BACK*.143*w,Vector3.ONE*.203*w,GOLD)
 	blossoms.sway = 0
 
 func _tea(p: Vector3,radius: Vector3,tiers: int,yaw: float) -> void:
@@ -688,6 +698,7 @@ func _tea(p: Vector3,radius: Vector3,tiers: int,yaw: float) -> void:
 	var step := radius.y/tiers
 	blocks.frame = Transform3D(basis,p)
 	blossoms.frame = blocks.frame
+	pollen.frame = blocks.frame
 	for j in tiers:
 		var s := 1.0-j*.216
 		var rx := radius.x*s
@@ -711,10 +722,13 @@ func _tea(p: Vector3,radius: Vector3,tiers: int,yaw: float) -> void:
 				var tuft := hedge+Vector3(rng.randf_range(-.121,.116),step*rng.randf_range(.177,.446),rng.randf_range(-.09,.174))
 				var leaf := MINT.lerp(LIME,rng.randf_range(.259,.919))
 				blossoms.sway = .006
-				blossoms.box(tuft,Vector3.ONE*rng.randf_range(.128,.191),leaf)
+				pollen.sway = .006
+				var sprig := pollen if k%2 else blossoms
+				sprig.box(tuft,Vector3.ONE*rng.randf_range(.128,.191),leaf)
 		blocks.put(0,y+step*.691,0,rx*1.268,.077,rz*1.28,TEA)
 	blocks.frame = Transform3D.IDENTITY
 	blossoms.frame = Transform3D.IDENTITY
+	pollen.frame = Transform3D.IDENTITY
 	blossoms.sway = 0
 
 func _stones() -> void:

@@ -5,7 +5,7 @@ uniform float flash_gain=1.0;
 varying vec3 shade;
 
 void vertex(){
-	float age=moment-INSTANCE_CUSTOM.x;
+	float age=moment-MODEL_MATRIX[2].z;
 	float t=age*INSTANCE_CUSTOM.y;
 	if(t<0.||t>=1.||INSTANCE_CUSTOM.y<=.0){
 		VERTEX=vec3(0.,0.,8.);
@@ -14,7 +14,7 @@ void vertex(){
 		vec3 p=MODEL_MATRIX[3].xyz;
 		vec3 span=MODEL_MATRIX[0].xyz;
 		vec3 shape=MODEL_MATRIX[1].xyz;
-		vec3 tint=MODEL_MATRIX[2].xyz;
+		vec3 tint=vec3(MODEL_MATRIX[2].xy,INSTANCE_CUSTOM.x);
 		vec3 f=normalize(span);
 		vec3 x=normalize(cross(f,abs(f.y)>.98?vec3(0.,0.,1.):vec3(0.,1.,0.)));
 		vec3 y=cross(f,x);

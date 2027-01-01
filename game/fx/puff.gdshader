@@ -8,7 +8,7 @@ varying flat vec3 shade;
 // A multi-lobed plume rolls outward with the shock front. Each voxel is
 // coloured from its own centre, so the gradient reads as lit blocks.
 void vertex() {
-	float age=moment-INSTANCE_CUSTOM.x;
+	float age=moment-MODEL_MATRIX[2].z;
 	float t=age*INSTANCE_CUSTOM.y;
 	if (t<0. || t>=1. || INSTANCE_CUSTOM.y<=0.) {
 		VERTEX=vec3(0.,0.,8.);
@@ -19,7 +19,7 @@ void vertex() {
 		vec3 p=MODEL_MATRIX[3].xyz;
 		vec3 v=MODEL_MATRIX[0].xyz;
 		vec3 size=MODEL_MATRIX[1].xyz;
-		vec3 pigment=MODEL_MATRIX[2].xyz;
+		vec3 pigment=vec3(MODEL_MATRIX[2].xy,INSTANCE_CUSTOM.x);
 		float core=INSTANCE_CUSTOM.w;
 		vec3 axis=vec3(cos(seed),0.,sin(seed));
 		float az=(floor(seed*.6366)+.32*t)*1.5708;

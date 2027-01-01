@@ -2,6 +2,10 @@ extends RefCounted
 ## The shop, the upgrade preview and the simulation use the same five rows per tower.
 ## Price is the cost of this step, not cumulative. Damage is per initial target.
 
+# The last workshop has only the two siege weapons. Keep the six combat
+# roles and their persisted skin indices independent of the number of cards.
+const TOWER_COUNT := 16
+const UNIT_COUNT := 92
 const TOWERS := {
 	"bolt": {
 		"name": "速射机炮", "desc": "高速连射，追击漏网的快敌。",
@@ -247,9 +251,9 @@ const FESTIVAL := {
 		"forms": ["前奏", "摇摆", "切分", "合奏", "重拍"],
 	},
 	"sun": {
-		"name": "琉璃孔雀", "desc": "尾羽开屏，借彩窗折射蓄满的光束。",
-		"forms": ["彩窗", "流光", "华羽", "日华", "虹彩"],
-		"effects": {4: "三束分光，满热时再折射一束"},
+		"name": "蚀日烛龙", "desc": "衔日吐息，持续照射时灼穿沿途的敌人。",
+		"forms": ["衔日", "鳞甲", "金乌", "冥曜", "群星"],
+		"effects": {4: "同时照射三敌，主光束可以穿透"},
 	},
 	"bloom": {
 		"name": "泡泡变色龙", "desc": "吹出带毒的泡泡，让雷电更有威力。",
@@ -292,6 +296,69 @@ const DEPTHS := {
 			2: "腐蚀增强，发射更快", 3: "黏液短暂困住三敌", 4: "带有炼金印记的敌人多掉 2 金"},
 	},
 }
+
+const FRONTIERS := [
+	{
+		"bolt": {"name": "蜜蜂机炮", "desc": "蜜针连发，黏住领头的敌人。", "forms": ["蜜针", "振翅", "琥珀刺", "蜂群", "蜂王针"]},
+		"mortar": {"name": "橡桶蜜炮", "desc": "蜜桶炸开，拖慢整队敌人。", "forms": ["蜜桶", "甜酿", "爆桶", "焦糖", "雪蜜"]},
+		"frost": {"name": "铃兰风铃", "desc": "铃声送来能延长毒效的冷露。", "forms": ["铃兰", "凝露", "霜铃", "银风", "碎铃"]},
+		"arc": {"name": "萤火灯笼", "desc": "萤火接力，为集火点亮目标。", "forms": ["流萤", "萤群", "逐光", "星火", "夜灯"]},
+		"sun": {"name": "花盘日晷", "desc": "聚光升温，帮邻塔加快装填。", "forms": ["向阳", "光针", "正午", "赤日", "双晖"]},
+		"bloom": {"name": "捕蝇草", "desc": "专咬残血目标，补上最后一击。", "forms": ["叶齿", "捕虫", "夹颚", "卷叶", "果实"]},
+	},
+	{
+		"bolt": {"name": "矿脉钻枪", "desc": "发射钻头，专攻重甲。", "forms": ["钻头", "金刚石", "合金钻", "多轴", "破岩"]},
+		"mortar": {"name": "铜锤重炮", "desc": "重锤落地，震晕爆心的敌人。", "forms": ["铜锤", "簧压", "重锤", "熔矿", "震岩"]},
+		"frost": {"name": "冰晶凿岩机", "desc": "冻裂重甲，为后续攻击开路。", "forms": ["冰凿", "霜锥", "裂隙", "冰爆", "晶裂"]},
+		"arc": {"name": "磁石吊车", "desc": "磁力把电弧末端的敌人拖回去。", "forms": ["磁石", "吊钩", "牵引", "磁网", "脱磁"]},
+		"sun": {"name": "熔炉切割机", "desc": "锁定着火的目标，迅速升温。", "forms": ["焊枪", "预热", "气割", "熔断", "三焰"]},
+		"bloom": {"name": "铜锈蒸馏塔", "desc": "先洒铜锈，再让炮火收尾。", "forms": ["铜绿", "回流", "浓缩", "锈锁", "炼铜"]},
+	},
+	{
+		"bolt": {"name": "裂隙双刃", "desc": "撕开空间，同时斩向塔两侧的敌人。", "forms": ["裂隙", "双刃", "剪界", "镜刃阵", "断界"]},
+		"mortar": {"name": "气球投递艇", "desc": "在爆炸边缘投下重磅包裹。", "forms": ["空投", "热气球", "重载", "火邮", "退件"]},
+		"frost": {"name": "霜云风扇", "desc": "用寒风阻断敌人的冲刺。", "forms": ["凉风", "霜轮", "寒流", "暴雪", "裂风"]},
+		"arc": {"name": "引雷风标", "desc": "守在后半程，闪电威力更强。", "forms": ["风标", "风向", "雷云", "飓风", "避雷"]},
+		"sun": {"name": "云鲸探照灯", "desc": "追照同一目标，压制敌人行动。", "forms": ["鲸灯", "望远", "引航", "灯塔", "星群"]},
+		"bloom": {"name": "羽笔墨水瓶", "desc": "给减速的敌人盖上赏金印。", "forms": ["墨点", "双羽", "浓墨", "缚笔", "落款"]},
+	},
+	{
+		"bolt": {"name": "月白连弩", "desc": "连弩齐射，给敌人留下破绽。", "forms": ["月弦", "连弩", "玉弩", "满天", "贯月"]},
+		"mortar": {"name": "锦鲤茶壶", "desc": "壶中水浪冲散护盾。", "forms": ["茶壶", "热茶", "沸腾", "茶火", "涌泉"]},
+		"frost": {"name": "玉兔捧莲", "desc": "捧莲施放持久的月霜。", "forms": ["玉莲", "月华", "莲座", "冻月", "琉璃"]},
+		"arc": {"name": "雷纹编钟", "desc": "钟声打击施招中的首领。", "forms": ["钟鸣", "雷纹", "合奏", "天籁", "破阵"]},
+		"sun": {"name": "月牙灯塔", "desc": "照亮受寒目标，溅伤周围敌人。", "forms": ["月牙", "望月", "镜光", "月蚀", "星辉"]},
+		"bloom": {"name": "兰草青瓷瓶", "desc": "先施兰毒，再用冰霜追击。", "forms": ["幽兰", "白瓷", "青花", "藤结", "瓷釉"]},
+	},
+	{
+		"bolt": {"name": "发条钢琴", "desc": "琴槌连打，重音打断行进。", "forms": ["钢琴", "琴键", "连奏", "和弦", "重音"]},
+		"mortar": {"name": "大号轰鸣炮", "desc": "用低音震穿重甲和首领。", "forms": ["号角", "长鸣", "强音", "炽音", "回声"]},
+		"frost": {"name": "水晶竖琴", "desc": "琴弦迸出碎冰，追击受寒目标。", "forms": ["琴弦", "泛音", "冰弦", "协奏", "碎晶"]},
+		"arc": {"name": "电音吉他", "desc": "电弧跳得越远，额外伤害越高。", "forms": ["扫弦", "推弦", "失真", "狂奏", "破音"]},
+		"sun": {"name": "留声花", "desc": "持续照射，按节拍震晕一片。", "forms": ["唱针", "转盘", "黑胶", "独唱", "合唱"]},
+		"bloom": {"name": "风箱手琴", "desc": "交替奏出持久与强力的毒音。", "forms": ["风箱", "叠奏", "复调", "阻奏", "终曲"], "effects": {0: "交替施毒，持续 3.6 秒或伤害提升 22%"}},
+	},
+	{
+		"bolt": {"name": "纸牌机", "desc": "轮流发牌，王牌溅伤邻敌。", "forms": ["红心", "方片", "梅花", "顺子", "黑桃"]},
+		"mortar": {"name": "礼帽惊奇箱", "desc": "从礼帽里轰出分裂克星。", "forms": ["礼帽", "暗格", "惊喜", "烟火", "返场"]},
+		"frost": {"name": "雪花水晶球", "desc": "用冰雪追击眩晕的敌人。", "forms": ["初雪", "风雪", "雪景", "雪崩", "冰镜"]},
+		"arc": {"name": "魔术环", "desc": "魔环跳跃，封住冲刺与加盾。", "forms": ["银环", "串环", "连环", "圈套", "断环"]},
+		"sun": {"name": "万花筒", "desc": "用变色光束逐步削减护盾。", "forms": ["彩镜", "旋纹", "百花", "虹心", "万象"]},
+		"bloom": {"name": "玫瑰魔杖", "desc": "瞄准着火的目标，引爆荆棘。", "forms": ["玫瑰", "双生", "荆棘", "棘牢", "花冠"]},
+	},
+	{
+		"bolt": {"name": "夜巡母舰", "desc": "放出舰载机，截击邻近目标。", "forms": ["夜巡", "机群", "星港", "蜂拥", "猎杀"]},
+		"mortar": {"name": "赤钳导弹蟹", "desc": "齐射导弹，再用小弹追炸爆心。", "forms": ["赤钳", "联装", "弹仓", "燃云", "震潮"]},
+		"frost": {"name": "霜骸骨龙", "desc": "聚起寒息，冻住爆心附近的敌人。", "forms": ["霜骸", "冰棘", "龙息", "极夜", "碎骨"]},
+		"arc": {"name": "黑洞星鳐", "desc": "从奇点放电，让雷链沿敌群向外扩散。", "forms": ["星鳐", "星尘", "暗潮", "星海", "坍缩"]},
+		"sun": {"name": "戴森星炉", "desc": "汲取恒星能量，持续聚焦后爆发耀斑。", "forms": ["星炉", "聚变", "日冕", "超新星", "三星"]},
+		"bloom": {"name": "虚空裂门", "desc": "伸出触须，把中毒的敌人往回拖。", "forms": ["裂门", "触须", "深渊", "禁锢", "虚蚀"]},
+	},
+	{
+		"bolt": {"name": "赤脉磁轨蛛", "desc": "瞄准直道，每第三发贯穿敌阵。", "forms": ["赤脉", "准星", "磁轨", "蛛网", "穿星"]},
+		"mortar": {"name": "磐甲榴弹炮", "desc": "锁定离群目标，集中火力攻坚。", "forms": ["磐甲", "液压", "重装", "焦土", "破阵"]},
+	},
+]
 
 const TRAITS := [
 	{
@@ -347,7 +414,7 @@ const TRAITS := [
 		"mortar": ["drum", "对减速敌人增伤 35%"],
 		"frost": ["blade", "剑气也会减速沿途的敌人"],
 		"arc": ["jazz", "每三拍雷链伤害不再衰减"],
-		"sun": ["prism", "蓄满热量后折射光束追击邻敌"],
+		"sun": ["umbra", "连续第三击起，对沿途两敌造成 35% 基础伤害"],
 		"bloom": ["bubble", "毒泡使敌人多受 35% 雷电伤害"],
 	},
 	{
@@ -358,6 +425,66 @@ const TRAITS := [
 		"sun": ["horizon", "连续照射四次，周围敌人减速 25%"],
 		"bloom": ["solvent", "酸浆令中毒敌人的眩晕延长 40%"],
 	},
+	{
+		"bolt": ["honey", "每三发用蜂蜜减速 25%，持续一秒"],
+		"mortar": ["wax", "爆炸让敌人减速 20%，持续一秒"],
+		"frost": ["dew", "命中带毒敌人时，延长中毒 0.4 秒"],
+		"arc": ["firefly", "末次跳跃会点亮敌人，使其多受 10% 伤害"],
+		"sun": ["sundial", "每六击为附近一座塔缩短装填时间"],
+		"bloom": ["snap", "撕咬生命不足四成的目标，直接伤害翻倍"],
+	},
+	{
+		"bolt": ["auger", "钻穿重甲，命中重甲时额外增伤 15%"],
+		"mortar": ["hammer", "爆心震晕敌人 0.24 秒"],
+		"frost": ["quarry", "凿击重甲时穿甲并使其短暂易伤"],
+		"arc": ["magnet", "雷链末端短暂击退普通敌人"],
+		"sun": ["smelt", "照射燃烧目标时额外升温一级"],
+		"bloom": ["verdigris", "中毒的敌人多受 30% 炮击伤害"],
+	},
+	{
+		"bolt": ["rift", "对塔另一侧的一敌追加 45% 基础伤害"],
+		"mortar": ["parcel", "爆炸外圈额外造成 35% 伤害"],
+		"frost": ["draft", "吹退冲刺中的快敌并打断冲刺"],
+		"arc": ["tailwind", "对后半程的敌人增伤 40%"],
+		"sun": ["searchlight", "连续照射三次，压制冲刺与加盾"],
+		"bloom": ["postmark", "命中已减速的敌人时加盖赏金印"],
+	},
+	{
+		"bolt": ["moonbow", "每五次齐射使敌人短暂易伤"],
+		"mortar": ["teapot", "冲散敌人现有护盾的 30%"],
+		"frost": ["jade_lotus", "每三击洒落月霜，减速持续时间翻倍"],
+		"arc": ["gong", "雷链首击对施招中的首领造成双倍伤害"],
+		"sun": ["crescent", "主目标受寒时，月光溅伤周围敌人"],
+		"bloom": ["orchid", "带毒的敌人受到冰霜伤害提高 40%"],
+	},
+	{
+		"bolt": ["staccato", "每四拍短暂击晕目标"],
+		"mortar": ["brass", "命中重甲或首领时无视护甲并增伤 20%"],
+		"frost": ["harp", "命中已受寒的敌人时溅出穿甲碎冰"],
+		"arc": ["riff", "每多跳一次，额外伤害多首击的 8%"],
+		"sun": ["chorus", "每八拍用音浪击晕周围敌人"],
+		"bloom": ["bellows", "交替发射长效毒刺和强效毒刺"],
+	},
+	{
+		"bolt": ["deck", "第四张王牌对周围敌人造成溅射"],
+		"mortar": ["hat", "击中分裂单位时造成双倍伤害"],
+		"frost": ["globe", "对已眩晕目标追加穿甲伤害"],
+		"arc": ["rings", "每第三个目标被封住冲刺与加盾"],
+		"sun": ["spectrum", "每五击消去目标现有护盾的四分之一"],
+		"bloom": ["thorn", "主目标燃烧时，爆炸波及周围敌人"],
+	},
+	{
+		"bolt": ["carrier", "每四轮派出僚机，对附近另一敌人造成一击"],
+		"mortar": ["cluster", "导弹落地后，爆心再受 40% 伤害"],
+		"frost": ["rimebone", "寒息中心短暂冻结，持续 0.3 秒"],
+		"arc": ["singularity", "每次跳跃距离增加 35%，末击短暂牵引"],
+		"sun": ["dyson", "连续照射六次，耀斑波及目标周围的敌人"],
+		"bloom": ["voidgate", "再次击中中毒的普通敌人会将其拖回"],
+	},
+	{
+		"bolt": ["lance", "每第三击贯穿后方两敌，穿透伤害 70%"],
+		"mortar": ["siege", "爆炸只命中一敌时，直接伤害翻倍"],
+	},
 ]
 
 
@@ -365,7 +492,7 @@ static var _info_cache: Dictionary = {}
 
 
 static func info(kind: String, level: int = 1, branch: int = 0, map_id: int = 0) -> Dictionary:
-	if not TOWERS.has(kind) or level < 1 or level > 4 or map_id < 0 or map_id >= TRAITS.size():
+	if not TOWERS.has(kind) or level < 1 or level > 4 or map_id < 0 or map_id >= TRAITS.size() or not TRAITS[map_id].has(kind):
 		return {}
 	if (level == 4 and branch != 1 and branch != 2) or (level < 4 and branch != 0):
 		return {}
@@ -388,6 +515,8 @@ static func info(kind: String, level: int = 1, branch: int = 0, map_id: int = 0)
 		appearance = FESTIVAL[kind]
 	elif map_id == 7:
 		appearance = DEPTHS[kind]
+	elif map_id >= 8:
+		appearance = FRONTIERS[map_id - 8][kind]
 	var index := level - 1 if level < 4 else 2 + branch
 	var row: Array = TOWERS[kind].rows[index]
 	var r: float = row[1]

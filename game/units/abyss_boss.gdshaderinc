@@ -39,7 +39,7 @@ if(part==321 || part==334){
 	pose=gate*pose;
 }else if(part==326){
 	float fin_beat=.214*sin(t*2.483+sign(pivot.x)*.524);
-	pose=around_z(sign(pivot.x)*(fin_beat-.189*action));
+	pose=around_z(sign(pivot.x)*(fin_beat+.51*action-.12*hit));
 	pose*=around_x(.094*cos(t*2.483-.79)+.143*action);
 }else if(part==327 || part==328){
 	if(part==327)pose=around_z(sign(pivot.y-1.68)*(t*8.187+stride*2.116+action*2.21));
@@ -48,7 +48,7 @@ if(part==321 || part==334){
 }else if(part==329){
 	pose=around_x(.123*sin(t*2.151+pivot.z*5.007)+.296*action);
 }else if(part==330){
-	pose=around_y(sign(pivot.x)*(.487+.329*sin(t*3.281+pivot.z*6.889)+.69*action));
+	pose=around_y(sign(pivot.x)*(.43+.25*sin(t*3.281+pivot.z*6.889)+.93*action));
 }else if(part==332){
 	float ready=smoothstep(.11,.98,action);
 	// The two departing models become projectiles. The replacements

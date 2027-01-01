@@ -117,17 +117,17 @@ func _cabinet()->void:
 	mask(0,26.742,14.364,29.33,17.812,3.063,2.194,IRON,FE)
 	mask(0,26.761,15.342,28.092,16.158,1.504,2.101,Color("062131"),GEM)
 	# Blocks sit slightly proud of each cell of a turquoise dot-matrix face.
-	var delight := [
+	var heart := [
 		".....................",
-		"...##...........##...",
-		"...####.......####...",
-		"....#####...#####....",
-		"......###...###......",
-		"..........#..........",
-		"..#...............#..",
-		"...##...........##...",
+		".....####...####.....",
+		"....######.######....",
+		"...###..##########...",
+		"...##..###########...",
 		"....#############....",
+		".....###########.....",
 		".......#######.......",
+		".........###.........",
+		"..........#..........",
 		"....................."
 	]
 	var frenzy := [
@@ -147,10 +147,10 @@ func _cabinet()->void:
 	for row in 11:
 		for x in 21:
 			var at:=Vector3((x-10)*CELL,26.76+(5-row)*CELL,16.134)
-			var steady:bool=delight[row][x]=="#"
+			var steady:bool=heart[row][x]=="#"
 			var mad:bool=frenzy[row][x]=="#"
 			joint(Toy.SCREEN if steady else J.BODY,at)
-			box(at.x,at.y,at.z,CELL-.117,CELL-.139,.211,MINT if steady else Color("134553" if x+row>8 else "1c5866"),LIT if steady else EYE)
+			box(at.x,at.y,at.z,CELL-.117,CELL-.139,.211,MINT if steady else Color("062a39" if x+row>8 else "093447"),EYE)
 			if mad:
 				joint(Toy.WARNING,at)
 				box(at.x,at.y,at.z+.069,CELL-.126,CELL-.149,.196,Color("ff5e29"),LIT)
@@ -197,9 +197,17 @@ func _cabinet()->void:
 	for s:float in [-1.,1.]:
 		box(15.734*s,.016,0,1.205,1.379,8.493,GOLD,BR)
 		box(17.434*s,.261,-1.569,1.54,1.168,8.607,CORAL)
-	for i in 4:
+	# One ivory directional pad, three individually sprung action keys.
+	joint(J.BODY)
+	box(-9.21,1.51,0,9.87,1.49,3.66,DEPTH)
+	box(-9.21,2.39,0,9.16,1.03,3.14,IVORY)
+	for sign_z in [-1,1]:
+		box(-9.21,1.51,3.38*sign_z,3.66,1.49,3.11,DEPTH)
+		box(-9.21,2.39,3.075*sign_z,3.14,1.03,3.01,IVORY)
+	box(-9.21,2.91,0,1.88,.4,1.96,HONEY,BR,Vector3(0,45,0))
+	for i in 3:
 		joint(J.BODY)
-		_arcade_key(Vector3(-10.12+6.68*i,.447,0.),[Color("88e91e"),Color("aaff31"),LAVA,FIRE][i],2.513 if i<2 else 2.171)
+		_arcade_key(Vector3(-1.54+6.31*i,.447,0.),[Color("84ee33"),SAP,FIRE][i],2.246)
 	pop()
 	joint(J.BODY)
 	mask(0,13.408,21.252,12.379,3.941,1.081,.812,PORT)
@@ -404,12 +412,15 @@ func _gauntlet(s:float)->void:
 		var y:float=[-.846,.172,.092,-1.103][n]
 		var z:float=[-.724,1.083,.298,-1.193][n]
 		push(Vector3(x,1.933+y,7.031+z),Vector3(-6.0,s*(n-1.5)*5.0,s*(n-1.5)*3.65))
-		mask(0,.584,0,5.104,8.511,8.522,.866,INDIGO)
+		mask(0,.584,0,5.104,8.511,8.522,.866,GRAPE)
+		box(0,4.733,.238,4.74,1.198,5.84,ORCHID)
+		box(0,5.261,1.041,3.81,.533,3.94,COPPER,BR)
+		box(0,5.54,1.181,2.36,.717,2.52,HONEY,BR,Vector3(0,45,0))
 		box(0,-.313,3.978,4.612,4.335,1.596,ONYX)
 		box(0,.159,5.011,3.64,2.622,1.249,GOLD,BR)
 		box(0,.978,5.573,2.86,.621,.388,HONEY,BR)
 		mask(0,-5.773,2.729,5.141,7.769,6.742,1.038,ONYX)
-		mask(0,-5.619,5.678,4.747,6.282,1.67,.824,INDIGO)
+		mask(0,-5.619,5.678,4.747,6.282,1.67,.824,AMETHYST)
 		mask(0,-11.257,2.144,5.074,4.497,6.087,.828,AMETHYST)
 		box(0,-10.818,5.026,4.148,2.89,.767,GRAPE)
 		pop()

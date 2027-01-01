@@ -138,6 +138,7 @@ func _migrate(folder: String) -> void:
 			return
 		var adapted := old.snapshot()
 		adapted.roster = current._roster
+		adapted.defenders = Battle.TOWER_COUNT
 		for e in adapted.enemies:
 			e.skin = current.enemy_skin(e.kind, adapted.wave, e.ordinal)
 			visitors += 1

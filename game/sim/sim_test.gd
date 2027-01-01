@@ -21,6 +21,7 @@ func _init() -> void:
 	_commanders()
 	_passing()
 	_traits()
+	_sold_frontier()
 	_festival_combos()
 	_save_replay()
 	_outcomes()
@@ -38,14 +39,14 @@ func _check(condition: bool, label: String) -> void:
 func _catalog() -> void:
 	var battle := Battle.new()
 	_check(Battle.MAP_COUNT <= Battle.Waves.HOME_SKINS.size(), "playable map registry")
-	_check(Battle.SKIN_COUNT in [4, 6, 7, 8] and Battle.Arsenal.TRAITS.size() == 8, "available trait registry")
+	_check(Battle.SKIN_COUNT in [4, 6, 7, 8] and Battle.TOWER_COUNT == 16 and Battle.Arsenal.TRAITS.size() == Battle.TOWER_COUNT, "available trait registry")
 	var recommended := {}
 	for digit in Battle.RECOMMENDED_LINEUP:
 		_check(digit.is_valid_int() and int(digit) < Battle.SKIN_COUNT, "supported preset")
 		recommended[int(digit)] = true
 	_check(Battle.RECOMMENDED_LINEUP.length() == KINDS.size() and recommended.size() >= 4,
 		"preset includes a mix of at least four worlds")
-	_check(battle.info("bolt", 1, 0, Battle.SKIN_COUNT).is_empty(), "shop stops at active catalog")
+	_check(battle.info("bolt", 1, 0, Battle.TOWER_COUNT).is_empty(), "shop stops at active catalog")
 	for map_id in Battle.MAP_COUNT:
 		battle.setup(route, 0, map_id)
 		var leaders := {}
@@ -102,9 +103,12 @@ func _editions() -> void:
 	var enemies := {}
 	var b := Battle.new()
 	b._roster = 8
-	for skin in b._roster:
+	for skin in Battle.TOWER_COUNT:
 		for kind in KINDS:
 			var card := b.info(kind, 1, 0, skin)
+			if card.is_empty():
+				_check(skin == 15 and kind not in ["bolt", "mortar"], "reserved seat")
+				continue
 			_check(not names.has(card.name), "distinct guardian " + card.name)
 			names[card.name] = true
 			var labels := {}
@@ -113,12 +117,13 @@ func _editions() -> void:
 				_check(not labels.has(step.label) and step.effect != "" and step.trait == card.trait,
 					"evolution labels and signature " + card.name)
 				labels[step.label] = true
+		if skin >= b._roster: continue
 		for kind in Battle.ENEMY_NAMES:
 			var label := b.enemy_name(kind, skin)
 			_check(label != kind and not enemies.has(label), "distinct enemy " + label)
 			enemies[label] = true
-	_check(names.size() == 48 and enemies.size() == 56, "complete deep sea catalog")
-	var last := ["熔炉巨螯", "披甲巨将", "风暴巨兽", "王冠蘑菇王", "星轨时龙", "焦糖布丁蟹王", "街机巨猩", "鮟鱇母港"]
+	_check(names.size() == 92 and enemies.size() == 56, "complete catalogue")
+	var last := ["熔炉巨螯", "披甲巨将", "风暴巨兽", "王冠蘑菇王", "星轨时龙", "焦糖布丁蟹王", "街机巨猩", "鮟鱇母港", "王冠蘑菇王", "熔炉巨螯", "星轨时龙", "披甲巨将"]
 	for map_id in Battle.MAP_COUNT:
 		b._setup(route, 1, map_id, 8)
 		_check(b.enemy_name("boss") == last[map_id], "eight-world home registry")
@@ -198,7 +203,7 @@ func _actions() -> void:
 	_check(not b.start_wave() and b.build("bolt", Vector2.ZERO) == 0, "invalid route")
 	b.setup(route)
 	var gold := b.gold
-	_check(b.build("bad", Vector2.ZERO) == 0 and b.build("bolt", Vector2.ZERO, 9) == 0, "bad purchase")
+	_check(b.build("bad", Vector2.ZERO) == 0 and b.build("bolt", Vector2.ZERO, Battle.TOWER_COUNT) == 0, "bad purchase")
 	_check(not b.can_place(Vector2(NAN, INF)), "reject nonfinite coordinates")
 	var id := b.build("bolt", Vector2(1.0, 2.0), 1)
 	_check(id > 0 and b.tower(id).skin == 1, "custom skin")
@@ -597,7 +602,7 @@ func _commanders() -> void:
 		# Old waves retain their roster until the next wave or a new game.
 		reloaded.setup(route)
 		_check(reloaded._boss_roster == Battle.SKIN_COUNT, "ability history does not leak into a restart")
-	_check(cues.size() == Battle.MAP_COUNT and names.size() == Battle.MAP_COUNT,
+	_check(cues.size() == Battle.SKIN_COUNT and names.size() == Battle.SKIN_COUNT,
 		"unique cues and active labels")
 
 
@@ -632,8 +637,9 @@ func _traits() -> void:
 	var codes := {}
 	for skin in Battle.Arsenal.TRAITS.size():
 		for kind in KINDS:
+			if not Battle.Arsenal.TRAITS[skin].has(kind): continue
 			var b := Battle.new()
-			b._setup(route, 0, 0, Battle.Arsenal.TRAITS.size())
+			b.setup(route)
 			b.build(kind, Vector2.ZERO, skin)
 			b.wave = 19
 			b.start_wave()
@@ -644,7 +650,7 @@ func _traits() -> void:
 			var first: Dictionary = b.enemies[0]
 			var second: Dictionary = b.enemies[1]
 			var code: String = t.stats.trait_id
-			if code in ["pierce", "bamboo"]:
+			if code in ["pierce", "bamboo", "lance"]:
 				# A true straight column, independent of the road's passing lanes.
 				for e in b.enemies:
 					e.lane = 0.0
@@ -867,14 +873,17 @@ func _traits() -> void:
 					b._fire(t, first)
 					_check(b.events[0].proc and is_equal_approx(before - second.hp, t.stats.damage * 0.65),
 						"festival third beat keeps full strength")
-				"prism":
-					for _j in 6:
-						b._fire(t, first)
-					_check(t.heat == 6 and second.hp == second.max_hp, "festival reflection waits until full heat")
+				"umbra":
+					first.pos = Vector2(4, 0)
+					second.pos = Vector2(2, .2)
+					b.enemies[2].pos = Vector2(3, .7)
+					b.enemies[3].pos = Vector2(4.1, 0)
+					b._fire(t, first)
+					_check(t.heat == 1 and second.hp == second.max_hp, "umbra needs three consecutive beams")
 					b.take_events()
 					b._fire(t, first)
-					_check(b.events[0].relay == 1 and b.events[0].points.size() == 2 and second.hp < second.max_hp,
-						"festival reflection hits a neighbour")
+					_check(b.events[0].get("umbra", []) == [second.pos] and b.events[0].proc and
+						is_equal_approx(second.max_hp - second.hp, lost * .35), "umbra burns only inside segment")
 				"bubble":
 					var id := b.build("arc", Vector2(2.0, -2.0), 0)
 					var ally := b.tower(id)
@@ -952,6 +961,206 @@ func _traits() -> void:
 					b._poison(first, 50.0, 2.4, t.id, 6)
 					b._stun(first, 0.5)
 					_check(first.stun == 0.5, "a stronger foreign poison replaces the acid bonus")
+				"honey", "moonbow", "staccato":
+					t.volley = {"honey": 2, "moonbow": 4, "staccato": 3}[code]
+					b._fire(t, first)
+					_check(first[{"honey": "slow", "moonbow": "fragile", "staccato": "stun"}[code]] > 0.0, code)
+				"wax":
+					_check(first.chill == 0.20 and first.slow == 1.0, code)
+				"dew":
+					b._poison(first, 20., 1., 0, 8)
+					b._fire(t, first)
+					_check(is_equal_approx(first.poison, 1.4), code)
+				"firefly", "magnet", "rings":
+					var index := 2 if code == "rings" else shot_count - 1
+					_check(b.enemies[index][{"firefly": "beacon", "magnet": "push", "rings": "seal"}[code]] > 0., code)
+				"sundial":
+					b.gold = 1000
+					var ally := b.tower(b.build("mortar", Vector2(0, 2), 0))
+					ally.idle = false
+					ally.cooldown = 1.
+					t.volley = 5
+					b._fire(t, first)
+					_check(is_equal_approx(ally.cooldown, .86), code)
+				"snap":
+					first.hp = first.max_hp * .3
+					var old: float = first.hp
+					b._fire(t, first)
+					_check(is_equal_approx(old - first.hp, lost * 2.), code)
+				"auger":
+					_check(is_equal_approx(lost, t.stats.damage * 1.15), code)
+				"hammer":
+					_check(first.stun == .24 and b.enemies[3].stun == 0., code)
+				"quarry":
+					_check(first.fragile > 0. and lost > t.stats.damage, code)
+				"smelt":
+					first.burn = 1.
+					b._fire(t, first)
+					_check(t.heat == 2, code)
+				"verdigris", "orchid":
+					var old: float = first.hp
+					b._hit(first, 100., "mortar" if code == "verdigris" else "frost", 0, true)
+					_check(is_equal_approx(old - first.hp, 130. if code == "verdigris" else 140.), code)
+				"rift":
+					first.pos = Vector2(3, 0)
+					second.pos = Vector2(1, 0)
+					b.enemies[2].pos = Vector2(0, 2)
+					b.enemies[3].pos = Vector2(-5, 0)
+					b.take_events()
+					b._fire(t, first)
+					_check(not b.events[0].has("echo"), "no rift on near side, boundary or out of range")
+					second.pos = Vector2(-1, 0)
+					b.enemies[2].pos = Vector2(-1, 2)
+					b.take_events()
+					b._fire(t, first)
+					var victim: Dictionary = b.enemies[2]
+					_check(b.events[0].get("echo") == victim.pos and b.events[0].echo_kind == victim.kind and
+						b.events[0].proc and is_equal_approx(victim.max_hp - victim.hp, lost * .45) and
+						second.hp == second.max_hp, "rift chooses the opposite side's leading enemy once")
+					b.gold = 10000
+					for level in [2, 3, 4]: b.upgrade(t.id, 1 if level == 4 else 0)
+					b.enemies[3].pos = Vector2(-6, 0)
+					b.take_events()
+					b._fire(t, first)
+					_check(not b.events[0].has("echo") and b.events[0].points.size() == 3, "rift excludes direct multishot")
+				"parcel":
+					var edge := b.enemies[2]
+					_check(edge.max_hp - edge.hp > first.max_hp - first.hp, code)
+				"draft":
+					b._spawn("dash", 2.2)
+					var runner := b.enemies[-1]
+					b._chill(runner, .44, 1.35)
+					b._walk(runner)
+					_check(runner.velocity < runner.speed and b._dash_active(runner), "chilled dash")
+					runner.seal = 1.
+					_check(not b._dash_active(runner), "sealed dash")
+					runner.seal = 0.
+					b._fire(t, runner)
+					_check(runner.push > 0. and runner.seal > 0., code)
+				"tailwind":
+					b._spawn("shell", b.path_length * .7)
+					var late := b.enemies[-1]
+					b._fire(t, late)
+					_check(is_equal_approx(late.max_hp - late.hp, t.stats.damage * .65 * 1.4), code)
+				"searchlight":
+					b._fire(t, first)
+					_check(first.seal == 0., "searchlight charge")
+					b._fire(t, first)
+					_check(first.seal > 0., code)
+				"postmark":
+					b._chill(first, .2, 1.)
+					b._fire(t, first)
+					_check(first.mark > 0., code)
+				"teapot", "hat":
+					if code == "hat": b._spawn("bloom", 2.2)
+					var victim := first if code == "teapot" else b.enemies[-1]
+					victim.shield = 500.
+					victim.max_shield = 500.
+					b._fire(t, victim)
+					var blast: Dictionary = b._impacts.pop_front()
+					blast.pos = victim.pos
+					b._detonate(blast)
+					_check(is_equal_approx(victim.shield, 350. - t.stats.damage * .65 if code == "teapot" else 500. - t.stats.damage * 2.), code)
+				"jade_lotus":
+					t.volley = 2
+					b._fire(t, first)
+					_check(first.slow == 2.7, code)
+				"gong":
+					b._spawn("boss", 2.)
+					var boss := b.enemies[-1]
+					boss.calls = 1
+					boss.act_left = .5
+					b._fire(t, boss)
+					_check(is_equal_approx(boss.max_hp - boss.hp, t.stats.damage * 2. * 1.25), code)
+				"crescent", "deck", "thorn":
+					if code == "deck": t.volley = 3
+					elif code == "thorn": first.burn = .5
+					else: b._chill(first, .15, 1.)
+					b.take_events()
+					b._fire(t, first)
+					_check(b.events[0].splash > 0. and second.hp < second.max_hp, code)
+				"brass":
+					_check(is_equal_approx(first.max_hp - first.hp, t.stats.damage * 1.2), code)
+				"harp", "globe":
+					if code == "globe": b._stun(first, .25)
+					var old: float = first.hp
+					b._fire(t, first)
+					_check(old - first.hp > lost, code)
+				"riff":
+					_check(is_equal_approx(second.max_hp - second.hp, t.stats.damage * .94 * .65), code)
+				"chorus":
+					t.volley = 7
+					b._fire(t, first)
+					_check(second.stun > 0. and b.enemies[-1].stun == 0., code)
+				"bellows":
+					var rate: float = first.poison_rate
+					_check(first.poison == 3.6, "bellows sustained tone")
+					b._fire(t, first)
+					_check(first.poison == 2.4 and first.poison_rate > rate, code)
+					b._fire(t, first)
+					_check(first.poison == 3.6 and first.poison_rate == rate, "bellows returns to the sustained note")
+					b._fire(t, first)
+					_check(first.poison == 2.4 and first.poison_rate > rate, "bellows fourth accent")
+					b._poison(first, rate * 2., 2., 0, t.skin)
+					b._fire(t, first)
+					_check(first.poison == 2. and first.poison_rate == rate * 2., "another concertina keeps its stronger poison")
+				"spectrum":
+					first.shield = 100.
+					first.max_shield = 100.
+					t.volley = 4
+					b._fire(t, first)
+					_check(first.shield < 75. and first.shield > 60., code)
+				"carrier":
+					_check(not shot.has("wing") and second.hp == second.max_hp, "escort cadence")
+					t.volley = 3
+					b.take_events()
+					b._fire(t, first)
+					var wing: Dictionary = b.events[0]
+					_check(wing.has("wing") and wing.proc and wing.wing == second.pos and second.hp < second.max_hp, code)
+				"cluster":
+					_check(b._impacts.size() == 1, "one delayed submunition")
+					var echo := b._impacts[0]
+					_check(echo.echo and echo.branch == 0 and echo.time == .14 and is_equal_approx(echo.damage, t.stats.damage * .4)
+						and is_equal_approx(echo.radius, t.stats.radius * .52), code)
+				"lance":
+					_check(shot_count == 1 and not shot.proc, "piercing rounds reserved")
+					t.volley = 2
+					b.take_events()
+					b._fire(t, first)
+					_check(b.events[0].relay == 1 and b.events[0].points.size() == 3
+						and is_equal_approx(second.max_hp - second.hp, lost * .7), code)
+				"siege":
+					var hit: float = first.max_hp - first.hp
+					b._fire(t, first)
+					var shell: Dictionary = b._impacts.pop_front()
+					shell.pos = Vector2(-2., 0.)
+					first.pos = shell.pos
+					var old: float = first.hp
+					b._detonate(shell)
+					_check(is_equal_approx(old - first.hp, hit * 2.), code)
+					b._locate(first)
+				"rimebone":
+					_check(is_equal_approx(first.stun, .30) and b.enemies[-1].stun == 0., code)
+				"singularity":
+					for i in b.enemies.size():
+						var e := b.enemies[i]
+						e.pos = first.pos + Vector2(float(i) * t.stats.radius * 1.2, 0.)
+						e.push = 0.
+						e.push_lock = 0.
+					b.take_events()
+					b._fire(t, first)
+					var length: int = b.events[0].points.size()
+					_check(length == mini(4, t.stats.targets) and b.enemies[length-1].push == .09, code)
+					for e in b.enemies: b._locate(e)
+				"dyson":
+					t.volley = 5
+					b.take_events()
+					b._fire(t, first)
+					_check(shot.splash == 0. and b.events[0].splash == 1.92 and second.hp < second.max_hp, code)
+				"voidgate":
+					_check(first.poison > 0. and first.push == 0., "vortex primes first")
+					b._fire(t, first)
+					_check(first.push == .23 and first.push_lock == 1.75, code)
 				_:
 					_check(false, "untested trait " + code)
 			b._compact()
@@ -959,6 +1168,50 @@ func _traits() -> void:
 			loaded._roster = b._roster
 			_check(loaded.restore(_json(b.snapshot()), route), "trait restore " + code)
 			_check(_equivalent(b.snapshot(), loaded.snapshot()), "trait snapshot equality " + code)
+
+
+func _sold_frontier() -> void:
+	var b := Battle.new()
+	b.setup(route, 0, 11)
+	b.gold = 3000
+	var barrel := b.build("mortar", Vector2.ZERO, 13)
+	var thorns := b.build("bloom", Vector2(2., 2.), 12)
+	b.wave = 19
+	b.start_wave()
+	b._spawn("shell", 2.)
+	var victim := b.enemies[0]
+	b._fire(b.tower(barrel), victim)
+	b._fire(b.tower(thorns), victim)
+	b.sell(barrel)
+	b.sell(thorns)
+	_check(b._impacts.size() == 1 and victim.poison_skin == 12, "sold projectile and poison")
+	var saved := _json(b.snapshot())
+	var replay := Battle.new()
+	_check(replay.restore(saved, route), "sold frontier checkpoint")
+	_check(replay.enemies[0].poison_skin == 12 and replay._impacts[0].skin == 13, "sold sources survived")
+	saved.erase("defenders")
+	_reject(replay, saved, "old build cannot contain frontier sources")
+	b.step(.65)
+	replay.step(.65)
+	_check(_equivalent(b.snapshot(), replay.snapshot()), "deterministic sold projectile and poison")
+	b.setup(route)
+	b.gold = 100_000
+	_full(b, "mortar", Vector2.ZERO, 2, 14)
+	b.wave = 19
+	b.start_wave()
+	b._spawn("shell", 2.)
+	b._fire(b.towers[0], b.enemies[0])
+	b.sell(b.towers[0].id)
+	var salvo: Dictionary = b._impacts.pop_front()
+	b._detonate(salvo)
+	_check(b._impacts.size() == 2, "independent concussion and submunition")
+	var checkpoint := _json(b.snapshot())
+	_check(replay.restore(checkpoint, route), "restore paired echoes after sale")
+	checkpoint.defenders = 14
+	_reject(replay, checkpoint, "legacy roster cannot request new ordnance")
+	b.step(.35)
+	replay.step(.35)
+	_check(b._impacts.is_empty() and _equivalent(b.snapshot(), replay.snapshot()), "no recursive explosion")
 
 
 func _festival_combos() -> void:
@@ -975,24 +1228,25 @@ func _festival_combos() -> void:
 		for i in 3:
 			b._spawn("shell", 3.2 + 0.40 * i)
 		b.take_events()
-		var prism: Dictionary = b.towers[0]
+		var dragon: Dictionary = b.towers[0]
 		var primary: Dictionary = b.enemies[0]
-		prism.focus = primary.id
-		prism.heat = 12 if branch == 1 else 5
-		b._fire(prism, primary)
-		_check(b.events[0].relay == 0 and b.events[0].points.size() == prism.stats.targets,
-			"beam branch has no early reflection")
+		primary.pos = Vector2(2, 2)
+		for i in range(1, 4):
+			b.enemies[i].pos = Vector2(2, i - 2)
+		b._fire(dragon, primary)
+		b._fire(dragon, primary)
+		_check(not b.events[0].has("umbra") and b.events[0].points.size() == dragon.stats.targets,
+			"no early eclipse in either branch")
 		b.take_events()
-		b._fire(prism, primary)
+		b._fire(dragon, primary)
 		var points: Array = b.events[0].points
-		var distinct := {}
-		for p in points:
-			distinct[p] = true
-		_check(b.events[0].relay == prism.stats.targets and points.size() == prism.stats.targets + 1
-			and distinct.size() == points.size(), "each beam branch reflects exactly one extra distinct target")
+		var burns: Array = b.events[0].get("umbra", [])
+		_check(burns.size() == (2 if branch == 1 else 1) and burns.all(func(p): return p not in points),
+			"dragon burns up to two distinct enemies and excludes all main rays")
 		b.take_events()
-		b._fire(prism, b.enemies[1])
-		_check(prism.heat == 0 and b.events[0].relay == 0, "new target drops reflected beam")
+		b._fire(dragon, b.enemies[1])
+		_check(dragon.heat == 0 and not b.events[0].has("umbra"), "new target drops eclipse")
+		for e in b.enemies: b._locate(e)
 		# A weak conductive bubble must not replace a stronger foreign toxin.
 		b._poison(primary, 80.0, 2.4, 0, 4)
 		_check(not b._poison(primary, 25.0, 2.4, 0, 6), "weak bubble cannot overwrite poison")
@@ -1092,6 +1346,7 @@ func _save_replay() -> void:
 	var old := _json(early.snapshot())
 	old.version = 1
 	old.erase("roster")
+	old.erase("defenders")
 	old.erase("boss_roster")
 	for e in old.enemies:
 		e.erase("side")
@@ -1125,6 +1380,7 @@ func _save_replay() -> void:
 				if enemy.kind == "boss":
 					has_leader = true
 			expected.roster = 8
+			expected.defenders = Battle.TOWER_COUNT
 			_check(has_leader and expected.impacts.size() == 2, "migration includes leader, shell and spell")
 			migrated._roster = 8
 			_check(migrated.restore(legacy, route), "earlier three-, four-, six- or seven-world checkpoint")
@@ -1154,8 +1410,11 @@ func _save_replay() -> void:
 			_check(migrated._roster == Battle.SKIN_COUNT and migrated.home_skin == Battle.default_skin(map_id)
 				and migrated.gold == Battle.COINS[0] and migrated.wave == 0 and migrated.towers.is_empty(),
 				"new game restores live catalog and initial state")
-			for skin in Battle.SKIN_COUNT:
+			for skin in Battle.TOWER_COUNT:
 				for kind in KINDS:
+					if not Battle.Arsenal.TRAITS[skin].has(kind):
+						_check(not migrated.build(kind, Vector2(2., 2.), skin), "no phantom purchase")
+						continue
 					var id := migrated.build(kind, Vector2(2.0, 2.0), skin)
 					_check(id > 0 and migrated.tower(id).skin == skin and migrated.sell(id)
 						and migrated.gold == Battle.COINS[0], "fresh catalog purchase after restore")

@@ -34,10 +34,8 @@ var _quality:=2
 var _flash:=true
 
 func _ready()->void:
-	size=STATIC_SIZE
 	own_world_3d=true
 	transparent_bg=true
-	msaa_3d=Viewport.MSAA_4X
 	render_target_update_mode=SubViewport.UPDATE_DISABLED
 	add_child(eye)
 	add_child(actors)
@@ -80,6 +78,7 @@ func _ready()->void:
 	_light(Vector3(-31,126,0),1.15,Color("9edfff"))
 	_light(Vector3(-37,52,0),.4,Color("ffeae4"))
 	Plinth.new().stand(_plinth)
+	set_quality(0 if OS.has_feature("web") else 2)
 
 func _light(turn:Vector3,power:float,color:Color,shadows:=false)->void:
 	var key:=DirectionalLight3D.new()
@@ -87,19 +86,28 @@ func _light(turn:Vector3,power:float,color:Color,shadows:=false)->void:
 	key.light_color=color
 	key.light_energy=power
 	key.light_specular=.68
-	key.shadow_enabled=shadows
+	key.shadow_enabled=shadows and not OS.has_feature("web")
 	key.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
 	key.shadow_bias=.018
 	add_child(key)
 
+func _size_for(action:bool)->Vector2i:
+	if _quality==0 and OS.has_feature("web"):
+		return Vector2i(832,468) if action else Vector2i(480,372)
+	return ACTION_SIZE if action else STATIC_SIZE
+
+func set_quality(quality:int)->void:
+	_quality=clampi(quality,0,3)
+	actors.set_quality(_quality)
+	eye.environment.ssao_enabled=_quality>=2 and not OS.has_feature("web")
+	msaa_3d=Viewport.MSAA_4X if _quality>=2 else Viewport.MSAA_2X if _quality>0 and not OS.has_feature("web") else Viewport.MSAA_DISABLED
+	size=_size_for(showcase)
+
 func set_showcase(on:bool,audio,quality:int,flash:bool)->void:
 	_sound=audio
-	_quality=clampi(quality,0,3)
+	if quality!=_quality:set_quality(quality)
 	_flash=flash
-	actors.set_quality(_quality)
 	actors.set_flash(_flash)
-	eye.environment.ssao_enabled=_quality>=2 and not OS.has_feature("web")
-	msaa_3d=Viewport.MSAA_4X if _quality>=2 else Viewport.MSAA_2X if _quality>0 else Viewport.MSAA_DISABLED
 	if _unit.is_empty():return
 	if on and not showcase:
 		_saved_view=Vector3(spin,pitch,zoom)
@@ -108,7 +116,7 @@ func set_showcase(on:bool,audio,quality:int,flash:bool)->void:
 		pitch=_saved_view.y
 		zoom=_saved_view.z
 	showcase=on
-	size=ACTION_SIZE if showcase else STATIC_SIZE
+	size=_size_for(showcase)
 	render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	if showcase:
 		_open_stage()
@@ -233,6 +241,7 @@ func _frame_action()->void:
 		# turning towards the target. Reserve the apex and the trailing flame.
 		if skin==7 and _unit.kind=="mortar":peak=maxf(peak,3.83+.127*_unit.level)
 		if skin==7 and _unit.kind=="frost" and row==3:peak+=.14 # Violet ice vanes.
+		if skin==9 and _unit.kind=="sun":peak+=.34 # Twin stacks vent above the housing.
 		if _unit.kind=="mortar":
 			peak=maxf(peak,2.86)
 			# Embers over the volcanic crab and the orbital cat's stardust
@@ -240,8 +249,13 @@ func _frame_action()->void:
 			if skin in [2,3] and row>=2:peak+=.13+.072*(row-2)
 		var yaw:=deg_to_rad(spin+6.2)
 		var depth:float=-Showcase.PAD.dot(Vector2(sin(yaw),cos(yaw)))
+		# Tall silhouettes need clearance for their moving tips. Offset the
+		# camera centre as well as the span, keeping the pad in the frame.
 		top=peak*c+s*(depth+diameter*.21)
-		bottom=-1.03
+		if skin>=8 or (skin==6 and _unit.kind=="sun"):
+			top+=.21+.14*clampf((peak-2.16)*.91,0.,1.)
+			bottom=-.88
+		else: bottom=-1.03
 		width=4.69
 	var height:=maxf(width,(top-bottom)/.828)
 	_span=height/1.16
@@ -308,7 +322,7 @@ func hide_model()->void:
 		_effects.audio=null
 	_sound=null
 	showcase=false
-	size=STATIC_SIZE
+	size=_size_for(false)
 	transparent_bg=true
 	render_target_update_mode=SubViewport.UPDATE_DISABLED
 	actors.clear()

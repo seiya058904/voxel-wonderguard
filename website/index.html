@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>体素奇境塔防 · Voxel Wonderguard</title>
 <meta name="theme-color" content="#091b30">
-<meta name="description" content="在八座立体岛屿间布防。自由搭配 48 种防御，挑战 56 种敌人。可在浏览器直接游玩，支持本地存档和无尽模式。">
+<meta name="description" content="搭配你的防御阵容，守住一座座体素小岛。支持手机横屏操作、浏览器本地存档和无尽模式。">
 <meta property="og:title" content="体素奇境塔防 · Voxel Wonderguard">
 <meta property="og:image" content="https://seiya058904.github.io/voxel-wonderguard/cover.jpg">
 <meta property="og:type" content="website">
@@ -13,8 +13,13 @@
 <link rel="preload" as="image" href="cover.jpg">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#091b30;color:#fff8e4;font:16px "Microsoft YaHei","PingFang SC",sans-serif;overflow:hidden}
-canvas{display:block;width:100vw;height:100dvh;outline:none;touch-action:none}
+body{margin:0;background:#091b30;color:#fff8e4;font:16px "Microsoft YaHei","PingFang SC",sans-serif;overflow:hidden;overscroll-behavior:none}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;height:100vh;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+canvas{display:block;width:100%;height:100%;outline:none;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#rotate{position:fixed;inset:0;background:#091b30e8;display:grid;justify-items:center;align-content:center;gap:16px;font-size:20px;font-weight:bold;touch-action:none}
+#rotate img{width:100px}
+#rotate small{font-size:15px;color:#ffda7e}
 main{position:fixed;inset:0;background:linear-gradient(90deg,#07192bf7 0%,#0b2138e3 24%,#0b213865 57%,transparent 82%),linear-gradient(transparent 74%,#07192bc9),url(cover.jpg) center/cover;display:grid;align-content:center;padding:5vw 8vw;transition:opacity .32s}
 section{width:min(35em,84vw)}
 .brand{display:flex;align-items:center;gap:.65em;font:800 clamp(18px,2vw,31px) "Trebuchet MS",sans-serif;color:#ffda7e;text-shadow:0 2px 5px #10192b}
@@ -25,7 +30,7 @@ h1{margin:.26em 0 .62em;letter-spacing:.01em;font-size:clamp(32px,6.9vw,110px);l
 #progress{font-weight:bold;font-size:clamp(15px,1.4vw,22px)}
 #progress:after{content:"";display:inline-block;width:.52em;height:.52em;background:#60e5ce;margin-left:.8em;animation:turn 1.8s ease-in-out infinite}
 @keyframes turn{from{transform:rotate(45deg)}to{transform:rotate(405deg)}}
-nav{display:flex;align-items:center;position:absolute;bottom:6%;left:8vw;gap:1.65em;font-size:clamp(13px,1.2vw,17px)}
+nav{display:flex;align-items:center;position:absolute;bottom:max(6%,env(safe-area-inset-bottom));left:8vw;gap:1.65em;font-size:clamp(13px,1.2vw,17px)}
 a,button{color:#ffda7e;text-underline-offset:5px;font:inherit}
 a:hover{color:#fff}
 button{border:2px solid #ffe3a1;background:#ffca58;color:#382816;font-weight:bold;padding:.7em 2em;border-radius:10px;cursor:pointer;margin-top:1em}
@@ -36,7 +41,8 @@ button{border:2px solid #ffe3a1;background:#ffca58;color:#382816;font-weight:bol
 </style>
 </head>
 <body>
-<canvas id="canvas" tabindex="0" aria-label="体素奇境塔防" oncontextmenu="event.preventDefault()">请使用支持 WebGL 2 的桌面浏览器</canvas>
+<div id="stage"><canvas id="canvas" tabindex="0" aria-label="体素奇境塔防" oncontextmenu="event.preventDefault()">请使用支持 WebGL 2 的浏览器</canvas></div>
+<aside id="rotate" role="status" hidden><img src="icon.png" alt="">请将设备横过来<small>横屏可看清整座岛屿</small></aside>
 <main id="cover">
 <section>
 <div class="brand"><img src="icon.png" alt="">Voxel Wonderguard</div>
@@ -56,12 +62,60 @@ const earlyFetch = {
 <script src="index.js?v=@@REV@@"></script>
 <script>
 const config=@@CONFIG@@
+config.canvasResizePolicy=0
 const programURL=""
 const total=@@ENGINE_BYTES@@+@@PACK_BYTES@@
 const label=document.querySelector("#progress"),bar=document.querySelector("#fill")
-let packed=0, engineBytes=0, paintQueued=false
+const field=document.querySelector("#canvas"),cover=document.querySelector("#cover"),rotate=document.querySelector("#rotate")
+const mobile=matchMedia("(pointer:coarse)")
+let packed=0, engineBytes=0, paintQueued=false, failed=false, suspended=false
+function interrupt(reason){
+ window.wonderSignal?.(reason)
+ window.wonderFlush?.()
+}
+function fit(){
+ const {width,height}=field.getBoundingClientRect()
+ if(width<1 || height<1)return
+ // The CSS rectangle includes neither the notch nor the home indicator.
+ // Godot maps client coordinates to this smaller backing store on input.
+ const phone=mobile.matches
+ const scale=Math.min(devicePixelRatio||1,(phone?1280:1600)/width,(phone?720:900)/height)
+ const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale))
+ if(field.width!==w || field.height!==h){
+  window.wonderSignal?.("cancel")
+  field.width=w
+  field.height=h
+ }
+ const portrait=phone && width<height
+ if(portrait && rotate.hidden && window.wonderReady)interrupt("portrait")
+ rotate.hidden=!portrait
+}
+fit()
+new ResizeObserver(fit).observe(field)
+window.addEventListener("resize",fit)
+field.addEventListener("touchcancel",()=>window.wonderSignal?.("cancel"),true)
+function leave(){
+ if(suspended)return
+ suspended=true
+ interrupt("hidden")
+}
+function restore(){
+ suspended=false
+ fit()
+}
+document.addEventListener("visibilitychange",()=>document.hidden?leave():restore())
+window.addEventListener("pagehide",leave)
+window.addEventListener("pageshow",restore)
+field.addEventListener("webglcontextlost",event=>{
+ event.stopImmediatePropagation()
+ event.preventDefault()
+ interrupt("lost")
+ wonderPrograms.lost()
+ fail("画面已中断，请重新加载后继续游戏")
+},true)
 function paint(){
  paintQueued=false
+ if(failed)return
  const n=(packed+engineBytes)/total
  bar.style.width=Math.min(100,n*100)+"%"
  label.textContent=n>=1 ? "正在点亮第一座岛，首次进入需要一点时间" : "下载游戏　"+Math.floor(n*100)+"%"
@@ -94,39 +148,49 @@ async function unpackExact(src,expectedSize,count){
 }
 window.loadWonderEngine=()=>unpack(earlyFetch.engine||fetch("engine.bin?v=4.8"),"application/wasm",n=>engineBytes+=n)
 function fail(message){
+ failed=true
+ cover.hidden=false
+ cover.style.opacity="1"
+ cover.style.pointerEvents="auto"
  label.textContent=message
  document.querySelector("#retry").hidden=false
 }
 async function play(){
  if(typeof Engine==="undefined"||!window.DecompressionStream||Engine.getMissingFeatures({threads:false}).length){
-  fail("请使用支持 WebGL 2 的新版桌面浏览器，或下载 Windows 版")
+  fail("请使用支持 WebGL 2 的新版浏览器，或下载 Windows 版")
   return
  }
  const game=new Engine(config)
- const cover=document.querySelector("#cover")
  try{
   const data=unpackExact(earlyFetch.worlds||fetch("worlds.bin?v=@@REV@@"),config.fileSizes["index.pck"],n=>packed+=n)
    .then(bytes=>game.preloadFile(bytes,"index.pck"))
   await Promise.all([game.init(config.executable),data,wonderPrograms.load(programURL)])
   await game.start({args:["--main-pack","index.pck",...config.args]})
-  label.textContent="正在展开晴日水车谷"
+  if(!failed)label.textContent="正在展开晴日水车谷"
   function ready(){
+   if(failed)return
    if(!window.wonderReady){requestAnimationFrame(ready);return}
    cover.style.opacity="0"
    cover.style.pointerEvents="none"
-   setTimeout(()=>cover.remove(),350)
-   document.querySelector("canvas").focus()
+   setTimeout(()=>{if(!failed)cover.hidden=true},350)
+   field.focus({preventScroll:true})
   }
   requestAnimationFrame(ready)
   await new Promise(()=>{})
- }catch(error){console.error(error);fail("游戏加载失败，请检查网络后重试")}
+ }catch(error){console.error(error);if(!failed)fail("游戏加载失败，请检查网络后重试")}
 }
-if(navigator.locks){
- navigator.locks.request("voxel-wonderguard-writer",{ifAvailable:true},lock=>{
-  if(lock)return play()
-  fail("游戏已在其他标签页打开，请关闭后重试")
- })
-}else{play()}
+async function enter(){
+ try{
+  if(!navigator.locks)return await play()
+  await navigator.locks.request("voxel-wonderguard-writer",{ifAvailable:true},lock=>{
+   if(lock)return play()
+   fail("游戏已在其他标签页打开，请关闭后重试")
+  })
+ }catch(error){
+  if(!failed)fail("无法访问存档，请允许此网站保存数据后重试")
+ }
+}
+enter()
 </script>
 </body>
 </html>

@@ -204,6 +204,25 @@ func _gun_cradle(armour:Color,stripe:Color,coil:Color,y:float) -> void:
 	push(Vector3(.0,y-4.11,-11.67),Vector3(0,180,0))
 	_marked_plate(Vector3.ZERO,11.41,8.91,2.44,armour)
 	_slots(Vector3(.0,.0,1.61),6,1.11,3.14,coil)
+	for s in [-1.,1.]:
+		strip([Vector3(s*4.11,.0,1.41),Vector3(s*6.61,1.67,1.41),
+			Vector3(s*6.61,5.41,1.41),Vector3(s*3.47,7.41,1.41)],1.31,1.11,CU_WIRE,BR,.71)
+		box(s*6.61,3.17,1.41,1.71,1.41,1.74,IRIDIUM,FE)
+	# The stator is fixed to the cradle. A small exhaust fan spins between
+	# the flywheels and is most visible behind the tower.
+	push(Vector3(.0,7.14,-.31))
+	mask(0,0,0,9.41,8.77,4.71,2.04,stripe,ENAMEL)
+	mask(0,0,2.11,7.67,7.67,1.11,1.87,GRAPHITE,FE)
+	ring(0,0,2.61,3.61,.74,1.11,armour,FE,10)
+	joint(J.GAUGE)
+	for i in 6:
+		push(Vector3.ZERO,Vector3(0,0,60*i))
+		box(.0,1.97,2.97,1.41,2.31,.71,ALLOY,FE,Vector3(0,0,19))
+		box(.0,2.67,3.21,1.37,.61,.47,coil,SIGNAL,Vector3(0,0,19))
+		pop()
+	mask(.0,.0,3.07,2.77,2.77,1.41,.57,BRONZE,BR)
+	box(.0,.0,3.77,1.47,1.47,.71,coil,LIT,Vector3(0,0,45))
+	pop()
 	pop()
 
 
@@ -303,6 +322,9 @@ func _gauss_barrel(armour:Color,stripe:Color,light:Color,rim:Color,y:float) -> v
 				var z:=12.17+j*3.74
 				var tone:=armour if j>=2 or rank==1 else ALLOY
 				box(.0,s*1.47,z,w+.57,.97,3.44,tone,ENAMEL)
+				if j>=2 and j<n-1:
+					box(.0,s*2.01,z,w-.81,.41,1.67,IRIDIUM,FE)
+					box(.0,s*2.21,z,w-1.41,.37,.71,light,SIGNAL)
 				for side in [-1.,1.]:
 					box(side*w*.47,s*.47,z,.91,2.41,3.44,tone,ENAMEL)
 					box(side*w*.54,s*.51,z+.67,.34,.47,.51,BRONZE,BR)
@@ -311,8 +333,12 @@ func _gauss_barrel(armour:Color,stripe:Color,light:Color,rim:Color,y:float) -> v
 					mask(.0,.0,z-.77,w+1.31,4.31,1.17,.94,BRONZE,BR)
 			mask(.0,.0,end,w+.91,4.17,1.47,.87,armour,ENAMEL)
 			mask(.0,.0,end+.74,w-.27,3.11,.91,.71,ALLOY,FE)
-			box(.0,.0,end+1.14,w-1.41,1.84,.47,GRAPHITE)
-			box(.0,.0,end+1.41,w-2.74,.81,.34,light,SIGNAL)
+			box(.0,.0,end+1.14,w-.84,2.27,.47,GRAPHITE)
+			box(.0,.0,end+1.41,w-1.71,1.24,.46,light,SIGNAL)
+			box(.0,.0,end+1.73,.71,1.33,.46,NEUTRON,LIT)
+			for side in [-1.,1.]:
+				box(side*(w*.5-.24),.0,end+.84,1.17,2.77,3.37,rim,BR)
+				box(side*(w*.5-.24),.0,end+2.54,1.07,1.81,.74,IRIDIUM,FE)
 			if path==2:
 				mask(.0,.0,end-1.84,w+1.67,5.21,4.11,.91,stripe,ENAMEL)
 				_slots(Vector3(.0,.0,end+.17),3,.81,1.17,light)
@@ -334,10 +360,10 @@ func _gauss_barrel(armour:Color,stripe:Color,light:Color,rim:Color,y:float) -> v
 		link(a,b,.47,.47,light,LIT)
 		a=b
 	joint(J.CAPACITOR,Vector3(.0,.0,end))
-	mask(.0,.0,end,2.47,2.44,2.61,.57,light,LIT)
-	box(.0,.0,end,1.84,1.84,2.94,NEUTRON,CORE,Vector3(0,0,45))
+	mask(.0,.0,end,2.71,2.74,3.61,.63,light,LIT)
+	box(.0,.0,end+.74,1.84,1.84,4.61,NEUTRON,CORE,Vector3(0,0,45))
 	joint(J.GAUSS)
-	tip(Vector3(.0,.0,end+1.41))
+	tip(Vector3(.0,.0,end+3.14))
 	pop()
 
 func _feedloop(armour:Color,stripe:Color,lamp:Color,y:float) -> void:
@@ -395,6 +421,10 @@ func _rectifier(armour:Color,stripe:Color,light:Color,rim:Color,y:float) -> void
 	mask(.0,.0,-.11,7.14,2.34,7.67,.51,stripe,ENAMEL)
 	for k in 4:
 		box(.0,1.21,k*1.41-2.74,5.71,.81,.91,ALLOY,FE)
+	if rank<3:
+		mask(.0,.87,2.41,4.17,2.77,3.44,.61,IRIDIUM,FE)
+		box(.0,.87,4.21,3.11,1.61,.47,rim,BR)
+		box(.0,.87,4.61,2.37,.91,.47,light,SIGNAL)
 	if rank>=3:
 		for s:int in [-1,1]:
 			box(s*2.31,1.04,2.61,1.71,1.71,2.67,rim,BR)
@@ -438,6 +468,11 @@ func _vacuum_chamber(plate:Color,stripe:Color,lamp:Color,trim:Color,center:Vecto
 			box(.0,.44,16.21,8.11,.87,6.67,CARBON,FE)
 			for s in [-1.,1.]:
 				_fastener(s*2.81,1.31,19.41,.91,BRONZE)
+				var pin:=Vector3(s*3.21,2.41,16.41)
+				var hinge:=Vector3(s*4.11,6.61,11.31)
+				link(pin,hinge,1.04,1.11,ZINC,FE)
+				link(pin,pin.lerp(hinge,.57),1.47,1.41,stripe,ENAMEL)
+				box(pin.x,pin.y,pin.z,1.61,1.47,1.74,trim,BR)
 		box(.0,10.47,10.47,7.74,1.71,1.67,plate,ENAMEL)
 		box(.0,11.17,10.77,1.87,2.11,2.04,trim,BR)
 		pop()
@@ -448,7 +483,7 @@ func _vacuum_chamber(plate:Color,stripe:Color,lamp:Color,trim:Color,center:Vecto
 	pop()
 
 func _event_horizon(center:Vector3,lamp:Color,trim:Color) -> void:
-	var r:=4.87+rank*.41
+	var r:=5.41+rank*.41
 	joint(J.BLACK_HOLE,center)
 	tip(center)
 	# 3D stepped silhouette, with radial shading confined to this core.
@@ -464,8 +499,17 @@ func _event_horizon(center:Vector3,lamp:Color,trim:Color) -> void:
 	# The light ring and the material falling into it have disjoint spin rates.
 	joint(J.PHOTON,center)
 	push(center,Vector3(73,0,17))
-	ring(.0,.0,.0,r+.67,.47,.47,lamp,CORE,32)
-	ring(.0,.0,.0,r+1.51,.34,.31,lamp,LIT,32)
+	ring(.0,.0,.0,r+.67,.71,.74,lamp,CORE,24)
+	ring(.0,.0,.0,r+1.51,.47,.51,lamp,LIT,24)
+	# Three progressively thinner crests interrupt the photon ring.
+	for i in 3:
+		push(Vector3.ZERO,Vector3(0,0,i*120))
+		for j in 5:
+			var a:=j*.23
+			var radius:=r+1.51-.17*j
+			box(radius*sin(a),radius*cos(a),.47,1.91-.13*j,1.51-.14*j,1.43-.14*j,
+				NEUTRON if j==0 else lamp,LIT,Vector3(0,0,-rad_to_deg(a)))
+		pop()
 	pop()
 	joint(J.ACCRETION,center)
 	for i in 4:
@@ -508,6 +552,9 @@ func _armillary(radius:float,n:int,wide:float,plate:Color,stripe:Color,lamp:Colo
 			box(.0,radius-wide*.47,.0,w*.71,.77,wide*.77,lamp,SIGNAL)
 			box(w*.34,radius,wide*.54,.47,wide*.84,.97,trim,BR)
 			_fastener(-w*.31,radius,wide*.67,.61,COPPER)
+			# Recessed sensor on the far face of the orbital rail.
+			box(.0,radius,-wide*.73,w*.61,wide*.71,.47,IRIDIUM,FE)
+			box(.0,radius,-wide*.81,w*.41,wide*.37,.41,lamp,SIGNAL)
 		if i%6==5:
 			box(.0,radius+wide*.61,.0,w-.47,1.71,wide*1.61,CARBON,FE)
 			box(.0,radius+wide*.87,.0,w-.91,.61,wide*.91,lamp,LIT)
@@ -559,12 +606,17 @@ func _planetesimals(center:Vector3,r:float,plate:Color,stripe:Color,lamp:Color) 
 		var a:=TAU*i/(8.+rank*2.)
 		var orbit:=r+2.71+4.37*sin(i*3.71)
 		var p:=center+Vector3(sin(a)*orbit,sin(1.91*i)*9.47,cos(a)*orbit)
-		var w:=1.11+1.04*absf(sin(4.81*i))
+		var w:=1.21+1.44*absf(sin(4.81*i))
+		if i%3==1: w+=.81
 		joint(J.DEBRIS,p)
 		push(p,Vector3(i*17,i*23,i*31))
 		box(.0,.0,.0,w,w,w,plate if i%3 else stripe,ENAMEL)
 		box(.0,-w*.34,.0,w+.11,.31,w+.11,lamp,LIT)
 		box(.0,w*.11,w*.5,.47*w,.47*w,.34,ALLOY,FE)
+		if i%3==1:
+			box(.0,w*.11,w*.57,.31*w,.31*w,.47,lamp,SIGNAL,Vector3(0,0,45))
+			box(w*.47,w*.11,.0,.44,.57*w,.67*w,stripe,ENAMEL)
+			box(.0,w*.47,.0,w*.54,.47,w*.54,ZINC,FE)
 		pop()
 
 
@@ -643,6 +695,10 @@ func _launch_cells(paint:Color,rim:Color,lamp:Color) -> void:
 		slab(.0,h+1.41,.0,7.31,2.14,7.34,1.41,rim,ENAMEL)
 		slab(.0,h+2.67,.0,5.41,1.41,5.47,1.07,STEEL,FE)
 		slab(.0,h+3.41,.0,4.11,.71,4.11,.91,IRIDIUM,FE)
+		if rank<3:
+			slab(.0,h+3.87,.0,3.41,.71,3.41,.77,BRONZE,BR)
+			slab(.0,h+4.61,.0,2.61,1.61,2.61,.61,AMBER,GLASS)
+			box(.0,h+5.37,.0,1.41,.81,1.41,HALO,LIT)
 		_marked_plate(Vector3(.0,h+.91,3.77),4.11,2.71,1.71,BRONZE)
 		box(.0,h+.81,4.61,2.11,1.04,.41,lamp,SIGNAL)
 		if rank>=3:
@@ -670,8 +726,18 @@ func _aperture(paint:Color,rim:Color,y:float) -> void:
 		mask(.0,length*.47,.0,8.74,length,2.61,1.67,rim,ENAMEL)
 		box(.0,2.17,1.17,8.61,3.91,1.77,paint,ENAMEL)
 		_stripe(Vector3(.0,2.67,2.11),7.11,2.17,SAFETY)
+		# The inner heat shield becomes visible when the hatch folds down.
+		box(.0,length*.53,-1.41,6.77,length*.61,.77,ALLOY,FE)
+		for k in range(-1,2):
+			box(1.91*k,length*.53,-1.84,1.11,length*.47,.61,CARBON,FE)
+			box(1.91*k,length*.53,-2.11,.61,length*.37,.41,AMBER,SIGNAL)
 		box(.0,length-1.44,-.11,7.37,2.41,3.44,ZINC,FE,Vector3(24,0,0))
 		box(.0,length-.81,-.91,7.47,2.41,5.37,rim,ENAMEL,Vector3(24,0,0))
+		push(Vector3(.0,length-.81,-.91),Vector3(24,0,0))
+		box(.0,1.31,.0,5.44,.41,3.81,paint,ENAMEL)
+		for j in range(-1,2):
+			box(1.47*j,1.61,.0,.81,.34,2.61,IRIDIUM,FE,Vector3(0,17,0))
+		pop()
 		_fastener(.0,length-2.47,1.41,1.01,BRONZE)
 		for s in [-1.,1.]:
 			box(3.77*s,.0,.0,1.31,3.47,3.74,ALLOY,FE)
@@ -694,12 +760,17 @@ func _missile(y:float,paint:Color) -> void:
 		slab(.0,15.81+1.41*i,.0,w,1.74,w,w*.23,CHERRY,ENAMEL)
 	for i in 4:
 		push(Vector3.ZERO,Vector3(0,i*90,0))
-		box(.0,3.71,3.41,.84,5.17,1.61,GARNET,ENAMEL)
-		box(.0,3.11,4.47,.81,3.71,1.64,CHERRY,ENAMEL,Vector3(-14,0,0))
-		box(.0,7.11,2.61,1.41,1.41,.61,paint,ENAMEL,Vector3(0,0,45))
-		_fastener(.0,14.41,3.11,.67,BRONZE)
+		box(.0,3.71,3.41,1.17,5.17,1.61,GARNET,ENAMEL)
+		box(.0,3.11,4.47,.97,4.11,1.74,CHERRY,ENAMEL,Vector3(-14,0,0))
+		box(.0,1.37,4.93,1.06,1.31,1.34,GOLD_LEAF,BR)
+		box(.0,7.11,2.61,1.74,1.74,.81,paint,ENAMEL,Vector3(0,0,45))
+		box(.0,12.61,2.67,3.04,1.94,.84,IRIDIUM,FE)
+		box(.0,12.61,3.13,2.11,1.01,.44,HYDRA,SIGNAL)
+		_fastener(.0,14.41,3.11,.91,BRONZE)
 		pop()
-	tip(Vector3(.0,21.11,.0))
+	box(.0,21.11,.0,.91,2.14,.91,GOLD_LEAF,BR)
+	box(.0,22.14,.0,1.17,1.21,1.17,HALO,LIT,Vector3(0,0,45))
+	tip(Vector3(.0,23.04,.0))
 	joint(J.PISTON_A)
 	slab(.0,-.37,.0,4.11,1.91,4.17,.97,HALO,CORE)
 	slab(.0,-2.11,.0,3.71,3.11,3.77,.91,AMBER,LIT)
@@ -709,6 +780,14 @@ func _missile(y:float,paint:Color) -> void:
 		box(.0,-2.91,1.71,1.11,4.11,1.11,HALO,CORE,Vector3(-7,0,0))
 		pop()
 	pop()
+	if not _portable:
+		# Staggered steam escapes between the folded doors.
+		for i in 12:
+			var a:=i*TAU/12.
+			var vent:=Vector3(6.11*sin(a),y-1.71+i%3,6.11*cos(a))
+			joint(J.PISTON_B,vent)
+			var w:=1.61+.61*(i%3)
+			box(vent.x,vent.y,vent.z,w,w,w,ZINC if i%2 else CREAM,Finish.PORCELAIN,Vector3(13*i,7*i,19*i))
 
 func _telemetry(paint:Color,rim:Color,lamp:Color) -> void:
 	var height:=30.11+rank*3.77
@@ -767,6 +846,7 @@ func _telemetry(paint:Color,rim:Color,lamp:Color) -> void:
 			mask(.0,.0,.0,7.47,8.41,12.41,1.81,paint,ENAMEL)
 			mask(.0,.0,5.41,7.91,9.17,2.11,1.87,rim,ENAMEL)
 			mask(.0,.0,6.14,6.91,7.41,1.61,1.67,CARBON,FE)
+			joint(J.POD_L if s<0. else J.POD_R)
 			for x in [-1.,1.]:
 				for y in [-1.,1.]:
 					mask(x*1.57,y*1.71,7.01,2.91,2.97,1.47,.71,ZINC,FE)
@@ -858,6 +938,10 @@ func _dewar_tank(pale:Color,paint:Color,gas:Color,lamp:Color,h:float) -> void:
 		box(.0,1.71,5.31,1.31,2.37,.71,BRONZE,BR)
 		_fastener(.0,1.71,5.61,.67,ZINC)
 		box(-1.74,h-6.41,4.31,.41,2.61,.44,ARCTIC,SIGNAL)
+		# Tick marks against the coolant leave the middle of the tank clear.
+		if i%2:
+			for j in 5:
+				box(1.94,5.31+j*1.71,4.31,1.47 if j%2==0 else .81,.34,.37,ARCTIC,SIGNAL)
 		for j in 3:
 			var q:=Vector3(-1.44+j*1.61,5.17+((i*5+j*3)%8),4.27)
 			joint(J.COOLANT,q)
@@ -891,6 +975,13 @@ func _dewars(pale:Color,paint:Color,gas:Color,lamp:Color,y:float) -> void:
 		_ice_scale(3.11*s,-5.11,5.41,4.71,lamp)
 		_ice_scale(3.21*s,-5.11,3.91,2.67)
 		_ice_scale(3.21*s,-5.11,.47,3.14)
+		# Return manifold beneath the rear cap, with ice on the cold elbow.
+		cable([Vector3(.0,.0,-4.61),Vector3(.0,.0,-7.17),
+			Vector3(-3.67*s,-1.11,-7.17),Vector3(-6.87*s,-1.11,-7.17),
+			Vector3(-7.67*s,3.41,-4.61)],1.31,CU_WIRE,BRONZE)
+		_ice_scale(-2.41*s,-1.11,-7.17,2.71,lamp)
+		_ice_scale(-4.41*s,-1.11,-7.17,4.11)
+		_ice_scale(-6.47*s,-1.11,-7.17,2.14)
 		pop()
 
 func _chiller(pale:Color,paint:Color,gas:Color,lamp:Color,y:float) -> void:
@@ -930,14 +1021,21 @@ func _chiller(pale:Color,paint:Color,gas:Color,lamp:Color,y:float) -> void:
 	tip(Vector3(.0,.0,22.47))
 	for i in 6:
 		push(Vector3.ZERO,Vector3(0,0,i*60))
-		box(.0,9.31,20.21,3.71,2.41,3.77,pale,ENAMEL)
-		_fastener(.0,9.14,22.11,.91,STEEL)
+		box(.0,9.31,20.21,4.13,2.84,4.07,pale,ENAMEL)
+		_fastener(.0,9.14,22.34,1.67,IRIDIUM)
+		_fastener(.0,9.14,22.76,.96,lamp)
 		pop()
+	if path==0:
+		for s in [-1.,1.]:
+			_ice_scale(s*5.11,-7.31,18.77,4.41,lamp)
+			_ice_scale(s*4.11,-7.61,20.41,2.67)
 	joint(J.HELIX)
 	ring(.0,.0,18.74,6.91,.77,2.14,gas,LIT,12)
 	for i in 6:
 		push(Vector3.ZERO,Vector3(0,0,i*60))
-		box(.0,6.31,18.47,2.11,.91,2.37,lamp,CORE,Vector3(0,0,23))
+		box(.0,5.81,18.71,3.41,1.67,2.71,IRIDIUM,FE,Vector3(0,0,23))
+		box(.0,5.74,20.11,2.73,1.16,.94,lamp,CORE,Vector3(0,0,23))
+		box(-1.44,4.16,20.11,1.31,3.77,1.11,gas,GLASS,Vector3(0,0,-31))
 		pop()
 	joint(J.HELIX_B)
 	if path==1:
@@ -1105,6 +1203,15 @@ func _distributor(metal:Color,ceramic:Color,field:Color,pole:Color,rim:Color,y:f
 			Vector3(s*8.11,y+1.41,9.11)],1.31,CU_WIRE,BRONZE)
 		cable([Vector3(s*4.41,y+3.11,-4.61),Vector3(s*8.71,y+3.11,-5.41),
 			Vector3(s*8.71,13.41,-7.11)],1.41,CU_WIRE,STEEL)
+		push(Vector3(7.91*s,y+1.71,-8.71))
+		slab(0,-1.71,0,4.11,7.41,4.11,.84,metal,FE)
+		for i in 3:
+			slab(0,.37+i*1.67,0,4.41,1.11,4.41,1.07,ceramic,ENAMEL)
+			slab(0,1.11+i*1.67,0,3.11,.71,3.11,.77,field,LIT)
+		slab(0,5.47,0,3.11,1.71,3.11,.77,rim,BR)
+		strip([Vector3(0,5.41,0),Vector3(0,7.71,0),Vector3(-2.47*s,9.41,0),
+			Vector3(-4.61*s,9.41,1.67),Vector3(-4.61*s,9.41,5.41)],1.11,1.31,CU_WIRE,BR,.47)
+		pop()
 		push(Vector3(s*8.11,y-1.41,9.11))
 		slab(.0,-2.71,.0,7.47,2.47,7.47,1.47,metal,FE)
 		slab(.0,.0,.0,6.11,5.11,6.11,1.41,field,Finish.VITREOUS)
@@ -1157,11 +1264,14 @@ func _tesla_coil(joint_id:int,neck:float,metal:Color,ceramic:Color,field:Color,p
 	mask(.0,.0,2.71,10.41,10.41,3.41,2.41,metal,ENAMEL)
 	mask(.0,.0,4.41,6.41,6.41,1.91,1.41,rim,BR)
 	mask(.0,.0,5.11,4.41,4.41,1.91,1.04,field,LIT)
+	# Six notches let the discharge show between the ceramic plates.
 	for i in 6:
 		push(Vector3.ZERO,Vector3(.0,.0,60*i))
 		box(.0,5.47,3.11,2.41,2.71,1.41,ceramic,ENAMEL)
 		_fastener(.0,5.47,3.77,.71,BRONZE)
 		box(.0,7.41,.0,1.11,1.11,1.11,ZINC,FE)
+		box(.0,4.11,4.27,.84,1.71,.77,field,SIGNAL)
+		box(.0,3.61,4.61,.71,.74,.61,pole,LIT)
 		pop()
 	pop()
 	if rank>=3:
@@ -1199,6 +1309,12 @@ func _diamond(p:Vector3,r:float,field:Color,pole:Color) -> void:
 			link(Vector3(.77*r*s,.0,.77*r),Vector3(.0,1.41*r*s,.0),.11*r,.11*r,pole,LIT)
 			pop()
 	box(.0,.0,.0,1.51*r,.107*r,1.51*r,pole,CORE)
+	for i in 4:
+		push(Vector3.ZERO,Vector3(0,i*90,0))
+		box(.0,.0,.76*r,.91*r,.91*r,.23*r,IRIDIUM,FE,Vector3(0,0,45))
+		box(.0,.0,.89*r,.63*r,.63*r,.19*r,field,Finish.VITREOUS,Vector3(0,0,45))
+		box(.0,.0,.99*r,.37*r,.37*r,.14*r,pole,CORE,Vector3(0,0,45))
+		pop()
 	pop()
 
 func _induction_arc(p:Vector3,start:Vector3,end:Vector3,field:Color,pole:Color,s:float,channel:int) -> void:
@@ -1212,9 +1328,12 @@ func _induction_arc(p:Vector3,start:Vector3,end:Vector3,field:Color,pole:Color,s
 		q.z+=sin(PI*u)*(sin(2.61*i+.91*s)+1.91-3.11*channel)
 		points.append(q)
 	points.append(end)
-	strip(points,.41 if channel else .57,.41 if channel else .61,pole,CORE)
+	strip(points,.51 if channel else .67,.51 if channel else .71,field if channel else pole,LIT if channel else CORE)
 	strip([points[6],points[6]+Vector3(-.97*s,1.11,.47),points[6]+Vector3(-2.41*s,.41,.61)],
 		.47,.47,field,LIT,.67)
+	if channel==0:
+		strip([points[3],points[3]+Vector3(1.17*s,1.81,-1.11),points[3]+Vector3(-.74*s,2.41,-.71),
+			points[3]+Vector3(.67*s,4.11,.37)],.47,.47,field,LIT,.37)
 
 func _tesla_screen(center:Vector3,metal:Color,ceramic:Color,field:Color,pole:Color,rim:Color,y:float) -> void:
 	joint(J.BODY)
@@ -1411,6 +1530,15 @@ func _retort(p:Vector3,r:float,case:Color,trim:Color,drink:Color,lime:Color) -> 
 	slab(.0,r*1.17,.0,r*.74,1.61,r*.74,r*.17,BRONZE,BR)
 	slab(.0,r*1.31,.0,r*.47,2.11,r*.47,r*.11,DARK,FE)
 	slab(.0,r*1.41,.0,r*.61,1.31,r*.61,r*.14,trim,BR)
+	if r>7.:
+		# Manual shutoff on the rear of the large flask.
+		push(Vector3(.0,-1.11,-r-1.11),Vector3(0,180,0))
+		mask(.0,.0,.0,4.11,4.11,3.61,.91,BRONZE,BR)
+		ring(.0,.0,1.91,3.41,.91,1.31,case,ENAMEL,10)
+		for j in 3:
+			box(.0,.0,1.91,.74,6.41,.97,trim,BR,Vector3(0,0,60*j))
+		box(.0,.0,2.61,1.67,1.67,.91,lime,GLASS,Vector3(0,0,45))
+		pop()
 	pop()
 
 func _nozzle(p:Vector3,case:Color,trim:Color,drink:Color,lime:Color) -> void:
@@ -1437,7 +1565,25 @@ func _nozzle(p:Vector3,case:Color,trim:Color,drink:Color,lime:Color) -> void:
 	ring(.0,.0,23.61,5.91,1.11,5.41,SHADOW,FE,12)
 	mask(.0,.0,19.11,11.41,11.41,3.71,2.41,drink,Finish.DISTILLATE)
 	mask(.0,.0,21.47,10.47,10.47,2.11,2.41,drink,LIT)
-	tip(Vector3(.0,.0,27.14))
+	# Individual brass metering valves sit just outside the liquid.
+	for i in 3:
+		push(Vector3.ZERO,Vector3(0,0,120*i+60))
+		box(.0,6.34,26.61,2.71,3.14,2.47,BRONZE,BR)
+		box(.0,5.11,27.51,2.11,2.11,1.74,trim,BR,Vector3(0,0,45))
+		box(.0,4.81,28.41,1.41,1.47,.71,lime,Finish.DISTILLATE,Vector3(0,0,45))
+		pop()
+	tip(Vector3(.0,.0,28.81))
+	# A bead of pressure-fed reagent rises clear of the brass collar.
+	joint(J.DOSER)
+	var radius:=2.94+.14*rank
+	mask(.0,.0,25.91,1.77,1.71,7.47,.37,drink,Finish.DISTILLATE)
+	for i in range(-2,3):
+		var width:=2.*radius*sqrt(1.-.17*i*i)
+		mask(.0,.0,36.11+radius*.41*i,width,width,radius*.47,width*.21,drink if i<0 else lime,Finish.DISTILLATE)
+	box(-.91,1.11,36.11+radius*.81,1.04,1.04,.71,LEMON,SIGNAL,Vector3(0,0,45))
+	for s in [-1.,1.]:
+		box(3.71*s,1.61*s,31.67+s,1.67,1.67,1.67,drink,Finish.DISTILLATE,Vector3(23,17,41))
+		box(3.71*s,1.61*s+.31,32.41+s,.61,.61,.51,LEMON,SIGNAL)
 	for j in 8:
 		var a:=j*TAU/8.
 		var q:=Vector3(sin(a)*3.71,cos(a)*3.71,22.47+fposmod(j*3.11,4.17))
@@ -1465,9 +1611,9 @@ func _nozzle(p:Vector3,case:Color,trim:Color,drink:Color,lime:Color) -> void:
 	pop()
 
 func _feed_tube(tank:Vector3,p:Vector3,trim:Color,drink:Color,lime:Color) -> void:
-	joint(J.FIXTURE)
 	var start:=tank+Vector3(.0,12.47,.0)
 	var end:=p+Vector3(-2.11,15.41,7.41)
+	joint(J.PLUG,start)
 	var q:=start
 	for j in range(1,15):
 		var u:=float(j)/14.
@@ -1480,7 +1626,6 @@ func _feed_tube(tank:Vector3,p:Vector3,trim:Color,drink:Color,lime:Color) -> voi
 		q=next
 	_marked_plate(end,4.11,3.11,4.41,trim)
 	push(end)
-	joint(J.PLUG)
 	slab(.0,-1.41,.0,5.47,1.41,5.47,1.14,BRONZE,BR)
 	slab(.0,-3.11,.0,4.11,3.47,4.11,.91,ALLOY,FE)
 	pop()

@@ -8,7 +8,7 @@ const START := 11.0
 const SHOTS := {"bolt": 4.19, "mortar": 1.31, "frost": 3.14, "arc": 2.16, "sun": 16.11, "bloom": 4.66}
 const MARKS := [Vector2(1.65, .48), Vector2(2.99, .26), Vector2(1.44, -1.49), Vector2(2.93, -1.34)]
 const AISLES := [4.26, 3.49, 2.92, 2.17]
-const SPARRING_PARTNERS := [1, 0, 3, 2, 1, 0, 4, 0]
+const SPARRING_PARTNERS := [1, 0, 3, 2, 1, 0, 4, 0, 0, 6, 0, 0, 7, 4, 5, 7]
 const VANGUARD := [1, 2, 3, 4, 7]
 const LEAD := 3.14
 const TARGET_BEATS := [1.29, 2.27, 3.41]
@@ -63,7 +63,7 @@ func play(unit: Dictionary, is_enemy: bool) -> void:
 	else:
 		_deadline = 7.2
 		gold = 10000
-		var id := build(subject, PAD, costume)
+		var id := build(subject, Vector2(-.19, -.57) if costume == 10 and subject == "bolt" else PAD, costume)
 		for level in range(2, unit.level + 1):
 			upgrade(id, unit.branch if level == 4 else 0)
 		var guard := tower(id)
@@ -89,18 +89,22 @@ func _targets(stats: Dictionary) -> void:
 	# Give secondary shots a genuine target. The ordinary simulation still
 	# selects the hit, splash and relay recipients on every combat tick.
 	match stats.trait_id:
-		"ricochet", "pierce", "prism":
+		"ricochet", "pierce", "umbra", "rift", "carrier", "lance":
 			count = mini(4, count + 1)
-			if stats.trait_id == "pierce":
+			if stats.trait_id in ["pierce", "lance"]:
 				if count == 4: _marks[1] = Vector2(2.93, -1.34)
 				_marks[count-1] = Vector2(2.88, .92)
-			elif stats.trait_id == "prism" and towers[0].branch == 1:
-				health = stats.damage * 30.11
-		"retain", "seed", "brew", "bamboo":
+			elif stats.trait_id == "umbra":
+				_marks[count-1] = Vector2(.08, -.12)
+			elif stats.trait_id == "rift":
+				_marks[count-1] = Vector2(-2.47, -.24)
+		"retain", "seed", "brew", "bamboo", "thorn", "crescent", "deck", "dyson":
 			count = maxi(2, count)
 			if stats.trait_id == "bamboo": _marks[1] = Vector2(.43, .11)
 		"petals", "splinter":
 			_marks[1] = Vector2(1.74, .19 - stats.radius)
+		"quarry":
+			_marks[1] = Vector2(2.68, .29)
 		"salvo":
 			health = stats.damage * [2.17, 2.68, 3.81][towers[0].branch]
 	for i in count:
@@ -108,20 +112,42 @@ func _targets(stats: Dictionary) -> void:
 		if i == 0 and subject in ["sun", "bolt"]: kind = "shell"
 		if i == 3: kind = "wisp"
 		if i == 2: kind = "dash"
+		if i==0:
+			match stats.trait_id:
+				"quarry","brass":kind="shell"
+				"searchlight","draft":kind="dash"
+				"teapot","spectrum":kind="wisp"
+				"hat":kind="bloom"
 		_spawn(kind, AISLES[i], false, i)
 		var target := enemies[-1]
 		target.side = 0
 		target.speed = .32 if i < 2 else .39
 		target.velocity = target.speed
 		target.hp = health * [1.0, .68, .51, .45][i]
+		if stats.trait_id == "carrier" and count == 4 and i < 3:
+			# Keep the three locked targets alive until the escort launches.
+			target.hp = stats.damage * 4.07
+		if stats.trait_id == "lance" and i == count - 1:
+			target.hp = stats.damage * .69
 		if stats.trait_id == "pierce" and i == count - 1:
 			target.hp = stats.damage * 1.03
-		if stats.trait_id == "prism" and i > 0:
+		if stats.trait_id == "umbra" and i > 0:
 			target.hp = stats.damage * (9.21 if i < count - 1 else 4.11)
 		if kind == "shell" and not (subject == "bolt" and towers[0].branch == 2):
 			target.hp *= .65
 		target.shield = .38 * health if kind == "wisp" else .0
 		if stats.trait_id == "stardust" and i == 0: target.shield = .41 * health
+		if i==0:
+			match stats.trait_id:
+				"jade_lotus","moonbow","deck","staccato":
+					target.hp=maxf(target.hp,stats.damage*(3.3 if subject=="frost" else 5.4))
+				"thorn","smelt":
+					target.burn=2.6
+					target.burn_rate=1.
+				"crescent","postmark","harp":_chill(target,.24,2.45)
+				"dew":_poison(target,1.,1.65,0,8)
+				"globe":target.stun=1.35
+				"draft":target.age=2.6
 		target.max_shield = target.shield
 		target.max_hp = target.hp
 

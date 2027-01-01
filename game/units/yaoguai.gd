@@ -286,8 +286,15 @@ func _club(hand: Vector3) -> void:
 				pop()
 	mask(0, 0, 31.78, 14.09, 14.13, 3.73, 3.53, INKSTONE, FE)
 	ring(0, 0, 33.78, 5.89, 0.96, 1.47, COPPER, BR)
-	mask(0, 0, 34.17, 6.41, 6.43, 2.26, 1.69, GILT, BR)
-	box(0, 0, 36.13, 3.29, 3.33, 2.46, HONEY, BR, Vector3(0, 0, 45))
+	# The jade seal is readable from the path when the general raises his mace.
+	mask(0, 0, 34.17, 9.67, 9.67, 2.26, 2.11, INKSTONE, FE)
+	mask(0, 0, 35.07, 7.91, 7.91, 1.51, 1.76, JADE, GEM)
+	motif(["..#..", ".#.#.", "#.#.#", ".#.#.", "..#.."], Vector3(0, 0, 36.04), 1.44, .98, GLASS_GREEN, LIT)
+	for i in 4:
+		push(Vector3.ZERO, Vector3(0, 0, i * 90))
+		box(0, 6.44, 34.03, 2.18, 3.91, 3.76, GILT, BR)
+		box(0, 6.24, 36.18, 1.16, 1.34, 1.08, GLINT, BR)
+		pop()
 	pop()
 
 func _mask() -> void:
@@ -532,9 +539,10 @@ func _stone_lion() -> void:
 	box(0, 18.73, 14.17, 3.61, 3.61, 2.41, GILT, BR, Vector3(0, 0, 45))
 	box(0, 18.74, 15.41, 2.26, 2.26, 1.11, JADE, GEM, Vector3(0, 0, 45))
 	for s: int in [-1, 1]:
-		box(s * 3.91, 15.26, 14.36, 3.93, 3.29, 2.96, INKSTONE)
-		box(s * 3.83, 15.21, 15.71, 2.11, 1.98, 1.09, GLASS_GREEN, LIT)
-		box(s * 4.19, 16.73, 15.09, 5.14, 1.44, 2.53, CELADON, 0, Vector3(0, 0, s * 19))
+		box(s * 3.91, 15.13, 15.92, 4.37, 3.83, 2.67, INKSTONE)
+		box(s * 3.83, 15.12, 17.39, 2.59, 2.29, 1.03, GLASS_GREEN, Finish.EYE)
+		box(s * 3.61, 15.23, 17.99, 1.1, 1.74, .66, JADE)
+		box(s * 4.19, 16.91, 16.77, 5.14, 1.44, 2.53, CELADON, 0, Vector3(0, 0, s * 19))
 		box(s * 4.11, 9.66, 15.01, 1.61, 3.21, 1.77, IVORY, 0, Vector3(0, 0, -s * 11))
 	joint(J.JAW, Vector3(0, 10.36, 8.92))
 	mask(0, 9.51, 13.77, 10.07, 3.47, 5.81, 0.91, INKSTONE)

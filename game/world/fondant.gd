@@ -596,6 +596,9 @@ func _garnish() -> void:
 		var size := minf(1.143,s.z*1.116)
 		if s.y>0.0:
 			size *= 0.795
+		if idx==10:
+			# Shorter post at the inside bend clears the atlas sightline.
+			size *= .824
 		_fondant_lamp(Vector3(s.x,.816 if idx==5 else 0.0,s.y),size)
 	for i in [4,5,7,8,9,10,11,12,13]:
 		var h := layout.props[i]

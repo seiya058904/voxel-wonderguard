@@ -36,7 +36,7 @@ static func tower(point: Vector3, socket: Vector4, data: Color) -> Vector3:
 		J.FLOAT:
 			offset.y += .048 * sin(4.0 * t + pivot.z * 7.0) + charge * .08
 		J.ROTOR:
-			point = _z(point, pivot, t * .27 + kick * 1.18)
+			point = _z(point, pivot, t * .27 + .69 * charge + kick * 1.18)
 			offset.z -= .094 * kick
 		J.SWORD:
 			point = _y(point, pivot, t * .96 + kick * .32)
@@ -105,7 +105,7 @@ static func tower(point: Vector3, socket: Vector4, data: Color) -> Vector3:
 			point = _y(point,fulcrum,.091*sin(t*1.68))
 			point = _x(point,fulcrum,.037*breath-.063*charge+.086*kick)
 			offset.z += .041*sin(t*4.16)+.109*charge-.057*kick
-		J.SPORE:
+		J.LADLE, J.SPORE:
 			var stir := t * 3.81
 			point = _x(point,pivot,.11*sin(stir)+.09*charge-.47*kick)
 			point = _y(point,pivot,.23*cos(stir)-.24*charge+.157*kick)
@@ -147,12 +147,12 @@ static func tower(point: Vector3, socket: Vector4, data: Color) -> Vector3:
 			point = _x(point,hip,.048*sin(bar)-.11*charge-.16*kick)
 			point = _z(point,hip,.081*sin(bar*.5)-.041*charge+.086*kick)
 			offset.y += .031*sin(bar)+.054*kick
-		J.BREAST:
-			var body:=Vector3(.0,.81,.041)
-			point = pivot+(point-pivot)*(1.+.071*charge+.11*kick)
-			point = _y(point,body,.051*sin(2.37*t)-.073*charge)
-			point = _x(point,body,.039*breath-.096*charge+.13*kick)
-			offset.z += .034*sin(3.47*t)+.071*charge+.063*kick
+		J.UMBRA:
+			# The beam leaves the centre of the black sun, even as the neck bends.
+			var neck:=Vector3(-.38,1.52,-.38)
+			point = _x(point,neck,.037*breath-.103*charge+.092*kick)
+			point = _y(point,neck,.052*sin(1.79*t)+.053*charge-.033*kick)
+			offset += Vector3(0.,.023*breath+.055*charge,.03*sin(t*2.5)-.105*charge+.081*kick)
 		J.BLOWPIPE:
 			var neck:=Vector3(.0,1.37,.061)
 			point = _x(point,pivot,.067*breath-.19*charge+.19*kick)
@@ -174,6 +174,104 @@ static func tower(point: Vector3, socket: Vector4, data: Color) -> Vector3:
 		J.NOZZLE:
 			point = _x(point,pivot,.041*sin(2.71*t)-.14*charge-.071*kick)
 			offset += Vector3(.0,.743145,.669131)*(-.151*kick+.037*charge)
+		# These are also used by the single-threaded WebGL rig.
+		J.TRUNNION:
+			point = _x(point, pivot, .035 * breath - .16 * charge - .084 * kick)
+			offset -= Vector3(0, .137, .179) * kick
+		J.LANCER:
+			var force := kick if (pivot.x > 0.) == second or pivot.x == 0. else .09 * kick
+			offset.z += .041 * charge - .216 * force
+			offset.y -= .035 * force
+		J.AUGER, J.FAN_BLADE, J.PRISM_LENS:
+			var speed := 5.7 if part == J.AUGER else (3.7 if part == J.FAN_BLADE else .66)
+			point = _z(point, pivot, t * speed + .41 * charge + .92 * kick)
+			offset.z -= .22 * kick - .095 * charge if part == J.AUGER else .064 * kick
+		J.STAMEN:
+			offset.y += .061 * breath + .113 * charge + .091 * kick
+			point = _y(point, pivot, 1.6 * t + .63 * kick)
+		J.HULL:
+			offset += Vector3(0., .096 * sin(t * 3.7) + .093 * charge, .036 * cos(t * 3.7) - .154 * kick)
+		J.PENDULUM:
+			point = _x(point, pivot, .11 * sin(t * 2.71 + pivot.z * 4.9) + .19 * charge)
+			point = _z(point, pivot, .18 * sin(3.3 * t + pivot.x * 4.8) - .41 * kick)
+		J.FLING:
+			point = _x(point, pivot, .089 * breath - .47 * charge + .71 * kick)
+		J.SPELL_BALL:
+			point = pivot + (point - pivot) * (1. + .054 * breath + .14 * charge - .083 * kick)
+			offset.y += .065 * sin(t * 2.72) + .053 * charge
+		J.COWL:
+			offset.x += signf(pivot.x) * (.049 * breath + .166 * charge + .062 * kick)
+			point = _y(point, pivot, signf(pivot.x) * (.24 * charge - .15 * kick))
+		J.KALEIDOSCOPE, J.SUNDIAL:
+			var pitch := .20943951 if part == J.KALEIDOSCOPE else .54105207
+			point = _x(point, pivot, pitch)
+			point = _z(point, pivot, t * .66 + .41 * charge + .92 * kick)
+			point = _x(point, pivot, -pitch)
+		J.STRUM:
+			point = _x(point, pivot, .054 * breath - .16 * charge + .34 * kick)
+			point = _z(point, pivot, .064 * sin(5.3 * t) + .14 * charge - .26 * kick)
+		J.ICE_CHISEL:
+			offset.y += .032 * sin(10. * t) + .14 * charge - .28 * kick
+		J.GANTRY:
+			point = _z(point, pivot, .078 * sin(2.3 * t) - .14 * kick)
+			offset.y += .055 * breath + .083 * charge - .096 * kick
+		J.RIFT:
+			# Both mouths of the slit open on the same beat, along opposite normals.
+			point.z = pivot.z + (point.z - pivot.z) * (1. + .16 * charge + .47 * kick)
+			offset.y += .044 * breath + .067 * charge
+		J.THUNDER_VANE:
+			var aim := 1. - maxf(charge, smoothstep(.02, .58, kick))
+			point = _x(point, pivot, .13 * charge - .077 * kick)
+			point = _y(point, pivot, aim * (.43 + .21 * breath))
+		J.INK_QUILL:
+			point = _x(point, pivot, .17 * charge - .25 * kick)
+			point = _z(point, pivot, signf(pivot.x) * (.077 * breath - .33 * charge + .51 * kick))
+		J.WYRM_BREATH:
+			var skull := Vector3(.0, 1.95, .10)
+			point = pivot + (point - pivot) * (1. + .064 * breath + .23 * charge - .19 * kick)
+			point = _x(point, skull, .052 * breath - .114 * charge + .086 * kick)
+			point = _y(point, skull, .083 * sin(t * 1.67) * (1. - maxf(charge, kick)))
+			offset += Vector3(.034 * sin(t * 2.47), .057 * breath + .078 * charge - .071 * kick,
+				.029 * sin(t * 1.71) - .118 * charge + .114 * kick)
+		J.RAY_WELL:
+			point = pivot + (point - pivot) * (1. + .071 * breath + .22 * charge - .11 * kick)
+			offset.y += .043 * breath + .057 * charge - .067 * kick
+		J.BEACON:
+			point = _y(point, pivot, .11 * breath - .21 * charge + .17 * kick)
+			offset.y += .021 * breath + .041 * charge - .036 * kick
+		J.ORCHID:
+			point = pivot + (point - pivot) * (1. + .054 * breath + .114 * charge + .091 * kick)
+			point = _x(point, pivot, .083 * sin(2.91 * t + 1.71 * pivot.x) + .21 * charge - .37 * kick)
+			point = _z(point, pivot, .074 * breath + .21 * charge - .19 * kick)
+		J.LILY_DROP:
+			point = _y(point, pivot, 1.21 * t + .72 * kick)
+			point = _x(point, pivot, .047 * breath - .13 * charge + .23 * kick)
+			point = _z(point, pivot, .113 * sin(2.74 * t + pivot.x * 3.1) + .21 * charge - .29 * kick)
+		J.MAPLE_LAMP:
+			point = _y(point, pivot, .13 * sin(1.7 * t) + .31 * charge - .41 * kick)
+			point = _x(point, pivot, .047 * breath + .09 * charge - .17 * kick)
+			point = _z(point, pivot, .091 * sin(2.71 * t + pivot.x) - .12 * charge + .19 * kick)
+		J.TRAP_LURE:
+			point.z = pivot.z + (point.z - pivot.z) * (1. + .046 * breath - .17 * charge + .23 * kick)
+			offset.y += .027 * sin(4.1 * t) + .043 * charge
+		J.MECH_RACK:
+			var force := kick if (pivot.x > .0) == second else .11 * kick
+			var pitch := .041 * sin(2.37 * t + signf(pivot.x)) - .41 * charge - .31 * force
+			point = _x(point, pivot, pitch)
+			offset -= Vector3(.0, .079, .13) * force
+		J.FLIGHT_DECK:
+			var deck := Vector3(.0, 1.55, .0)
+			point = _x(point, deck, .037 * breath - .071 * charge + .089 * kick)
+			point = _z(point, deck, .033 * sin(1.81 * t) + .041 * kick)
+			offset += Vector3(.0, .112 * sin(2.63 * t) + .11 * charge - .081 * kick, -.14 * kick)
+		J.RAIL_CLUSTER:
+			var force := kick if pivot.x == .0 or (pivot.x > .0) == second else .17 * kick
+			offset.z += .077 * charge - .27 * force
+			offset.y -= .041 * force
+		J.HOWITZER_TUBE:
+			var force := kick if pivot.x == .0 or (pivot.x > .0) == second else .17 * kick
+			var pitch := .031 * breath - .137 * charge - .071 * force
+			point = _x(point + Vector3(.0, .559193, .829038) * (.047 * charge - .279 * force), pivot, pitch)
 	return point + offset
 
 static func boss(point: Vector3, socket: Vector4, data: Color, feedback: bool) -> Vector3:

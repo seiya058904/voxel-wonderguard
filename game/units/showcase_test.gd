@@ -56,9 +56,11 @@ func _run() -> void:
 
 func _full_repertoire() -> void:
 	var trial := Showcase.new()
-	for skin in mini(Cast.TOWER_STYLES.size(), Showcase.SKIN_COUNT):
+	for skin in mini(Cast.TOWER_STYLES.size(), Showcase.TOWER_COUNT):
 		for foe in [false, true]:
+			if foe and skin >= Showcase.SKIN_COUNT: continue
 			for kind in Cast.ENEMIES if foe else Cast.TOWERS:
+				if not foe and not Showcase.Arsenal.TRAITS[skin].has(kind): continue
 				for row in 1 if foe else 5:
 					var card := {"kind": kind, "skin": skin, "level": mini(4, row + 1), "branch": maxi(0, row - 2)}
 					var ident := "skin%d %s form%d" % [skin, kind, row + 1]
@@ -89,7 +91,8 @@ func _full_repertoire() -> void:
 						_require(tally.has("pulse") and tally.spawn >= 2, ident + " pulse did not summon or protect")
 					if foe and kind == "bloom": _require(tally.spawn >= 3, ident + " did not split")
 					if not foe and kind == "mortar": _require(tally.has("impact"), ident + " shell never landed")
-					if not foe and trial.towers[0].stats.trait_id in ["salvo","prism","petals","pierce","ricochet"]:
+					if not foe and trial.towers[0].stats.trait_id in ["salvo","umbra","rift","petals","pierce","ricochet",
+							"auger","postmark","smelt","staccato","moonbow","lance","dyson","carrier"]:
 						_require(triggered, ident + " failed to show " + trial.towers[0].stats.trait_id)
 	_require(exact == demos, "A target survived in the showcase")
 	_require(signatures.size() == mini(Cast.TOWER_STYLES.size(), Showcase.SKIN_COUNT), "Missing commander signature")
@@ -117,7 +120,9 @@ func _commander(trial: Showcase, event: Dictionary, skin: int, label: String) ->
 func _check_player() -> void:
 	for foe in [false, true]:
 		for idx in 7 if foe else 6:
-			for skin in mini(Cast.TOWER_STYLES.size(), Showcase.SKIN_COUNT):
+			for skin in mini(Cast.TOWER_STYLES.size(), Showcase.TOWER_COUNT):
+				if foe and skin >= Showcase.SKIN_COUNT: continue
+				if not foe and not Showcase.Arsenal.TRAITS[skin].has(Cast.TOWERS[idx]): continue
 				stage.choose(foe, idx, skin, 0 if foe else 4)
 				stage.set_showcase(true, listener, skin % 4, skin % 2 == 0)
 				_require(stage.showcase and stage.size == Turntable.ACTION_SIZE, "Action viewport size")
@@ -153,11 +158,13 @@ func _framing() -> void:
 	var captures := 0
 	var args := OS.get_cmdline_user_args()
 	var selected := args[1].to_int() if args.size()>1 and args[1].is_valid_int() else -1
-	for skin in mini(Cast.TOWER_STYLES.size(), Showcase.SKIN_COUNT):
+	for skin in mini(Cast.TOWER_STYLES.size(), Showcase.TOWER_COUNT):
 		if selected>=0 and selected!=skin: continue
 		for monster in [false, true]:
+			if monster and skin >= Showcase.SKIN_COUNT: continue
 			for idx in 7 if monster else 6:
 				var kind: String = Cast.ENEMIES[idx] if monster else Cast.TOWERS[idx]
+				if not monster and not Showcase.Arsenal.TRAITS[skin].has(kind): continue
 				for row in 1 if monster else 5:
 					stage.choose(monster, idx, skin, row)
 					stage.transparent_bg = true
@@ -248,7 +255,7 @@ func _ordnance() -> void:
 	var args:=OS.get_cmdline_user_args()
 	var selected:=args[1].to_int() if args.size()>1 and args[1].is_valid_int() else -1
 	var samples:=0
-	for skin in mini(Cast.TOWER_STYLES.size(), Showcase.SKIN_COUNT):
+	for skin in mini(Cast.TOWER_STYLES.size(), Showcase.TOWER_COUNT):
 		if selected>=0 and selected!=skin: continue
 		for row in 5:
 			stage.choose(false,1,skin,row)

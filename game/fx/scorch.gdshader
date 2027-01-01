@@ -5,7 +5,7 @@ varying float fade;
 varying vec3 ink;
 varying float heat;
 void vertex(){
-	float t = (moment-INSTANCE_CUSTOM.x)*INSTANCE_CUSTOM.y;
+	float t = (moment-MODEL_MATRIX[2].z)*INSTANCE_CUSTOM.y;
 	fade=0.;heat=0.;ink=vec3(0.);
 	if(t<0. || t>=1. || INSTANCE_CUSTOM.y<=0.) {
 		VERTEX=vec3(0.,0.,7.);
@@ -14,7 +14,7 @@ void vertex(){
 		p.xz+=VERTEX.xy*MODEL_MATRIX[1].x*2.*(.48+.52*smoothstep(0.,.18,t));
 		heat=(1.-smoothstep(.03,.24,t))*INSTANCE_CUSTOM.z;
 		fade=INSTANCE_CUSTOM.w*(1.-smoothstep(.18,1.,t));
-		ink=MODEL_MATRIX[2].xyz;
+		ink=vec3(MODEL_MATRIX[2].xy,INSTANCE_CUSTOM.x);
 		VERTEX=(VIEW_MATRIX*vec4(p,1.)).xyz;
 	}
 }

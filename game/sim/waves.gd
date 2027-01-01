@@ -2,16 +2,16 @@ extends RefCounted
 ## Each space is a breathing beat. Reveal one threat at a time, then combine roles.
 
 const FINAL_WAVE := 20
-const MAP_COUNT := 8
+const MAP_COUNT := 12
 const SKIN_COUNT := 8
 # The map sequence and the roster have independent release schedules.
 # Earlier editions retain their exact enemy assignments for save validation.
 const HOMES := {
-	3: [0, 1, 2, 0, 1, 2, 0, 2],
-	4: [0, 1, 2, 3, 3, 3, 1, 2],
-	6: [0, 1, 2, 4, 5, 3, 1, 2],
-	7: [0, 1, 2, 4, 5, 3, 6, 2],
-	8: [0, 1, 2, 4, 5, 3, 6, 7],
+	3: [0, 1, 2, 0, 1, 2, 0, 2, 0, 1, 2, 1],
+	4: [0, 1, 2, 3, 3, 3, 1, 2, 3, 0, 2, 1],
+	6: [0, 1, 2, 4, 5, 3, 1, 2, 4, 0, 5, 1],
+	7: [0, 1, 2, 4, 5, 3, 6, 2, 4, 0, 5, 1],
+	8: [0, 1, 2, 4, 5, 3, 6, 7, 4, 0, 5, 1],
 }
 const HOME_SKINS := HOMES[SKIN_COUNT]
 const NAMES := {
@@ -74,6 +74,22 @@ const TITLES := {
 	7: [
 		"潮汐", "破浪", "硬壳", "洄游", "暗流", "夜光", "鱼卵", "珠帘", "逐潮", "雾笛",
 		"冷焰", "珊瑚礁", "飞梭", "潜航", "海沟", "泡影", "逆流", "海市", "漩涡", "深渊之灯",
+	],
+	8: [
+		"晨露", "振翅", "花甲", "同巢", "蜂鸣", "夜蕊", "分蜜", "蜡墙", "采花", "授粉",
+		"风铃", "蜜罐", "逐光", "金巢", "蜂拥", "花雨", "归巢", "双瓣", "蝶阵", "万花齐放",
+	],
+	9: [
+		"探矿", "轻轨", "铜甲", "岔道", "落锤", "矿灯", "碎石", "运矿", "飞车", "爆破",
+		"晶洞", "夹层", "下坡", "铁索", "熔炉", "火花", "回车", "断桥", "塌方", "赤铜之心",
+	],
+	10: [
+		"启封", "急件", "火漆", "双程", "风笛", "灯标", "分拣", "护送", "追云", "大包裹",
+		"星邮", "航线", "加急", "厚封", "乱流", "信雨", "赶航", "逆风", "回执", "云端来信",
+	],
+	11: [
+		"微澜", "点水", "瓷片", "双莲", "初月", "引灯", "落子", "画屏", "飞花", "满盏",
+		"荷灯", "叠釉", "逐影", "冰裂纹", "潮生", "碎星", "穿庭", "流水席", "瓶中月", "月满长桥",
 	],
 }
 const SKIN_OFFSET := {
@@ -187,7 +203,34 @@ const ENCOUNTERS := {
 		14: ["重甲结队潜行，优先瞄准强敌。", "ssgssgmsmmmmm ssgsswmmswmmm ssgssbbmsmmm ssgsswwssmmmm"],
 		17: ["快敌追上重甲时，正适合投下陨星。", "ssmbwsgsmmsmbm dddddwwdddmmdm mgsmbwmmswmmbm dddddmmdddmmww bmmswbggmwmdmm"],
 	},
+	8: {
+		1: ["守住两片花瓣之间的路口。", "mmm mmmmmmmm mmm"],
+		4: ["快敌藏在花团中，试试范围攻击。", "mmmddddmm smmmsmmms mmddddmdm"],
+		8: ["护卫成对在花心接应同伴。", "mmmmsmmwd mwmgwmmdg dmsmdmwms mmsmggmdm"],
+	},
+	9: {
+		1: ["矿车两头重，两个桥头都要守。", "mmmmmm mm mmmmmm"],
+		3: ["重甲率先过桥，先用毒刺破甲。", "sssmmmm mmmmmmm sssmmmm"],
+		6: ["护盾重叠，留心落单的快敌。", "wwwwmmm smmmwmm mmwwmmd wwwmddmm"],
+	},
+	10: {
+		1: ["在回程弯道布防，能反复命中。", "mmmmmmm mmmm mmm"],
+		4: ["快敌争先，重甲殿后。", "dddddmmmm ddmmdmdmm mmmmsmssm"],
+		7: ["两端的分裂单位会放出轻兵。", "bbmmmmdm wmmmmsmb bmwwbmmm bmmmmmdb"],
+	},
+	11: {
+		1: ["外环绕回庭心，先守住内侧。", "mmmm mmm mmmmmmm"],
+		3: ["前轻后重，给最后的重甲留些火力。", "mmmmmmm msmmsmm mmssssm"],
+		6: ["前后两阵护盾在庭心会合。", "wwwmwmm mmmmsmm mmdmmdm wwwwmdww"],
+	},
 }
+# Small displacements inside each group retain the campaign's population.
+const GARDEN_BEATS := [
+	[0.0, 0.30, 0.42, -0.17, 0.08, 0.32],
+	[0.0, -0.33, 0.21, 0.0, -0.22],
+	[0.0, 0.36, -0.28, 0.08, 0.38, -0.21, 0.12],
+	[0.0, -0.25, 0.0, 0.29, 0.45, 0.27, 0.0, -0.26],
+]
 # Two short beats, then a three-note answer. The group duration is unchanged.
 const LANTERN_BEAT := [0.0, 0.25, -0.24, 0.04, 0.27]
 # A short swell builds to a tight cluster, then ebbs without changing the wave budget.
@@ -295,6 +338,9 @@ static func plan(n: int, map_id: int, roster: int = SKIN_COUNT) -> Dictionary:
 				advance = spacing * LANTERN_BEAT[j % LANTERN_BEAT.size()]
 			elif map_id == 7:
 				advance = spacing * TIDAL_BEAT[j % TIDAL_BEAT.size()]
+			if map_id >= 8:
+				var beats: Array = GARDEN_BEATS[map_id - 8]
+				advance = spacing * beats[j % beats.size()]
 			times.append(t - advance)
 			var serial := int(counts.get(kind, 0))
 			ordinals.append(serial)

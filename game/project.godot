@@ -7,7 +7,7 @@ config/name_localized={
 "en": "Voxel Wonderguard",
 "zh": "体素奇境塔防"
 }
-config/version="1.1.2"
+config/version="2.0.0"
 config/icon="res://ui/emblem.svg"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="VoxelWonderguard"
@@ -27,13 +27,16 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/vsync/vsync_mode=1
 window/dpi/allow_hidpi=true
+window/dpi/allow_hidpi.web=false
 
 [rendering]
 renderer/rendering_method="forward_plus"
 renderer/rendering_method.web="gl_compatibility"
 renderer/rendering_method.mobile="mobile"
 anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/msaa_3d.web=0
 lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/size.web=512
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 environment/defaults/default_clear_color=Color(0.17, 0.38, 0.52, 1)
 

@@ -10,7 +10,7 @@ const VERSION := 2
 const LIMIT := [0, 9_000_000_000_000]
 const POWER := [0.0, 1.0e21]
 const TIMER := [0.0, 30.0]
-const APPEARANCE := [0, 7]
+const APPEARANCE := [0, Arsenal.TOWER_COUNT - 1]
 const STATE := {
 	"difficulty": [0, 2], "map_id": [0, Waves.MAP_COUNT - 1], "wave": [0, 1_000_000_000],
 	"phase": "", "endless": false, "gold": LIMIT, "lives": [0, 100], "kills": LIMIT,
@@ -26,7 +26,7 @@ const TOWER := {
 	"volley": LIMIT,
 }
 const ENEMY := {
-	"id": LIMIT, "kind": "", "skin": APPEARANCE, "ordinal": LIMIT, "dist": [0.0, 1.0e6], "lane": [-1.0, 1.0],
+	"id": LIMIT, "kind": "", "skin": [0, Waves.SKIN_COUNT - 1], "ordinal": LIMIT, "dist": [0.0, 1.0e6], "lane": [-1.0, 1.0],
 	"side": [-1, 1],
 	"hp": POWER, "max_hp": POWER, "shield": POWER, "max_shield": POWER,
 	"age": [0.0, 1.0e9], "speed": [0.01, 30.0], "velocity": [0.0, 30.0],
@@ -57,6 +57,8 @@ static func capture(battle) -> Dictionary:
 	var data := _pack(battle, STATE)
 	data.version = VERSION
 	data.roster = battle._roster
+	if battle._roster == Waves.SKIN_COUNT:
+		data.defenders = battle.TOWER_COUNT
 	data.rally_cue = not (battle.phase == "active" and battle._legacy_rally)
 	data.boss_roster = battle._boss_roster
 	data.route = battle._route_id
@@ -141,6 +143,11 @@ static func restore(battle, data: Dictionary, path: PackedVector2Array) -> bool:
 		return false
 	if not _number(roster) or roster < 3 or roster > battle._roster or roster != int(roster) or not Waves.HOMES.has(int(roster)):
 		return false
+	# Old checkpoints used one catalogue for both sides. Never let a source
+	# claim a tower, sold shell or lingering effect that it could not own.
+	var defenders = data.get("defenders", roster)
+	if not _number(defenders) or (defenders != roster and not (roster == Waves.SKIN_COUNT and (defenders == 14 or defenders == battle.TOWER_COUNT))):
+		return false
 	var table = data.get("boss_roster", 0)
 	if not _number(table) or table < 0 or table > roster or table != int(table):
 		return false
@@ -183,7 +190,7 @@ static func restore(battle, data: Dictionary, path: PackedVector2Array) -> bool:
 	var enemy_ids := {}
 	for raw in data.towers:
 		var t := _decode(raw, TOWER)
-		if t.is_empty() or t.skin >= roster or t.id == 0 or t.id > state._tower_counter or tower_ids.has(t.id):
+		if t.is_empty() or t.skin >= defenders or t.id == 0 or t.id > state._tower_counter or tower_ids.has(t.id):
 			return false
 		if t.target > state._enemy_counter or t.focus > state._enemy_counter or t.kills > state.kills:
 			return false
@@ -239,7 +246,7 @@ static func restore(battle, data: Dictionary, path: PackedVector2Array) -> bool:
 		# Changing a visitor's look never changes its species, timers or health.
 		if roster != battle._roster:
 			e.skin = Waves.skin(e.kind, state.wave, state.map_id, e.ordinal, battle._roster)
-		if e.burn_skin >= roster or e.poison_skin >= roster:
+		if e.burn_skin >= defenders or e.poison_skin >= defenders or not Arsenal.TRAITS[e.poison_skin].has("bloom"):
 			return false
 		if e.shield > e.max_shield or e.burn_owner > state._tower_counter or e.poison_owner > state._tower_counter:
 			return false
@@ -251,12 +258,12 @@ static func restore(battle, data: Dictionary, path: PackedVector2Array) -> bool:
 			return false
 	for raw in data.impacts:
 		var shot := _decode(raw, IMPACT)
-		if shot.is_empty() or shot.skin >= roster or shot.tower > state._tower_counter or shot.time <= 0.0:
+		if shot.is_empty() or shot.skin >= defenders or shot.tower > state._tower_counter or shot.time <= 0.0:
 			return false
 		if shot.kind == "skill":
 			if shot.tower != 0 or shot.branch != 0 or shot.echo:
 				return false
-		elif shot.kind != "mortar" or shot.tower == 0 or (shot.echo and shot.branch != 2):
+		elif shot.kind != "mortar" or shot.tower == 0 or (shot.echo and shot.branch != 2 and not (shot.skin == 14 and shot.branch == 0)):
 			return false
 		elif tower_ids.has(shot.tower):
 			var owner: Dictionary = tower_ids[shot.tower]

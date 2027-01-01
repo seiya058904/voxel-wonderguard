@@ -53,12 +53,14 @@ func run()->void:
 	lamp(1.4,Vector3(-54,156,0),"ffeddc")
 	var series:=OS.get_cmdline_user_args()
 	if series.is_empty():
-		for i in preload("res://sim/battle.gd").SKIN_COUNT:series.append(str(i))
+		for i in preload("res://sim/battle.gd").TOWER_COUNT:series.append(str(i))
 	for s in series:
-		var atlas:=Image.create_empty(N*7,N*6,false,Image.FORMAT_RGBA8)
 		var skin:=int(s)
-		for y in 6:
+		var has_foes:=skin<Cast.FOE_STYLES.size()
+		var atlas:=Image.create_empty(N*(7 if has_foes else 6),N*(6 if has_foes else 5),false,Image.FORMAT_RGBA8)
+		for y in (6 if has_foes else 5):
 			for x in (7 if y==5 else 6):
+				if y<5 and not preload("res://sim/arsenal.gd").TRAITS[skin].has(Cast.TOWERS[x]):continue
 				var prop: MeshInstance3D
 				if y==5:
 					prop=actor.enemy_preview(Cast.ENEMIES[x],skin)
@@ -84,7 +86,7 @@ func run()->void:
 				atlas.blit_rect(trimmed,Rect2i(Vector2i.ZERO,trimmed.get_size()),cell)
 				prop.queue_free()
 		var code:=atlas.save_png("res://ui/lineup_%d.png" % skin)
-		print("Cast ",skin," | 37 icons | ",error_string(code))
+		print("Cast ",skin," | ",37 if has_foes else 5*preload("res://sim/arsenal.gd").TRAITS[skin].size()," icons | ",error_string(code))
 		if code!=OK:
 			quit(2)
 			return

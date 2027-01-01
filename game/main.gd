@@ -37,6 +37,9 @@ var tool:=""
 var offer:Dictionary={}
 var on_ground:=false
 var aim_site:=Vector2.ZERO
+var _last_site:=Vector2.INF
+var _snap_site:=Vector2.ZERO
+var _snap_count:=-1
 var allowed:=false
 var why:=""
 var boss:Dictionary={}
@@ -51,7 +54,7 @@ var guest:=false
 var qa:=false
 var qa_folder:=""
 var _map:=-1
-# Keep the active scene and two previous dioramas. A single threaded load
+# Keep the active scene and two previous dioramas (one on Web). A threaded load
 # may finish after another selection. Never attach a stale request.
 var _recent_islands:Dictionary={}
 var _in_flight:Dictionary={} # id -> file path
@@ -73,6 +76,8 @@ var _saved:=0.
 var _close_return:="title"
 var _idle_group:=[]
 var _drag:=0
+var _touch:=preload("res://core/touch.gd").new()
+var _web_callback:JavaScriptObject
 var _origin:=Vector2.ZERO
 var _slid:=false
 var _first:=true
@@ -85,16 +90,23 @@ var show_paused:=false
 var show_slow:=false
 
 func _ready()->void:
+	Input.emulate_mouse_from_touch=false
 	if OS.has_feature("editor") and OS.get_cmdline_user_args().has("studio"):
 		qa=true
 	get_tree().auto_accept_quit=false
 	get_window().title="体素奇境塔防 · Voxel Wonderguard"
 	var light_guest:=OS.get_cmdline_user_args().has("--light-guest")
 	guest=light_guest or OS.get_cmdline_user_args().has("--guest")
+	# Finish populating the shared stat cache before the archive reader starts.
+	for i in Cast.TOWERS.size():
+		var family:=[]
+		for skin in Battle.TOWER_COUNT:
+			family.append(sim.info(Cast.TOWERS[i],1,0,skin))
+		stock.append(family)
 	if guest:book=Archive.new("user://",false)
 	elif OS.has_feature("web"):
 		book=Archive.new("user://VoxelWonderguard",OS.is_userfs_persistent())
-		if not book.persisted:book.fault="浏览器未启用本地存储，本次进度仅在当前页面保留"
+		if not book.persisted:book._finish("browser","浏览器未启用本地存储，本次进度仅在当前页面保留")
 	elif not qa:
 		var legacy:=OS.get_user_data_dir().get_base_dir().path_join("Chimeward") if OS.has_feature("windows") else ""
 		_reader=Thread.new()
@@ -103,6 +115,13 @@ func _ready()->void:
 		else:book=_open_book(legacy)
 	elif not qa_folder.is_empty():book=Archive.new(qa_folder,true)
 	else:book=Archive.new("user://qa",false)
+	if OS.has_feature("web"):
+		# A shared browser profile can move between very different displays.
+		# Higher settings are an opt-in for this page only.
+		book.prefs.quality=0
+		hud.touch=DisplayServer.is_touchscreen_available()
+		_web_callback=JavaScriptBridge.create_callback(_web_event)
+		JavaScriptBridge.get_interface("window").wonderSignal=_web_callback
 	if light_guest:
 		# Accessible even when a laptop cannot sustain a saved desktop preset.
 		book.prefs.quality=0
@@ -112,11 +131,7 @@ func _ready()->void:
 		book.prefs.flashes=false
 		book.prefs.motion=false
 	for i in Cast.TOWERS.size():
-		skins.append(clampi(book.prefs["slot%d"%i],0,Battle.SKIN_COUNT-1))
-		var family:=[]
-		for skin in Battle.SKIN_COUNT:
-			family.append(sim.info(Cast.TOWERS[i],1,0,skin))
-		stock.append(family)
+		skins.append(clampi(book.prefs["slot%d"%i],0,Battle.TOWER_COUNT-1))
 	var canvas:=CanvasLayer.new()
 	for part in [light,cam,island,actors,fx,sound,display,canvas]:add_child(part)
 	fx.actors=actors
@@ -127,7 +142,8 @@ func _ready()->void:
 	if _reader and _reader.is_started():
 		while _reader.is_alive():
 			await get_tree().process_frame
-		book=_reader.wait_to_finish()
+		# Close may already have joined the reader while we yielded.
+		if _reader.is_started():book=_reader.wait_to_finish()
 		if _closing:return
 		for i in skins.size():skins[i]=book.prefs["slot%d"%i]
 		hud.bind(self)
@@ -175,6 +191,7 @@ func _apply_options()->void:
 	light.set_quality(q,not p.flashes)
 	island.set_quality(q)
 	actors.set_quality(q)
+	display.set_quality(q)
 	actors.set_flash(p.flashes)
 	fx.configure(q,p.flashes,p.motion)
 	cam.calm=not p.motion
@@ -184,11 +201,15 @@ func _apply_options()->void:
 
 func _show(id:String)->void:
 	_drag=0
-	hud.down=""
+	_touch.reset(self)
 	hud.targets.clear()
 	hud.over=""
 	hud.preview_open=false
 	page=id
+	if id in ["guide","shop"]:hud.queue_sheets(0,Battle.TOWER_COUNT)
+	if OS.has_feature("web"):
+		# The guide uses its own world and camera. Do not draw the island behind it.
+		get_viewport().disable_3d=id=="guide"
 	hud.page_entered=hud.t
 	hud.star_cues=0
 	if id!="battle":hud.toast_left=0.
@@ -256,7 +277,7 @@ func _swap_island(id:int)->void:
 		elif not _failed_ids.has(id) and ResourceLoader.exists(Island.file(id)):scene=load(Island.file(id))
 		if scene:island.mount(scene,book.prefs.quality)
 		else:island.build(id,book.prefs.quality)
-	while _recent_islands.size()>2:
+	while _recent_islands.size()>(1 if OS.has_feature("web") else 2):
 		var oldest:int=_recent_islands.keys()[0]
 		_recent_islands[oldest].queue_free()
 		_recent_islands.erase(oldest)
@@ -265,12 +286,14 @@ func _load_map(id:int)->void:
 	var prev:=_map
 	fx.clear()
 	actors.clear()
+	if light.contacts:light.contacts.visible_instance_count=0
 	actors.trim_gallery(40)
 	actors.set_theme(Battle.default_skin(id))
 	if id!=prev:
 		light.theme(id)
 		_swap_island(id)
 		_map=id
+		if OS.has_feature("web"):JavaScriptBridge.get_interface("window").wonderIsland=island.layout.map_id
 		sound.location(id)
 	else:sound.play_song(id)
 	_boss_music=false
@@ -284,9 +307,11 @@ func _title()->void:
 	_cancel_build()
 	_load_map(0)
 	_parade.prepare(island.path,_idle_group)
-	display.actors.prepare_guard(Cast.TOWERS[0],1,0,0)
+	for skin in skins:hud.queue_sheets(skin,1)
+	hud.queue_sheets(0,5 if OS.has_feature("web") else 8)
 	for i in skins.size():actors.prepare_guard(Cast.TOWERS[i],1,0,skins[i])
 	_show("title")
+	display.actors.prepare_guard(Cast.TOWERS[0],1,0,0)
 	cam.title()
 	cam.snap()
 	_seconds=0.
@@ -324,7 +349,13 @@ func _reveal()->void:
 
 func _home(snap:bool=false)->void:
 	cam.home()
-	if _map==7:
+	if _map>=8:
+		var i:=_map-8
+		cam.goal_yaw=[6.,-6.,6.,-6.][i]
+		cam.goal_pitch=[39.,40.,38.,40.][i]
+		cam.goal_centre=Vector3(1.65 if book.prefs.rightbar else 0.,.25,.4)
+		cam.goal_span=[20.8,21.2,21.5,21.1][i]+(1.3 if book.prefs.rightbar else 0.)
+	elif _map==7:
 		cam.goal_yaw=6.
 		cam.goal_pitch=38.
 		cam.goal_centre=Vector3(2.2,.28,.56) if book.prefs.rightbar else Vector3(0.,.28,.42)
@@ -380,7 +411,8 @@ func _enter(load_saved:bool=false)->void:
 	elif sim.phase=="victory":
 		stars=book.milestone(sim)
 		_show("victory")
-	actors.sync(sim.towers,sim.enemies,0.)
+	actors.sync(sim.towers,sim.enemies,0.,true)
+	if light.contacts and light.chosen<2:light.ground_figures(sim.towers,sim.enemies)
 	fade=.22 if book.prefs.motion else 0.
 	if not load_saved:_store_game()
 
@@ -469,7 +501,8 @@ func _run(dt:float)->void:
 	if not planning:sim.step(tick)
 	var events:=sim.take_events()
 	fx.retire(events)
-	actors.sync(sim.towers,sim.enemies,tick)
+	actors.sync(sim.towers,sim.enemies,tick,true)
+	if light.contacts and light.chosen<2:light.ground_figures(sim.towers,sim.enemies)
 	fx.advance(tick,sim.enemies)
 	_events(events)
 	boss={}
@@ -480,7 +513,9 @@ func _run(dt:float)->void:
 	if (not boss.is_empty())!=_boss_music:
 		_boss_music=not boss.is_empty()
 		sound.play_song(Mixer.THEMES[boss.skin] if _boss_music else _map)
-	if hud.screen_shown:_aim(hud.pointer)
+	if hud.screen_shown:
+		if hud.touch and _touch.target.is_finite():_aim(cam.project(_touch.target))
+		else:_aim(hud.pointer)
 	if sim.phase=="active" and not planning:
 		_saved+=dt
 		if _saved>=5.:_store_game()
@@ -490,6 +525,7 @@ func _process(delta:float)->void:
 	var dt:=minf(delta,.125)
 	book.poll()
 	_pump_maps(dt)
+	if page in ["title","maps","guide","shop"] and _seconds>.12:hud.stream_sheet()
 	if is_instance_valid(_warm) and page=="title" and _seconds>.15 and _in_flight.is_empty():
 		_warm.step()
 	fade=move_toward(fade,0.,dt*2.2)
@@ -497,9 +533,10 @@ func _process(delta:float)->void:
 	if in_game:
 		if playing:_run(dt)
 	else:
-		cam.advance(dt)
-		island.advance(dt)
-		light.advance(dt)
+		if page!="guide" or not OS.has_feature("web"):
+			cam.advance(dt)
+			island.advance(dt)
+			light.advance(dt)
 		if page=="guide":
 			if display.showcase:display.update(0. if show_paused else (.5*dt if show_slow else dt))
 			else:display.update(dt)
@@ -512,6 +549,8 @@ func _no(msg:String)->void:
 	hud.message(msg,1.75,hud.RED)
 
 func _cancel_build()->void:
+	_last_site=Vector2.INF
+	_touch.target=Vector2.INF
 	if tool!="":hud.toast_left=0.
 	tool=""
 	selling=false
@@ -560,8 +599,24 @@ func _spell()->void:
 	sound.play("pick",.84)
 	_aim(hud.pointer)
 
+# A fractional CSS coordinate can round onto the road after projection.
+# Only nudge a borderline placement. Preview, payment and save all use this point.
+func _build_site(p:Vector2)->Vector2:
+	if _last_site.is_equal_approx(p) and _snap_count==sim.towers.size():return _snap_site
+	_last_site=p
+	_snap_count=sim.towers.size()
+	_snap_site=p
+	if island.can_build(p) and sim.can_place(p):return p
+	var distance:=minf(.28 if hud.touch else .13,cam.size*(12. if hud.touch else 5.)/maxf(1.,hud.size.y))
+	for n in 8:
+		var candidate:=p+Vector2.from_angle(TAU*n/8.)*distance
+		if island.can_build(candidate) and sim.can_place(candidate):
+			_snap_site=candidate
+			break
+	return _snap_site
+
 func _aim(p:Vector2)->void:
-	on_ground=page=="battle" and hud.at(p)=="" and get_viewport().get_visible_rect().has_point(p)
+	on_ground=page=="battle" and get_viewport().get_visible_rect().has_point(p) and hud.at(p)==""
 	near_tower=0
 	allowed=false
 	if ghost:ghost.visible=on_ground
@@ -572,6 +627,7 @@ func _aim(p:Vector2)->void:
 		why="请瞄准战场内"
 		return
 	if tool!="":
+		aim_site=_build_site(aim_site)
 		if not island.can_build(aim_site):why="换一块平地"
 		elif not sim.can_place(aim_site):why="离其他单位太近"
 		elif sim.gold<offer.price:why="金币不足"
@@ -581,7 +637,7 @@ func _aim(p:Vector2)->void:
 		return
 	var dist:=INF
 	var ray:Vector2=cam.project(Vector2.ZERO,0.)-cam.project(Vector2.ZERO,1.)
-	var room:=clampf(ray.length()/maxf(.16,cos(deg_to_rad(cam.pitch)))*.77,24.,170.)
+	var room:=clampf(ray.length()/maxf(.16,cos(deg_to_rad(cam.pitch)))*.77,48. if hud.touch else 24.,170.)
 	for tower in sim.towers:
 		var base:=cam.project(tower.pos,.13)
 		var head:=base-ray*(1.6 if tower.level<=2 else 2.1)
@@ -697,7 +753,7 @@ func _browse(n:int,who:int,form:int)->void:
 
 func _cycle(step:int)->void:
 	var length:=Cast.ENEMIES.size() if display.foe else Cast.TOWERS.size()
-	var n:=posmod(display.skin*length+display.index+step,Battle.SKIN_COUNT*length)
+	var n:=posmod(display.skin*length+display.index+step,Battle.SKIN_COUNT*length if display.foe else Battle.Arsenal.UNIT_COUNT)
 	_browse(n%length,floori(float(n)/length),display.row)
 
 func _click(cmd:String)->void:
@@ -729,7 +785,7 @@ func _click(cmd:String)->void:
 		"demo_slow":show_slow=not show_slow
 		"demo_prev":_cycle(-1)
 		"demo_next":_cycle(1)
-		"show_allies","show_foes":display.choose(cmd=="show_foes",0,display.skin)
+		"show_allies","show_foes":display.choose(cmd=="show_foes",0,mini(display.skin,Battle.SKIN_COUNT-1) if cmd=="show_foes" else display.skin)
 		"menu":
 			_store_game()
 			_title()
@@ -763,7 +819,10 @@ func _click(cmd:String)->void:
 				_store_game()
 		_:
 			var parts:=cmd.split("_")
-			if cmd.begins_with("map"):_maps(int(cmd.substr(3)))
+			if cmd.begins_with("isles"):_maps(int(cmd.substr(5))*6)
+			elif cmd.begins_with("shelf"):_browse(display.index,int(cmd.substr(5)),display.row)
+			elif cmd.begins_with("rack"):hud.rack=int(cmd.substr(4))
+			elif cmd.begins_with("map"):_maps(int(cmd.substr(3)))
 			elif cmd.begins_with("difficulty"):
 				_launch=-1
 				difficulty=int(cmd.substr(10))
@@ -773,6 +832,7 @@ func _click(cmd:String)->void:
 				if sim.set_priority(selected,int(cmd.substr(3))):_store_game()
 			elif cmd.begins_with("shop_"):
 				var n:=int(parts[1])
+				if stock[n][int(parts[2])].is_empty():return
 				skins[n]=int(parts[2])
 				book.prefs["slot%d"%n]=skins[n]
 				_prefs()
@@ -790,6 +850,14 @@ func _click(cmd:String)->void:
 
 func _input(evt:InputEvent)->void:
 	if not is_node_ready() or _closing or page=="loading":return
+	if evt is InputEventScreenTouch or evt is InputEventScreenDrag:
+		_touch.input(self,evt)
+		return
+	if evt is InputEventMouse:
+		if evt.device==InputEvent.DEVICE_ID_EMULATION or not _touch.fingers.is_empty():return
+		if hud.touch and evt is InputEventMouseButton and evt.pressed:
+			hud.touch=false
+			_touch.target=Vector2.INF
 	if evt is InputEventKey:
 		if evt.pressed and not evt.echo:_key(evt.keycode)
 		return
@@ -856,7 +924,10 @@ func _key(code:Key)->void:
 		if code==KEY_LEFT:_maps((map_choice+OPEN_MAPS-1)%OPEN_MAPS)
 		elif code==KEY_RIGHT:_maps((map_choice+1)%OPEN_MAPS)
 		elif code in [KEY_ENTER,KEY_KP_ENTER]:_click("resume" if book.runs.has(Archive.key(map_choice,difficulty)) else "new")
-	if page=="shop" and code==KEY_TAB:_resume()
+	if page=="shop":
+		if code==KEY_TAB:_resume()
+		elif code in [KEY_LEFT,KEY_RIGHT]:
+			hud.rack=posmod(hud.rack+(-1 if code==KEY_LEFT else 1),ceili(float(Battle.TOWER_COUNT)/hud.PAGE_ROWS))
 	elif page=="pause" and code==KEY_SPACE:_resume()
 	elif page=="battle":
 		if _win_left>0.:return
@@ -876,11 +947,26 @@ func _key(code:Key)->void:
 			elif code==KEY_U and selected:_improve(0)
 			elif code==KEY_DELETE and selected:selling=true
 
+func _web_event(args:Array)->void:
+	if args.is_empty() or _closing:return
+	if args[0] in ["save_failed","save_ok"]:
+		if book and book.persisted:
+			book._finish("browser","浏览器未能保存，请检查站点的存储空间" if args[0]=="save_failed" else "")
+		return
+	if page=="loading":return
+	_drag=0
+	_touch.reset(self)
+	if args[0]=="cancel":return
+	if page=="battle":
+		if book.prefs.unfocus or args[0]!="hidden":_pause()
+		else:_store_game()
+	elif page=="options":_prefs()
+
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():_quit_game()
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and not qa and not _closing:
 		_drag=0
-		hud.down=""
+		_touch.reset(self)
 		if page=="battle":
 			if book.prefs.unfocus:_pause()
 			elif in_game:_store_game()
@@ -892,7 +978,7 @@ func _quit_game(confirmed:=false)->void:
 		book=_reader.wait_to_finish()
 	var warned:=book.has_save_warning()
 	_store_game()
-	book.flush()
+	book.prepare_close()
 	# A close event can be the first time the disk is unavailable. Never
 	# dismiss the window on a newly failed write before showing the reason.
 	if book.has_save_warning() and not (confirmed and warned):
@@ -912,6 +998,7 @@ func _quit_game(confirmed:=false)->void:
 	get_tree().quit()
 
 func _exit_tree()->void:
+	if _web_callback:JavaScriptBridge.get_interface("window").wonderSignal=null
 	if _reader and _reader.is_started():_reader.wait_to_finish()
 	for id:int in _in_flight.keys():
 		ResourceLoader.load_threaded_get(_in_flight[id])

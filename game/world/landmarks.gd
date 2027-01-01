@@ -168,6 +168,9 @@ func bridge(base: Vector3, yaw: float, length: float, width: float, hump: float,
 				blocks.put(x,.623,z,.299,.057,.296,HONEY)
 				var lamp := Vector3(x,.682,z)
 				var scale := 1.093 if s<0 else .893
+				# Keep the near, wide bridge posts below enemies even at
+				# the shallower atlas camera angle.
+				if s>0. and width>2.: scale = .685
 				lantern(lamp,scale)
 				blocks.box(lamp+Vector3.UP*(.539*scale),Vector3(.113,.127,.107),GOLD,Basis(Vector3.BACK,.784))
 				if s<0:

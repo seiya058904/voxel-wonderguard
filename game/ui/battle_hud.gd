@@ -103,9 +103,12 @@ func _map_overlays()->void:
 			_range(p,.77,bright,false)
 		var loc:Vector2=cam.project(p,.05)+Vector2(0,39.)
 		var label:String=("释放陨星" if spell else "点击放置") if allow else game.why
+		if touch:
+			if allow:label="再次点击确认"
+			loc.y+=16.
 		loc.x=clampf(loc.x,150.,w-150.)
 		loc.y=clampf(loc.y,93.,h-46.)
-		plate(frame(loc,maxf(143.,label.length()*19+38),36),INK,bright,16,1)
+		plate(frame(loc,maxf(143.,label.length()*21+38),44 if touch else 36),INK,bright,16,1)
 		words(label,loc,18,bright)
 	elif game.selected:
 		var unit:Dictionary=sim.tower(game.selected)
@@ -264,12 +267,13 @@ func _head()->void:
 	if sim.phase=="victory":percent=1.
 	bar(frame(wave_box.get_center()+Vector2(0,17),wave_box.size.x-62.,5.6),percent,AMBER)
 	if not right:
-		var a:=mark("pause",Rect2(w-205,17,70,48),false,22)
+		var a:=mark("pause",Rect2(w-228,11,86,64) if touch else Rect2(w-205,17,70,48),false,22)
 		_menu_sign(a.get_center())
-		btn("speed",Rect2(w-123,17,102,48),"%d ×" % game.speed,"gold" if game.speed>1 else "",27)
+		btn("speed",Rect2(w-127,11,106,64) if touch else Rect2(w-123,17,102,48),"%d ×" % game.speed,"gold" if game.speed>1 else "",27)
+		if touch:btn("recenter",Rect2(w-369,11,125,64),"复位")
 		if over=="pause" and hint_time>.4:_hint("暂停与设置",a.get_center()+Vector2(0,62))
 	else:
-		var a:=mark("pause",Rect2(w-206,16,62,49),false,11)
+		var a:=mark("pause",Rect2(w-237,13,90,66) if touch else Rect2(w-206,16,62,49),false,11)
 		_menu_sign(a.get_center())
 	if not game.boss.is_empty():
 		var enemy:Dictionary=game.boss
@@ -352,7 +356,7 @@ func _deck()->void:
 		btn("shop",Rect2(cx-54.,mid.y-409.,108.,52.),"全阵容","gold",21)
 		for k in [-1,1]:
 			_hazard(Vector2(cx+48*k,mid.y+386),30.)
-		words("复位 R",Vector2(cx,mid.y+384),18,SUN if over=="recenter" else MILK)
+		words("复位" if touch else "复位 R",Vector2(cx,mid.y+384),18,SUN if over=="recenter" else MILK)
 		hit("recenter",Rect2(cx-55.,mid.y+354.,110.,57.))
 	else:
 		var book:=frame(Vector2(mid.x-421,y+6),82,96)
@@ -410,7 +414,7 @@ func _deck()->void:
 		left(info.desc,q+Vector2(-146,-10),17,HINT,0,294.)
 		left(info.trait,q+Vector2(-146,19),17,SUN,1,294.)
 		left("伤害 %d      射程 %.2f      %.2f 秒" % [info.damage,info.range,info.interval],q+Vector2(-146,49),16,MILK)
-	if over=="shop" and hint_time>.35:_hint("所有防御单位   Tab",Vector2(w-260.,mid.y-381.) if right else Vector2(mid.x-421.,h-162.))
+	if not touch and over=="shop" and hint_time>.35:_hint("所有防御单位   Tab",Vector2(w-260.,mid.y-381.) if right else Vector2(mid.x-421.,h-162.))
 
 func _actions()->void:
 	var right:bool=prefs.rightbar
@@ -430,7 +434,7 @@ func _actions()->void:
 		draw_circle(p,32.,Color("071525b8"),true,-1,true)
 		words(str(ceili(sim.skill_cd)),p,32,MILK,2,0,0,2)
 	plate(frame(p+Vector2(0,45.),84,27),INK,edge,10,2)
-	words("陨星  F",p+Vector2(0,45.),16,MILK,2)
+	words("陨星" if touch else "陨星  F",p+Vector2(0,45.),16,MILK,2)
 	if cooldown_cut>0. and over!="meteor":
 		var fade:=minf(1.,cooldown_cut*3.)
 		var value:="−%.1f 秒" % reclaimed
@@ -469,7 +473,7 @@ func _actions()->void:
 	if resume:
 		plate(frame(go+Vector2(0,46),84.,28.),INK,TEAL,12,1)
 		words("继续",go+Vector2(0,46),17,TEAL,2)
-	elif not ready and lit and hint_time>.25:
+	elif not touch and not ready and lit and hint_time>.25:
 		_hint("暂停布防    空格",go-Vector2(17,87))
 	if not ready and not resume and game.speed>1:
 		plate(frame(go+Vector2(0,42),66.,25.),INK,HINT,10,1)
@@ -499,9 +503,12 @@ func _forecast()->void:
 	for kind in a.counts:
 		var pos:=r.position+Vector2(26.,68.+58.*i)
 		var idx:=Cast.ENEMIES.find(kind)
-		for k in a.variants[kind].size():
+		var count:int=a.variants[kind].size()
+		for k in count:
 			var skin:int=a.variants[kind][k]
-			model(skin,idx,5,pos+Vector2(18.+k*32.,10),55)
+			var center:=Vector2(18.+k*32.,10)
+			if count>4:center=Vector2(18.+(k%4)*35.,-4. if k<4 else 24.)
+			model(skin,idx,5,pos+center,31 if count>4 else 55)
 		left("%s  × %d" % [sim.enemy_name(kind,a.skins[kind]) if a.variants[kind].size()==1 else ["轻兵","快攻","重甲","浮空","分裂","护卫","首领"][idx],a.counts[kind]],pos+Vector2(156,-1),19,MILK)
 		left(EVENTS[idx],pos+Vector2(156,22),15,HINT,0,280)
 		i+=1
@@ -511,11 +518,20 @@ func _forecast()->void:
 
 func _tutorial()->void:
 	if game.tool!="":
+		if touch:
+			if game.page!="battle":return
+			var spell:bool=game.tool=="meteor"
+			var p:=Vector2(mid.x,h-59. if prefs.rightbar else h-200.)
+			var ready:bool=game._touch.target.is_finite() and game.allowed
+			var label:String=("释放陨星" if spell else "建造") if ready else ("点路面选落点" if spell else "点空地预览")
+			btn("cancel",frame(p-Vector2(133.,0.),158.,73.),"取消")
+			btn("place" if ready else "block",frame(p+Vector2(86.,0.),252.,73.),label,"teal" if ready else "off")
+			return
 		var text:="选择陨星落点    右键取消" if game.tool=="meteor" else "%s    按住 Shift 连放    右键取消" % game.offer.name
 		_hint(text,Vector2(mid.x,99 if game.boss.is_empty() else 162))
 		return
 	if game.planning and game.page=="battle" and not preview_open:
-		_hint("暂停布防    空格继续",Vector2(mid.x,100. if game.boss.is_empty() or prefs.rightbar else 157.),TEAL)
+		_hint("暂停布防    点继续开战" if touch else "暂停布防    空格继续",Vector2(mid.x,100. if game.boss.is_empty() or prefs.rightbar else 157.),TEAL)
 		return
 	if not prefs.tutorial or game.selected or game.page!="battle" or preview_open:return
 	var tip:=""
@@ -523,19 +539,20 @@ func _tutorial()->void:
 		if sim.towers.is_empty():
 			tip="先选一个防御单位，放到弯道旁的空地上"
 		elif sim.towers.size()==1:tip="点单位升级，或再放一个。开战前出售全额返还"
-		else:tip="准备好了就点开战，或按空格键"
-	elif sim.phase=="ready" and sim.wave==4:tip="首领即将出现，按 F 选择陨星落点"
+		else:tip="准备好了就点开战" if touch else "准备好了就点开战，或按空格键"
+	elif sim.phase=="ready" and sim.wave==4:tip="首领即将出现，开战后点陨星选择落点" if touch else "首领即将出现，按 F 选择陨星落点"
 	elif sim.phase=="ready" and sim.wave==1:tip="点阵容查看更多防御单位，可随时替换快捷栏"
 	if tip.is_empty():return
 	var p:=Vector2(mid.x,101.)
-	var r:=frame(p,tip.length()*18.+88.,42.)
+	var r:=frame(p,tip.length()*(21. if touch else 18.)+88.,55. if touch else 42.)
 	plate(r,Color("0e2839f0"),Color("d9b272"),19)
 	words(tip,p-Vector2(12,0),18,MILK,1)
-	cross("dismiss_tip",Vector2(r.end.x-21,p.y),29.)
+	cross("dismiss_tip",Vector2(r.end.x-(28 if touch else 21),p.y),29.)
 
 func show_toast()->void:
-	if toast_left>0. and not toast.is_empty():
+	if toast_left>0. and not toast.is_empty() and not (game.tool!="" and game.on_ground and not game.allowed and toast==game.why):
 		var a:=Vector2(mid.x,h-185.+maxf(0.,.2-toast_left)*32.)
+		if touch and game.tool!="":a.y=h-291.
 		var wide:=clampf(toast.length()*21.+76,195,665)
 		plate(frame(a,wide,47.),Color("0a2436f2"),toast_color,19,3)
 		words(toast,a,20,toast_color,2,0,wide-30.)
@@ -564,7 +581,7 @@ func _upgrade(tower:Dictionary)->void:
 	endtext("累计伤害  %d" % roundi(tower.damage),a+Vector2(365,214),18,HINT)
 	left("瞄准",a+Vector2(25,264),18,MILK)
 	for j in 3:
-		btn("aim%d"%j,frame(a+Vector2(123.+j*100.,262),91.,42.),Battle.PRIORITIES[j],"",17,tower.priority==j)
+		btn("aim%d"%j,frame(a+Vector2(123.+j*100.,262),91.,59. if touch else 42.),Battle.PRIORITIES[j],"",17,tower.priority==j)
 	line(a+Vector2(22,303),a+Vector2(374,303),Color("345569"))
 	if tower.level==4:
 		model(tower.skin,i,row,a+Vector2(86,388),134)
@@ -587,59 +604,65 @@ func _upgrade(tower:Dictionary)->void:
 			if not branch:
 				left("伤害    %d  →  %d      射程    %.2f  →  %.2f" % [info.damage,future.damage,info.range,future.range],b+Vector2(19,90),16,MILK,1,320)
 				left("每次攻击    %.2f 秒  →  %.2f 秒" % [info.interval,future.interval],b+Vector2(19,117),16,MILK)
+	var sell_height:=56. if touch else 46.
 	if game.selling:
-		btn("confirm_sell",frame(a+Vector2(128.,507),210.,46.),"确认出售  +%d" % sim.refund(tower.id),"red",18)
-		btn("keep",frame(a+Vector2(307.,507),127.,46.),"保留","",18)
+		btn("confirm_sell",frame(a+Vector2(128.,507),210.,sell_height),"确认出售  +%d" % sim.refund(tower.id),"red",18)
+		btn("keep",frame(a+Vector2(307.,507),127.,sell_height),"保留","",18)
 	else:
-		btn("sell",frame(a+Vector2(117.,507),188.,46.),"出售  +%d" % sim.refund(tower.id),"",18)
+		btn("sell",frame(a+Vector2(117.,507),188.,sell_height),"出售  +%d" % sim.refund(tower.id),"",18)
 		endtext("首波前全额返还" if sim.wave==0 else "返还 85%",a+Vector2(371.,507),17,HINT)
+
+const PAGE_ROWS:=4
+var rack:=0
 
 func shop()->void:
 	draw_rect(get_rect(),FADE)
 	targets.clear()
 	hit("cancel",get_rect())
-	var count:=Battle.SKIN_COUNT
-	var compact:=count>4
-	var wide:=1448. if compact else 1160.
-	var stride:=minf(142.,606./count)
+	var wide:=1448.
+	var stride:=606./PAGE_ROWS
 	var pitch:=(wide-86.)/6.
-	var tall:=229.+count*stride
-	var r:=frame(mid,wide,tall)
+	var r:=frame(mid,wide,835.)
 	var a:=r.position
 	placard(r)
 	left("防御阵容",a+Vector2(36,43),32,MILK,2)
-	left("点击任意单位，换入快捷栏并准备摆放",a+Vector2(215,46),19,HINT)
+	left("按住或滑动看详情，轻点替换快捷栏" if touch else "点选单位加入阵容，已有防御不变",a+Vector2(209,45),19,HINT)
+	for tab in ceili(float(Battle.TOWER_COUNT)/PAGE_ROWS):
+		var first:=tab*PAGE_ROWS
+		var label:="%d–%d"%[first+1,mini(first+PAGE_ROWS,Battle.TOWER_COUNT)]
+		btn("rack%d"%tab,frame(a+Vector2(708.+131.*tab,44.),117.,56.),label,"",21,rack==tab)
 	cost(sim.gold,Vector2(r.end.x-156,a.y+44),26)
 	cross("cancel",Vector2(r.end.x-44.,a.y+43.))
 	var pick_i:int=game.focus_slot
 	var sk:int=game.skins[pick_i]
+	var start:=rack*PAGE_ROWS
 	for col in 6:
 		var anchor:=a+Vector2(43.+pitch*(col+.5),100.)
 		words(ROLES[col],anchor,20,SWATCH[col],2)
-		for row in count:
+		for row in range(start,mini(start+PAGE_ROWS,Battle.TOWER_COUNT)):
 			var goods:Dictionary=game.stock[col][row]
+			if goods.is_empty():
+				var equipped:int=game.skins[col]
+				var card:=anchor+Vector2(0,20.+stride*(row-start+.5))
+				rect(frame(card,pitch-13.,stride-17.),DEEP,15)
+				model(equipped,col,0,card-Vector2(57.,0.),78.)
+				words("已装备",card+Vector2(43.,-17),17,TEAL)
+				words(game.stock[col][equipped].name,card+Vector2(43.,17),18,MILK,2,0,118.)
+				continue
 			var chosen:bool=game.skins[col]==row
 			var code:="shop_%d_%d" % [col,row]
-			var p:=anchor+Vector2(0,20.+stride*(row+.5))
+			var p:=anchor+Vector2(0,20.+stride*(row-start+.5))
 			var box:=mark(code,frame(p,pitch-13.,stride-10.),chosen,13)
 			if over==code:
 				pick_i=col
 				sk=row
 			p=box.get_center()
-			if compact:
-				model(row,col,0,p-Vector2(59.,0.),minf(stride-10.,88.) if chosen or code==over else minf(stride-15.,82.))
-				words(goods.name,p+Vector2(38.,-17.),18,MILK,2,0,118.)
-				cost(goods.price,p+Vector2(35.,17.),17,goods.price<=sim.gold)
-				if chosen:
-					gem(p+Vector2(83.,20.),8.,TEAL)
-					gem(p+Vector2(83.,20.),3.4,INK)
-				continue
-			model(row,col,0,p+Vector2(0,-22),85. if not chosen else 88.)
+			model(row,col,0,p-Vector2(60.,0.),90. if chosen or code==over else 84.)
+			words(goods.name,p+Vector2(42.,-20.),20,MILK,2,0,116.)
+			cost(goods.price,p+Vector2(35.,20.),19,goods.price<=sim.gold)
 			if chosen:
-				gem(p+Vector2(61,-44),9.,TEAL)
-				gem(p+Vector2(61,-44),4.,INK)
-			words(goods.name,p+Vector2(0,24.),17,MILK,2,0,145.)
-			cost(goods.price,p+Vector2(0,48.),16,goods.price<=sim.gold)
+				gem(p+Vector2(84.,22.),8.,TEAL)
+				gem(p+Vector2(84.,22.),3.4,INK)
 	var foot:=Vector2(a.x+43.,r.end.y-55.)
 	var info:Dictionary=game.stock[pick_i][sk]
 	var affordable:bool=sim.gold>=info.price
@@ -647,7 +670,7 @@ func shop()->void:
 	left(info.name,foot+Vector2(88,-18),22,SUN,2)
 	left(info.desc,foot+Vector2(88,14),18,MILK,1,370.)
 	left("特性",foot+Vector2(520,-18),18,TEAL,2)
-	left(info.trait,foot+Vector2(520,14),18,MILK)
+	left(info.trait,foot+Vector2(520,14),18,MILK,1,622.)
 	if not affordable:endtext("还差 %d 金币"% (info.price-sim.gold),foot+Vector2(wide-90.,0.),18,RED)
 
 func battle()->void:

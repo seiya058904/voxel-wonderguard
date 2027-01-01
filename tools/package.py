@@ -1,6 +1,7 @@
 """Assemble a self-contained Windows zip from a Godot release export."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
+import argparse
 import hashlib
 import re
 
@@ -10,7 +11,10 @@ version = re.search(r'config/version="([\d.]+)"', (game / "project.godot").read_
 name = f"VoxelWonderguard-{version}"
 out = root / "delivery" / name
 out.mkdir(parents=True, exist_ok=True)
-files = [root / "build/windows" / f"VoxelWonderguard.{ext}" for ext in ("exe", "pck")]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--windows", type=Path, default=root / "build/windows", help="Windows export directory")
+windows = parser.parse_args().windows
+files = [windows / f"VoxelWonderguard.{ext}" for ext in ("exe", "pck")]
 files.extend([root / "docs/Play.md", root / "docs/Credits.md", root / "LICENSE"])
 files.extend(sorted((root / "licenses").glob("*.txt")))
 assert len(files) == 8 and all(p.is_file() and p.stat().st_size > 0 for p in files)

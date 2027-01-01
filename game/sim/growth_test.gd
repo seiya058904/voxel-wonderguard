@@ -67,7 +67,8 @@ func _init() -> void:
 			continue
 		elif requested.begins_with("swap="):
 			for digit in requested.substr(5):
-				if not digit.is_valid_int() or int(digit) >= Battle.SKIN_COUNT:
+				var family := "0123456789ABCDEF".find(digit.to_upper())
+				if family < 0 or family >= Battle.TOWER_COUNT:
 					push_error("Unavailable swap skin %s" % digit)
 					quit(1)
 					return
@@ -212,7 +213,7 @@ func _play(mode: int, swap: String) -> void:
 						match event.trait:
 							"solar": procs[0] += 1
 							"jazz": procs[2] += 1
-							"prism": procs[3] += 1
+							"umbra": procs[3] += 1
 							"flywheel": procs[5] += 1
 							"thermal": procs[7] += 1
 							"bipolar": procs[8] += 1

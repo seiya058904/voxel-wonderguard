@@ -11,9 +11,13 @@ const BED := -1.125
 const SEA := -1.393
 const ROAD := 0.79
 const FOOT := 0.825
-const MAP_COUNT := 8
+const MAP_COUNT := 12
 const CARP := 6
 const REEF := 7
+const APIARY := 8
+const CANYON := 9
+const AIRMAIL := 10
+const LOTUS := 11
 # Bridge origin, yaw, length, width, arch height and rise between banks.
 # Only the west bridge carries the road. Both decks must stay clear of rocks.
 const MILL_DECKS := [
@@ -50,6 +54,10 @@ func _init(id: int = 0, baked: Dictionary = {}) -> void:
 		5: _confectionery()
 		6: _festival()
 		7: _reef()
+		APIARY: _apiary()
+		CANYON: _canyon()
+		AIRMAIL: _airmail()
+		LOTUS: _lotus()
 		_: _meadow()
 	for i in range(1, path.size()):
 		length += path[i - 1].distance_to(path[i])
@@ -58,7 +66,7 @@ func _init(id: int = 0, baked: Dictionary = {}) -> void:
 		_cut_passes()
 
 func suspended() -> bool:
-	return map_id in [1,2,3,4,5,6,7]
+	return map_id > 0
 
 func _cut_passes() -> void:
 	# Each plateau is hand-carved independently from the winding bridge deck.
@@ -387,6 +395,137 @@ func _reef() -> void:
 		Vector3(-5.611,5.378,.551),Vector3(-13.477,3.439,.63)
 	])
 
+func _apiary() -> void:
+	# A pair of broad, asymmetric petals. The open left bend rewards an
+	# early defence while the stems meet again next to the last straight.
+	_route([
+		[-13.42,-2.31],[-12.8,0.24],[-11.48,3.31],[-9.36,4.63],
+		[-6.93,4.49],[-5.58,2.35],[-6.45,-0.12],[-7.67,-2.42],
+		[-6.26,-4.74],[-3.61,-4.86],[-1.73,-3.31],[-0.74,-0.48],
+		[0.31,2.57],[2.25,4.61],[5.15,5.12],[8.24,4.61],
+		[10.12,2.48],[9.21,0.26],[6.99,-0.49],[4.92,-0.84],
+		[3.91,-2.69],[5.37,-4.54],[8.17,-4.81],[10.28,-4.86],
+		[11.97,-4.86]
+	])
+	_outline([
+		[-15.8,-3.3],[-14.7,-7.1],[-11.6,-9.1],[-7.8,-9.1],[-5.7,-7.9],
+		[-2.2,-8.7],[1.2,-8.7],[3.8,-7.2],[6.9,-8.7],[11.7,-9.2],
+		[14.7,-7.4],[15.9,-4.8],[14.9,-.9],[15.3,2.1],[13.8,5.4],
+		[11.5,6.8],[9.6,8.4],[5,9.3],[1.8,8.7],[-.45,7.39],
+		[-3.9,8.6],[-7.4,8.23],[-10,8.7],[-13.7,6.6],[-15.6,3.8],[-15.1,.5]
+	])
+	watercourse = PackedVector3Array([
+		Vector3(.35,-10,.67),Vector3(.87,-7.37,.71),Vector3(1.53,-5.2,1.14),
+		Vector3(1.32,-3.45,.87),Vector3(-.08,-.86,.65),Vector3(-2.6,1.87,.8),
+		Vector3(-3.26,3.9,.71),Vector3(-2.67,6.3,1.16),Vector3(-3.18,10,1.31)
+	])
+	props = PackedVector3Array([
+		Vector3(-13.42,-2.31,1.64),Vector3(12.37,-5.33,2.59),
+		Vector3(-10.89,-6.49,2.94),Vector3(-6.61,-7.49,1.15),
+		Vector3(-2.26,-7.22,1.34),Vector3(5.05,-7.28,1.17),Vector3(8.55,-7.1,1.33),
+		Vector3(13.58,.89,1.61),Vector3(-13.74,3.83,.97),Vector3(-8.72,7.08,1.02),
+		Vector3(2.53,7.42,.82),Vector3(10.87,6.21,.92)
+	])
+
+func _canyon() -> void:
+	# Two faults break the long diagonal into a pair of bridgeheads.
+	# The high rail and the quarry lift are both north of the combat plane.
+	_route([
+		[13.51,1.51],[11.06,2.88],[10.09,4.29],[7.69,5.28],
+		[5.13,4.17],[4.87,1.84],[6.56,-0.06],[8.67,-2.06],
+		[8.39,-4.26],[5.72,-5.07],[3.11,-3.89],[0.04,-1.51],
+		[-3.29,1.14],[-6.28,3.69],[-9.67,4.73],[-12.27,3.42],
+		[-13.06,0.5],[-12.18,-1.86],[-9.52,-2.36],[-6.91,-1.98],
+		[-4.94,-3.21],[-4.21,-5.55]
+	])
+	_outline([
+		[-15.9,-4.67],[-13.28,-8.62],[-10.13,-9.77],[-6.53,-9.34],
+		[-4.14,-9.65],[-.6,-8.18],[2.84,-8.88],[6.32,-7.79],[11.35,-9.59],
+		[15.34,-8.11],[14.51,-5.66],[15.83,-3.41],[15.56,2.94],[14.56,5.44],
+		[11.1,6.13],[10.13,8.26],[6.75,8.94],[4.11,8.12],[1.77,9.65],
+		[-2.41,8.41],[-4.5,8.96],[-7.52,7.62],[-10.65,8.41],[-14.19,6.31],
+		[-15.71,3.59],[-15.45,.28],[-16.41,-2.03]
+	])
+	watercourse = PackedVector3Array([
+		Vector3(-8.46,-10,.60),Vector3(-8.19,-6.17,.85),Vector3(-8.51,-3.21,.98),
+		Vector3(-7.33,-1.05,.91),Vector3(-5.82,1.26,.80),Vector3(-5.53,3.29,.82),
+		Vector3(-4.08,5.62,.61),Vector3(-5.1,10,1.32)
+	])
+	tributary = PackedVector3Array([
+		Vector3(-.18,-10,.81),Vector3(.83,-7.11,.89),Vector3(1.52,-4.73,.74),
+		Vector3(.81,-2.51,.78),Vector3(1.26,-.22,.92),Vector3(1.08,3.35,1.06),
+		Vector3(2.31,6.48,.68),Vector3(4.32,10,1.37)
+	])
+	props = PackedVector3Array([
+		Vector3(13.51,1.51,1.69),Vector3(-4.21,-6.05,2.16),
+		Vector3(-12.58,-6.24,2.91),Vector3(12.11,-5.32,3.04),
+		Vector3(5.78,-7.48,1.34),Vector3(-13.37,5.3,1.01),Vector3(-8.08,6.91,.65),
+		Vector3(-1.47,7.83,.81),Vector3(13.11,4.53,.95)
+	])
+
+func _airmail() -> void:
+	# Stepping-stone islands. A defender on the middle quay fires at the
+	# outbound parade and catches it again after the long eastern turn.
+	_route([
+		[-13.31,3.54],[-10.86,4.45],[-7.11,5.3],[-3.45,5.48],
+		[0.13,5.94],[4.14,5.31],[8.05,4.69],[11.3,3.15],
+		[12.8,0.65],[12.25,-2.22],[10.38,-4.77],[7.25,-5.15],
+		[4.92,-3.37],[4.81,-0.79],[3.23,0.79],[0.66,1.32],
+		[-1.86,0.77],[-2.86,-1.22],[-2.62,-3.59],[-4.28,-5.57],
+		[-7.08,-4.83],[-8.43,-2.61],[-9.38,-0.45],[-11.631,-1.598]
+	])
+	_outline([[-16.9,-10.28],[16.9,-10.28],[16.9,10.28],[-16.9,10.28]])
+	dials = PackedVector3Array([
+		Vector3(-13.15,3.79,2.99),Vector3(-10.71,-1.71,3.89),Vector3(-13.08,-5.01,2.81),
+		Vector3(-6.07,-2.91,3.19),Vector3(-6.83,2.59,3.43),Vector3(-5.11,6.61,1.68),
+		Vector3(.24,3.28,3.39),Vector3(.12,-3.58,3.37),Vector3(3.46,-6.67,2.17),
+		Vector3(7.97,-1.54,3.93),Vector3(8.22,3.82,3.12),Vector3(5.91,6.41,2.07),
+		Vector3(13.04,1.18,2.69),Vector3(12.05,-4.88,3.46)
+	])
+	props = PackedVector3Array([
+		Vector3(-13.31,3.54,1.72),Vector3(-12.09,-2.87,2.71),
+		Vector3(-13.36,-5.32,1.74),Vector3(12.71,-5.83,1.71),
+		Vector3(2.93,-6.74,1.06),Vector3(5.75,6.82,.69),
+		Vector3(-5.43,6.93,.79),Vector3(14.78,1.42,.53)
+	])
+
+func _lotus() -> void:
+	# Long outer horseshoe and inner return. Two flooded channels prevent
+	# the entire defence clustering on the double-coverage centreline.
+	_route([
+		[-13.22,-2.52],[-12.09,1.17],[-11.36,3.81],[-9.86,5.23],
+		[-7.24,5.61],[-3.84,4.85],[0.07,4.61],[4.78,5.31],
+		[8,5.48],[10.51,4.19],[11.47,1.76],[11.03,-1.71],
+		[9.22,-4.55],[6.99,-5.22],[4.34,-4.76],[0.58,-4.47],
+		[-2.74,-5.16],[-6.18,-4.67],[-7.82,-2.32],[-7.11,-0.5],
+		[-4.94,0.11],[-2.62,-0.12],[0.86,-0.14],[2.66,0.18],
+		[3.73,0.12]
+	])
+	_outline([
+		[-15.66,-1.46],[-14.51,-5.74],[-12.27,-8.64],[-8.31,-9.37],
+		[-5.61,-8.76],[-.5,-9.42],[4.62,-8.73],[10.47,-9.26],[13.55,-7.31],
+		[15.13,-4.36],[15.73,.55],[14.8,4.79],[12.07,7.46],[8.53,9.51],[6.53,9.06],
+		[4.84,7.45],[2.64,8.51],[.34,9.71],[-2.79,9.26],[-5.33,7.52],[-7.92,9.41],
+		[-10.12,8.86],[-13.47,6.34],[-15.11,3.1]
+	])
+	watercourse = PackedVector3Array([
+		Vector3(-5.37,-10,.61),Vector3(-4.4,-7.58,.83),Vector3(-3.73,-5.18,.90),
+		Vector3(-3.3,-2.63,.59),Vector3(-4.61,-.18,.78),Vector3(-5.41,2.41,.78),
+		Vector3(-4.48,4.8,.91),Vector3(-5.26,7.26,.97),Vector3(-6.93,10,.69)
+	])
+	tributary = PackedVector3Array([
+		Vector3(4.71,-10,1.03),Vector3(3.49,-7.17,.68),Vector3(4.27,-4.21,.72),
+		Vector3(5.06,-2.08,1.19),Vector3(5.73,.31,1.49),Vector3(5.43,2.32,1.00),
+		Vector3(4.69,4.97,.82),Vector3(5.42,7.21,.78),Vector3(4.01,10,1.19)
+	])
+	props = PackedVector3Array([
+		Vector3(-13.22,-2.52,1.68),Vector3(4.67,-.07,2.35),
+		Vector3(-10.73,-6.68,2.64),Vector3(10.86,-6.71,2.37),
+		Vector3(-.48,-7.82,1.65),Vector3(-13.71,3.62,.81),Vector3(13.61,.75,.91),
+		Vector3(10.63,6.56,.91),Vector3(-9.42,7.67,.74),Vector3(.23,7.56,.79),
+		Vector3(-3.23,-8.17,1.19),Vector3(2.27,-7.72,1.14)
+	])
+
 func _meadow() -> void:
 	_route([
 		[-14.65, 4.9], [-12.1, 4.9], [-9.8, 4.9], [-7.35, 4.15],
@@ -490,7 +629,7 @@ func _form_island() -> void:
 			if is_river(p):
 				# The east approach to the temple spans open air. The lower
 				# river occupies another elevation, under the mountain fog.
-				hills[k] = VOID if map_id == 1 else BED
+				hills[k] = VOID if map_id in [1, CANYON] else BED
 				continue
 			var elevation := 0.0
 			if _road2[k] > 2.25:

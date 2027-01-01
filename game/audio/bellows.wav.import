@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://bwarcxtkoeesk"
-path="res://.godot/imported/fan.wav-e04880268ab807fdde1c2b45063a0d88.sample"
+uid="uid://c33pw1inftujb"
+path="res://.godot/imported/bellows.wav-9bf9a75ec9564ef22b534fde0a5d8b44.sample"
 
 [deps]
 
-source_file="res://audio/fan.wav"
-dest_files=["res://.godot/imported/fan.wav-e04880268ab807fdde1c2b45063a0d88.sample"]
+source_file="res://audio/bellows.wav"
+dest_files=["res://.godot/imported/bellows.wav-9bf9a75ec9564ef22b534fde0a5d8b44.sample"]
 
 [params]
 

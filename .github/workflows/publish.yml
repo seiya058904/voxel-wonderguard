@@ -41,18 +41,24 @@ jobs:
           set -euo pipefail
           godot --version
           godot --headless --path game --import |& tee evidence/import.log
-          for test in sim/sim_test world/layout_test units/showcase_test units/prewarm_test qa/content_test; do
+          for test in sim/sim_test world/layout_test units/atlas_test units/showcase_test units/prewarm_test qa/content_test; do
             godot --headless --path game --script "res://$test.gd" |& tee "evidence/${test#*/}.log"
           done
+          godot --headless --path game --script res://qa/touch_test.gd -- full |& tee evidence/touch_test.log
           if grep -E '^(SCRIPT )?ERROR:' evidence/*.log; then exit 1; fi
-      - name: Bake and compare all eight islands
+      - name: Bake and compare all twelve islands and build Web icons
         shell: bash
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           set -euo pipefail
           xvfb-run -a godot --path game --audio-driver Dummy --rendering-method gl_compatibility --resolution 480x270 --script res://qa/bake.gd |& tee evidence/bake.log
-          test "$(grep -c '^BAKE ' evidence/bake.log)" -eq 8
+          test "$(grep -c '^BAKE ' evidence/bake.log)" -eq 12
+          python3 -m venv "$RUNNER_TEMP/web-font"
+          "$RUNNER_TEMP/web-font/bin/python" -m pip install --no-index --no-deps --only-binary=:all: --require-hashes -r tools/requirements-font.txt
+          "$RUNNER_TEMP/web-font/bin/python" tools/web_font.py
+          godot --headless --path game --script res://qa/web_icons.gd |& tee evidence/icons.log
+          test "$(grep -c '^ATLAS ' evidence/icons.log)" -eq 16
           if grep -E '^(SCRIPT )?ERROR:' evidence/bake.log; then exit 1; fi
       - name: Export both platforms
         shell: bash
@@ -63,13 +69,21 @@ jobs:
           godot --headless --path game --export-release Web ../build/web/index.html |& tee evidence/web.log
           if grep -E '^(SCRIPT )?ERROR:' evidence/*.log; then exit 1; fi
           for log in evidence/windows.log evidence/web.log; do
-            for map in {0..7}; do grep -Fq "res://baked/isle$map.scn" "$log"; done
+            for map in {0..11}; do grep -Fq "res://baked/isle$map.scn" "$log"; done
             if grep -F 'res://qa/' "$log"; then exit 1; fi
           done
-          if grep -E 'res://audio/.*[.]ogg' evidence/web.log; then exit 1; fi
+          if grep -E 'res://(audio/.*[.]ogg|ui/lineup_.*[.]png)' evidence/web.log; then exit 1; fi
+          grep -Fq "res://baked/WonderguardUI.ttf" evidence/web.log
+          grep -Fq "res://fonts/NotoSansSC.ttf" evidence/windows.log
+          if grep -F "res://fonts/NotoSansSC.ttf" evidence/web.log || grep -F "res://baked/WonderguardUI.ttf" evidence/windows.log; then exit 1; fi
+          for sheet in {0..15}; do
+            grep -Fq "res://baked/lite_$sheet.webp" evidence/web.log
+            grep -Fq "res://ui/lineup_$sheet.png" evidence/windows.log
+          done
           python3 tools/package.py
           python3 tools/site.py
           python3 tools/web_programs.py
+          node --expose-gc tools/programs_test.js build/site/programs.bin
           printf '%s\n' "$GITHUB_SHA" > build/site/revision.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

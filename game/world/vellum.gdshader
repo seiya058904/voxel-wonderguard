@@ -6,7 +6,7 @@ varying float horizontal;
 
 void vertex() {
 	pos = VERTEX;
-	tint = pow((COLOR.rgb+vec3(0.055))/1.055,vec3(2.4));
+	tint = OUTPUT_IS_SRGB ? COLOR.rgb : pow((COLOR.rgb+vec3(0.055))/1.055,vec3(2.4));
 	horizontal = abs(NORMAL.y);
 }
 

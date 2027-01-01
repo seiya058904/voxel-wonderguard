@@ -12,6 +12,10 @@ const Orrery := preload("res://world/orrery.gd")
 const Fondant := preload("res://world/fondant.gd")
 const Festival := preload("res://world/festival.gd")
 const Reef := preload("res://world/reef.gd")
+const Apiary := preload("res://world/apiary.gd")
+const Canyon := preload("res://world/canyon.gd")
+const Airmail := preload("res://world/airmail.gd")
+const Lotus := preload("res://world/lotus.gd")
 const Landmarks := preload("res://world/landmarks.gd")
 const Flora := preload("res://world/flora.gd")
 const Atmosphere := preload("res://world/atmosphere.gd")
@@ -50,9 +54,11 @@ func build(map_id: int, q: int) -> void:
 	else:
 		_voxel.shader = VoxelShader
 		_voxel.set_shader_parameter("biome", layout.map_id)
-	_ground = ShaderMaterial.new()
-	_ground.shader = GroundShader
-	_ground.set_shader_parameter("biome", layout.map_id)
+	_ground = null
+	if layout.map_id < 3 or layout.map_id >= Layout.APIARY:
+		_ground = ShaderMaterial.new()
+		_ground.shader = GroundShader
+		_ground.set_shader_parameter("biome", layout.map_id)
 	var lamps := PackedVector3Array()
 	_fine.clear()
 	_soft_shadows.clear()
@@ -64,10 +70,15 @@ func build(map_id: int, q: int) -> void:
 		var terrain := Terrain.new()
 		lamps = terrain.build(_stage, layout, _voxel, _ground)
 		_soft_shadows.append(terrain.trailing)
-	_streams = Streams.new()
-	_streams.build(_stage, layout, _voxel)
-	if _streams.sea:
-		_streams.quay_lights(_stage,lamps)
+		if terrain.tendrils: _fine.append(terrain.tendrils)
+	# Only the first three valleys and the koi use the shared cascade.
+	# Other biomes own their fluids and keep their own animation clocks.
+	_streams = null
+	if layout.map_id < 3 or layout.map_id == Layout.CARP:
+		_streams = Streams.new()
+		_streams.build(_stage, layout, _voxel)
+		if _streams.sea:
+			_streams.quay_lights(_stage,lamps)
 	match layout.map_id:
 		1: _buildings = Pagoda.new()
 		2: _buildings = Harbor.new()
@@ -76,19 +87,24 @@ func build(map_id: int, q: int) -> void:
 		5: _buildings = Fondant.new()
 		6: _buildings = Festival.new()
 		7: _buildings = Reef.new()
+		Layout.APIARY: _buildings = Apiary.new()
+		Layout.CANYON: _buildings = Canyon.new()
+		Layout.AIRMAIL: _buildings = Airmail.new()
+		Layout.LOTUS: _buildings = Lotus.new()
 		0: _buildings = Mill.new()
 		_: _buildings = Landmarks.new()
-	_buildings.build(_stage, layout, _voxel, _streams.falls)
+	_buildings.build(_stage, layout, _voxel, _streams.falls if _streams else _ground)
 	_sky = null
 	if layout.map_id < 3:
 		var garden := Flora.new()
 		garden.build(_stage, layout, _voxel)
-		_fine.assign([garden.tips,garden.grass])
+		_fine.append(garden.tips)
+		_fine.append(garden.grass)
 		_soft_shadows.append(garden.blooms)
 		_soft_shadows.append(garden.tips)
 		_sky = Atmosphere.new()
 		_sky.build(_stage, layout, _voxel, _buildings.chimney_top)
-	if layout.map_id == 6:
+	if layout.map_id in [Layout.CARP,Layout.APIARY,Layout.AIRMAIL]:
 		_sky = Atmosphere.new()
 		_sky.build(_stage,layout,_voxel,Vector3.ZERO)
 	_egret = null
@@ -126,8 +142,10 @@ func advance(dt: float) -> void:
 		return
 	clock += dt
 	_voxel.set_shader_parameter("moment", clock)
-	_ground.set_shader_parameter("moment", clock)
-	_streams.animate(clock)
+	if _ground:
+		_ground.set_shader_parameter("moment", clock)
+	if _streams:
+		_streams.animate(clock)
 	_buildings.animate(clock)
 	if _sky:
 		_sky.animate(clock)

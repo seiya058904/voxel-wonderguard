@@ -54,7 +54,7 @@
   async function click(x,y) {
     for (const type of ["mousemove","mousedown","mouseup"]) {
       canvas.dispatchEvent(new MouseEvent(type, {
-        clientX:bounds.width/2 + (x-800)*scale, clientY:bounds.height/2 + (y-450)*scale,
+        clientX:bounds.left+bounds.width/2 + (x-800)*scale, clientY:bounds.top+bounds.height/2 + (y-450)*scale,
         button:0,buttons:type==="mousedown"?1:0,bubbles:true
       }))
       await frames(2)
@@ -62,10 +62,11 @@
   }
   // Mirror the animated guide visit in browser_check.py.
   await click(360,536)
-  await click(690,740)
+  await click(690,710)
   await click(1434,623)
   await click(673,90)
-  await click(832,743)
+  await click(934,90)
+  await click(832,700)
   await press("Enter",13)
   const demoStart = performance.now()
   await frames(36)
@@ -74,17 +75,19 @@
   await press("Escape",27)
   await press("Enter",13)
   const counts = [pairs.length]
-  for (let i=1;i<=7;i++){
+  const visited = [window.wonderIsland]
+  for (let i=1;i<=11;i++){
     await press("ArrowRight",39)
     await frames(3)
+    visited.push(window.wonderIsland)
     counts.push(pairs.length)
   }
   // First battle, placement preview, upgrade, combat and the first spell.
   await press("Enter",13)
   await frames(6)
   await press("Digit1",49)
-  await click(592,481)
-  await click(592,481)
+  await click(508,517)
+  await click(508,517)
   await press("KeyU",85)
   await press("Escape",27)
   await press("Space",32)
@@ -96,5 +99,5 @@
   const castStart = performance.now()
   await frames(24)
   while (performance.now() - castStart < 1200) await frames(1)
-  await fetch("/@@TOKEN@@", {method:"POST",body:JSON.stringify([opening,counts,Array.from(lines.keys()),pairs])})
+  await fetch("/@@TOKEN@@", {method:"POST",body:JSON.stringify([opening,counts,visited,Array.from(lines.keys()),pairs])})
 })()

@@ -8,19 +8,25 @@ varying float type;
 varying float weight;
 
 void vertex(){
-	float t=(moment-INSTANCE_CUSTOM.x)*INSTANCE_CUSTOM.y;
+	float t=(moment-MODEL_MATRIX[2].z)*INSTANCE_CUSTOM.y;
 	age=t;
 	type=INSTANCE_CUSTOM.z;
 	weight=INSTANCE_CUSTOM.w;
-	rgb=MODEL_MATRIX[2].xyz;
+	rgb=vec3(MODEL_MATRIX[2].xy,INSTANCE_CUSTOM.x);
 	if(t<0. || t>=1. || INSTANCE_CUSTOM.y<=0.){
 		VERTEX=vec3(0.,0.,5.);
 	} else {
 		vec3 center=MODEL_MATRIX[3].xyz;
 		vec3 velocity=MODEL_MATRIX[0].xyz;
 		float size=MODEL_MATRIX[1].x;
-		center+=velocity*(moment-INSTANCE_CUSTOM.x);
-		if(type<1.5) {
+		center+=velocity*(moment-MODEL_MATRIX[2].z);
+		if(type>19.5){
+			// An expanding wavefront leaves the mouth of the tuba.
+			vec3 normal=normalize(velocity+vec3(.0001,0.,0.));
+			vec3 side=normalize(cross(normal,abs(normal.y)>.96?vec3(0.,0.,1.):vec3(0.,1.,0.)));
+			vec3 ring=side*VERTEX.x+cross(side,normal)*VERTEX.y;
+			VERTEX=(VIEW_MATRIX*vec4(center+ring*size*(1.+1.31*t),1.)).xyz;
+		} else if(type<1.5) {
 			// Radial pulse or pre-strike circle.
 			center.xz+=VERTEX.xy*size*2.*(type<.5? (.08+.92*(1.-pow(1.-t,2.55))) : (1.-.48*t));
 			VERTEX=(VIEW_MATRIX*vec4(center,1.0)).xyz;
@@ -63,6 +69,12 @@ void fragment() {
 		float sector=sin(atan(p.y,p.x)*24.+age*9.);
 		energy=(rim+echo*smoothstep(-.2,.4,sector)*.66+.13*(1.-smoothstep(.64,1.,r)));
 		energy*=type<.5?pow(f,1.2):.84;
+	} else if(type>19.5) {
+		float aa=clamp(fwidth(r),.011,.091);
+		float crest=1.-smoothstep(.019,.051+aa,abs(r-.81));
+		float falloff=1.-smoothstep(.03,.17+aa,abs(r-.71));
+		energy=(crest+.29*falloff)*f;
+		paint+=vec3(.73,.57,.49)*crest;
 	} else if(type>18.5) {
 		// One pixel heart lofts from a defeated arcade cabinet.
 		vec2 cell=floor(vec2(abs(p.x),p.y+1.)*vec2(5.,5.));

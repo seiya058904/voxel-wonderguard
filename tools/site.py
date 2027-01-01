@@ -42,9 +42,36 @@ loader = (raw / 'index.js').read_text(encoding='utf8')
 hook = 'preloader.loadPromise(`${loadPath}.wasm`, size, true)'
 assert loader.count(hook) == 1, 'Recheck loader with this engine version'
 loader = loader.replace(hook, 'window.loadWonderEngine()')
+# A frozen tab may never get another main-loop iteration. Queue the same
+# IDBFS flush immediately after the pause checkpoint and serialize it with
+# normal engine writes. Keep Godot's own completion callback intact.
+sync = """let wonderSyncError=false;
+function syncWonder(){
+    if (!GodotFS.is_persistent()) return;
+    const previous=GodotOS._fs_sync_promise || Promise.resolve();
+    GodotOS._fs_sync_promise=previous.then(()=>GodotFS.sync()).catch(error=>{
+        // A synchronous IndexedDB exception skips the normal completion
+        // callback, leaving the generated loader's in-flight flag set.
+        GodotFS._syncing=false;
+        return error || true;
+    }).then(error=>{
+        if (wonderSyncError!==!!error) {
+            wonderSyncError=!!error;
+            window.wonderSignal?.(error?"save_failed":"save_ok");
+        }
+        return error;
+    });
+}
+window.wonderFlush=syncWonder;
+"""
 # Patch only the pinned Emscripten calls. Fail the build if the template
 # changes. No global WebGL methods are overridden in the shipped game.
 hooks = {
+    "function _godot_js_os_fs_sync(callback)": sync + "function _godot_js_os_fs_sync(callback)",
+    "GodotOS._fs_sync_promise=GodotFS.sync();": "syncWonder();",
+    # The decompressor owns this exact-sized ArrayBuffer exclusively. Let
+    # MEMFS adopt the pack, avoiding a second full-size copy during startup.
+    "FS.writeFile(path,new Uint8Array(buffer))": 'FS.writeFile(path,new Uint8Array(buffer),{canOwn:path==="index.pck"})',
     "var program=GLctx.createProgram();": "wonderPrograms.submit(GLctx);var program=GLctx.createProgram();",
     "GLctx.shaderSource(GL.shaders[shader],source)": "wonderPrograms.source(GL.shaders[shader],source);GLctx.shaderSource(GL.shaders[shader],source)",
     "GLctx.compileShader(GL.shaders[shader])": "wonderPrograms.compile(GLctx,GL.shaders[shader])",
@@ -60,7 +87,7 @@ for before, after in hooks.items():
 prelude = (base / 'website/programs.js').read_text(encoding='utf8')
 (site / 'index.js').write_text(prelude + "\n;\n" + loader, encoding='utf8')
 html = (base / 'website/index.html').read_text(encoding='utf8')
-revision = hashlib.sha256(pack.read_bytes() + prelude.encode()).hexdigest()[:12]
+revision = hashlib.sha256(pack.read_bytes() + prelude.encode() + loader.encode()).hexdigest()[:12]
 html = html.replace('@@CONFIG@@', json.dumps(config, ensure_ascii=False)).replace('@@REV@@', revision)
 html = html.replace('@@ENGINE_BYTES@@', str(len(zipped))).replace('@@PACK_BYTES@@', str(len(worlds)))
 (site / 'index.html').write_text(html, encoding='utf8')

@@ -69,7 +69,7 @@ func build(host: Node3D, land: Layout, mat: Material) -> void:
 		0:
 			surface.set_shader_parameter("meadow",true)
 			_headwaters()
-			_fish(host)
+			_shoal = school(host)
 	var stream := _water.attach(host, "Glass streams", surface)
 	if stream:
 		stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -99,7 +99,7 @@ func _headwaters() -> void:
 	_lily(Vector3(-11.579, Layout.WATER, 6.646), true)
 	_lily(Vector3(8.431, Layout.WATER, 6.844), false)
 
-func _fish(host: Node3D) -> void:
+static func school(host: Node3D, lake_level: float = 0.) -> ShaderMaterial:
 	var fish := Voxels.new()
 	for j in 6:
 		fish.sway = j
@@ -133,10 +133,15 @@ func _fish(host: Node3D) -> void:
 				fish.put(s*.227*sin(angle),.0,.322*cos(angle),.078,.013,.013,Color("86ded8"),
 					Basis(Vector3.UP,s*angle))
 			fish.glow = 0.
-	_shoal = ShaderMaterial.new()
-	_shoal.shader = Koi
-	var node := fish.attach(host,"Koi under the lilies",_shoal,false)
-	node.multimesh.custom_aabb = AABB(Vector3(-13,-.87,-3.71),Vector3(26,.894,10.883))
+	var shoal := ShaderMaterial.new()
+	shoal.shader = Koi
+	shoal.set_shader_parameter("lake_level",lake_level)
+	var node := fish.attach(host,"Koi under the lilies",shoal,false)
+	if lake_level<0.:
+		node.multimesh.custom_aabb = AABB(Vector3(-13,lake_level-.49,8.),Vector3(26,.984,6.12))
+	else:
+		node.multimesh.custom_aabb = AABB(Vector3(-13,-.87,-3.71),Vector3(26,.894,10.883))
+	return shoal
 
 func quay_lights(host: Node3D, lamps: PackedVector3Array) -> void:
 	# Long red reflections in moving water come from the positions of actual

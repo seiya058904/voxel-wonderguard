@@ -7,6 +7,7 @@ extends SceneTree
 ## the nearest instanced cuboid. --verbose reports all transient contacts.
 ## --prototype 6 or --prototype 7 checks a stage before its battle catalogue opens.
 ## --map N limits an integrated run to one playable zero-based stage.
+## --recipe checks freshly generated scenery before refreshing baked files.
 const Main := preload("res://main.tscn")
 const Ink := preload("res://ui/ink.gd")
 const Strategy := preload("res://sim/strategy.gd")
@@ -65,7 +66,6 @@ func _run() -> void:
 	app._apply_options()
 	app.hud.pointer = Vector2(5,150)
 	camera = app.cam
-	world = app.island
 	lights = app.light
 	var verify := "--verify" in args
 	var active := verify or "--active" in args
@@ -77,8 +77,21 @@ func _run() -> void:
 	print("Visibility census: ",root.size," active=",active," gate allowance=",GATE,"m each end")
 	print("Only route samples outside the gate allowance count towards the summary.")
 	for m: int in ids:
-		app.map_choice = m
+		# The island cache swaps nodes. Keep pumping it while the host is
+		# paused and sample the mounted map, not a stale hidden title island.
+		app._maps(m)
+		for tick in 600:
+			if app._map==m: break
+			app._pump_maps(1./60.)
+			await RenderingServer.frame_post_draw
+		if "--recipe" in args and app._map==m:
+			app.island.build(m,app.book.prefs.quality)
 		app._enter()
+		world = app.island
+		if world.layout.map_id!=m or app.page!="battle" or app.sim.map_id!=m:
+			push_error("Visibility requires active map "+str(m))
+			errors += 1
+			break
 		traced.clear()
 		if active and not app.sim.start_wave():
 			push_error("Cannot enter the first wave")

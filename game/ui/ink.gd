@@ -1,13 +1,12 @@
 extends Control
 ## One vector layer, shared by the two battle layouts and by the paused menus.
-const FACE = preload("res://fonts/NotoSansSC.ttf")
+const DESKTOP_FACE:="res://fonts/NotoSansSC.ttf"
+const WEB_FACE:="res://baked/WonderguardUI.ttf"
 const HEART = preload("res://ui/heart.svg")
 const COIN = preload("res://ui/coin.svg")
 const STAR = preload("res://ui/medal.svg")
 const COMET = preload("res://ui/meteor.svg")
 const SEAL = preload("res://ui/emblem.svg")
-const DECK = [preload("res://ui/lineup_0.png"),preload("res://ui/lineup_1.png"),preload("res://ui/lineup_2.png"),preload("res://ui/lineup_3.png"),preload("res://ui/lineup_4.png"),preload("res://ui/lineup_5.png"),preload("res://ui/lineup_6.png"),preload("res://ui/lineup_7.png")]
-const CW := 224.
 const INK := Color("0c2232")
 const DEEP := Color("091929")
 const BLUE := Color("153448")
@@ -23,7 +22,7 @@ const DUSK := Color("25354b")
 const FADE := Color("071426b3")
 const ROLES := ["速射","炮击","冰霜","连锁","聚光","腐蚀"]
 const SWATCH := [Color("ff925c"),Color("ffbe3e"),Color("72e4fd"),Color("a5a2ff"),Color("ffdf78"),Color("8bf286")]
-const NAMES := ["晴日水车谷","云海红叶栈","极光冰港","书页王国","星钟天文台","糖霜小火车","锦鲤灯会","深海螺屋"]
+const NAMES := ["晴日水车谷","云海红叶栈","极光冰港","书页王国","星钟天文台","糖霜小火车","锦鲤灯会","深海螺屋","蜜风温室","赤铜矿峡","云鲸邮局","月莲瓷庭"]
 const DIFF := ["轻松","标准","挑战"]
 const Cast := preload("res://units/cast.gd")
 const Battle := preload("res://sim/battle.gd")
@@ -31,10 +30,13 @@ const Archive := preload("res://core/archive.gd")
 var fonts:Array[FontVariation]=[]
 var cache:Dictionary={}
 var tiles:Dictionary={}
+var _queued_sheets:Array[int]=[]
+var _reading_sheet:=-1
 var targets:Array[Dictionary]=[]
 var over:=""
 var down:=""
 var pointer:=Vector2(-400,-400)
+var touch:=false
 var t:=0.
 var h:=900.
 var w:=1600.
@@ -47,19 +49,63 @@ var cam
 func _ready()->void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var font:=load(WEB_FACE if OS.has_feature("web") else DESKTOP_FACE) as FontFile
 	for weight in [510,680,900]:
 		var f:=FontVariation.new()
-		f.base_font=FACE
+		f.base_font=font
 		f.variation_opentype={"weight":weight}
 		fonts.append(f)
-	for skin in DECK.size():
-		for y in 6:
-			for x in 7:
-				var tile:=AtlasTexture.new()
-				tile.atlas=DECK[skin]
-				tile.region=Rect2(x*CW,y*CW,CW,CW)
-				tile.filter_clip=true
-				tiles[skin*64+y*7+x]=tile
+# Portrait atlases are built from real turntable renders. The browser
+# distribution contains only the smaller set, with the same logical cells.
+static func _path(skin:int)->String:
+	var file:="res://baked/lite_%d.webp" if OS.has_feature("web") else "res://ui/lineup_%d.png"
+	return file%skin
+
+static func portraits(skin:int)->Texture2D:
+	return load(_path(skin)) as Texture2D
+
+# Decode the opening shelf while the player is looking at the title. Only one
+# outstanding request, and one small upload per frame on single-threaded Web.
+func queue_sheets(first:int,count:int)->void:
+	for skin in range(first,mini(first+count,Battle.TOWER_COUNT)):
+		if not tiles.has(skin*64) and skin!=_reading_sheet and not _queued_sheets.has(skin):
+			_queued_sheets.append(skin)
+
+func stream_sheet()->void:
+	if _reading_sheet>=0:
+		if ResourceLoader.load_threaded_get_status(_path(_reading_sheet))==ResourceLoader.THREAD_LOAD_IN_PROGRESS:return
+		_sheet(_reading_sheet)
+	while not _queued_sheets.is_empty():
+		var skin:int=_queued_sheets.pop_front()
+		if tiles.has(skin*64):continue
+		if OS.has_feature("web"):
+			_sheet(skin)
+		elif ResourceLoader.load_threaded_request(_path(skin),"Texture2D")==OK:
+			_reading_sheet=skin
+		break
+
+func _exit_tree()->void:
+	if _reading_sheet>=0:
+		ResourceLoader.load_threaded_get(_path(_reading_sheet))
+		_reading_sheet=-1
+
+func _sheet(skin:int)->void:
+	var atlas:Texture2D
+	if _reading_sheet==skin:
+		_reading_sheet=-1
+		atlas=ResourceLoader.load_threaded_get(_path(skin))
+	else:
+		atlas=portraits(skin)
+	var enemies:=skin<Battle.SKIN_COUNT
+	var columns:=7 if enemies else 6
+	var edge:=float(atlas.get_width())/columns
+	for y in (6 if enemies else 5):
+		for x in (7 if y==5 else 6):
+			var tile:=AtlasTexture.new()
+			tile.atlas=atlas
+			tile.region=Rect2(x*edge,y*edge,edge,edge)
+			tile.filter_clip=true
+			tiles[skin*64+y*7+x]=tile
 
 func bind(main)->void:
 	game=main
@@ -83,9 +129,31 @@ func reset()->void:
 	targets.clear()
 
 func at(pos:Vector2)->String:
+	if pos.x<0. or pos.y<0.:return ""
 	for i in range(targets.size()-1,-1,-1):
 		if targets[i].rect.has_point(pos):return targets[i].act
 	return ""
+
+func tap(pos:Vector2)->String:
+	# Keep exact neighbouring cells and slider endpoints unambiguous. In a
+	# gutter, give the nearest small control up to an 84-unit touch target.
+	var candidate:=""
+	var best:=INF
+	for i in range(targets.size()-1,-1,-1):
+		var target:=targets[i]
+		var r:Rect2=target.rect
+		var action:String=target.act
+		if action in ["block","orbit"] or (action=="cancel" and r.size==size):
+			if r.has_point(pos):return action if candidate=="" else candidate
+			continue
+		if r.has_point(pos):return action
+		var margin:=(Vector2(84.,84.)-r.size).max(Vector2.ZERO)*.5
+		if not Rect2(r.position-margin,r.size+margin*2.).has_point(pos):continue
+		var distance:=pos.distance_squared_to(pos.clamp(r.position,r.end))
+		if distance<best:
+			best=distance
+			candidate=action
+	return candidate
 
 func hit(act:String,r:Rect2)->void:
 	targets.append({"act":act,"rect":r})
@@ -103,7 +171,9 @@ func img(tex:Texture2D,p:Vector2,edge:float,tint:Color=Color.WHITE)->void:
 	draw_texture_rect(tex,frame(p,edge),false,tint)
 
 func model(skin:int,n:int,row:int,p:Vector2,edge:float,tint:Color=Color.WHITE,shadow:=true)->void:
-	var tile:Texture2D=tiles[skin*64+row*7+n]
+	var key:=skin*64+row*7+n
+	if not tiles.has(key):_sheet(skin)
+	var tile:Texture2D=tiles[key]
 	if shadow:img(tile,p+Vector2(0,3.5),edge,Color(.01,.035,.09,.55*tint.a))
 	img(tile,p,edge,tint)
 
@@ -135,6 +205,7 @@ func line(a:Vector2,b:Vector2,c:Color,thick:float=1.5)->void:
 
 func words(text:String,p:Vector2,px:int=22,color:Color=MILK,weight:int=1,align:int=0,limit:float=0.,shadow:float=0.)->void:
 	if text.is_empty():return
+	if touch and px>=16:px=maxi(21,px+2)
 	var f:=fonts[weight]
 	var wide:=f.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
 	if limit>0. and wide>limit:
@@ -211,6 +282,7 @@ func triangle(p:Vector2,s:float,c:Color,dir:float=1.)->void:
 	draw_polyline(PackedVector2Array([points[0],points[1],points[2],points[0]]),c,2.5,true)
 
 func cross(act:String,p:Vector2,sz:float=42.)->void:
+	if touch:sz=maxf(sz,50.)
 	var a:=mark(act,frame(p,sz),false,roundi(sz*.36))
 	for u in [-1,1]:
 		var d:=Vector2(sz*.18,u*sz*.18)

@@ -6,6 +6,7 @@ cursor, display settings, normal saves and other windows are not involved.
 """
 from pathlib import Path
 import sys
+import json
 import subprocess
 import time
 import ctypes as ct
@@ -76,6 +77,13 @@ class CaptureClock:
 def verify(build, tag, island=0):
     binary = ROOT / build / 'VoxelWonderguard.exe'
     assert binary.exists() and binary.with_suffix('.pck').exists()
+    controls = ROOT / "evidence/v11/controls.json"
+    if not controls.is_file():
+        raise RuntimeError("Run res://qa/interaction_bench.gd at 1600x900 for current placement coordinates")
+    routes = json.loads(controls.read_text(encoding="utf8"))["routes"]
+    if not 0 <= island < len(routes):
+        raise ValueError("Island not found in the current controls.json")
+    first, second = routes[island][:2]
     output = ROOT / 'scratch' / tag
     output.mkdir(exist_ok=False)
     logfile = output / 'game.log'
@@ -130,11 +138,11 @@ def verify(build, tag, island=0):
         mark('map')
         press(13,28)
         mark('battle')
-        press(49)
-        click(*[(628,457),(592,481),(592,493),(592,493),(592,481),(640,481),(580,517),(592,481)][island])
+        press(ord(str(first["key"])))
+        click(first["x"], first["y"])
         mark('first')
-        press(52)
-        click(*[(880,421),(868,421),(892,385),(904,397),(868,385),(868,433),(880,409),(928,445)][island])
+        press(ord(str(second["key"])))
+        click(second["x"], second["y"])
         mark('second')
         press(32)
         press(88)

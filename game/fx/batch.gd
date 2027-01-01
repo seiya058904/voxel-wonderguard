@@ -9,7 +9,7 @@ var _edge := 0.0
 var _now := 0.0
 var _end := PackedFloat32Array()
 
-func init(shader: Shader, mesh: Mesh, capacity: int) -> void:
+func init(shader: Shader, mesh: Mesh, capacity: int, vertex_colors := false) -> void:
 	_capacity = capacity
 	_end.resize(capacity)
 	_end.fill(0.0)
@@ -19,8 +19,13 @@ func init(shader: Shader, mesh: Mesh, capacity: int) -> void:
 	multimesh=MultiMesh.new()
 	multimesh.transform_format=MultiMesh.TRANSFORM_3D
 	multimesh.use_custom_data=true
+	# Compatibility multiplies vertex COLOR by the instance color. Give
+	# painted meshes a white multiplier once, before any shots are queued.
+	multimesh.use_colors=vertex_colors and RenderingServer.get_current_rendering_method()=="gl_compatibility"
 	multimesh.mesh=mesh
 	multimesh.instance_count=capacity
+	if multimesh.use_colors:
+		for i in capacity:multimesh.set_instance_color(i,Color.WHITE)
 	multimesh.visible_instance_count=0
 	multimesh.custom_aabb=AABB(Vector3(-28,-5,-25),Vector3(56,32,50))
 
@@ -77,6 +82,9 @@ func spawn(at:Vector3, v:Vector3, size:Vector3, rgb:Color, start:float, life:flo
 			slot = _cursor
 			_cursor = (_cursor + 1) % _capacity
 	_end[slot] = finish
-	var record := Transform3D(Basis(v,size,Vector3(rgb.r,rgb.g,rgb.b)),at)
+	# Compatibility stores INSTANCE_CUSTOM in half precision. At 512 s its
+	# clock advances in 0.5 s steps, erasing short shots. Keep the birth
+	# time in the full-precision matrix and pack blue in the vacated slot.
+	var record := Transform3D(Basis(v,size,Vector3(rgb.r,rgb.g,start)),at)
 	multimesh.set_instance_transform(slot,record)
-	multimesh.set_instance_custom_data(slot,Color(start,1.0/life,float(mode),param))
+	multimesh.set_instance_custom_data(slot,Color(rgb.b,1.0/life,float(mode),param))

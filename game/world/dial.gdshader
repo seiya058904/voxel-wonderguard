@@ -5,7 +5,7 @@ varying vec3 tone;
 varying float pattern;
 
 void vertex() {
-	tone = pow((COLOR.rgb + vec3(0.055))/1.055, vec3(2.4));
+	tone = OUTPUT_IS_SRGB ? COLOR.rgb : pow((COLOR.rgb + vec3(0.055))/1.055, vec3(2.4));
 	pattern = floor(COLOR.a*3.0+0.5);
 }
 

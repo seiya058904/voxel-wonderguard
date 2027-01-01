@@ -12,6 +12,7 @@ import os
 import secrets
 import shutil
 import subprocess
+import tempfile
 import threading
 import time
 
@@ -52,12 +53,12 @@ class Capture(SimpleHTTPRequestHandler):
 
 chrome = shutil.which("google-chrome") or shutil.which("chrome") or os.path.join(
     os.environ.get("PROGRAMFILES", ""), "Google/Chrome/Application/chrome.exe")
-profile = base / "scratch" / f"shader-profile-{os.getpid()}-{time.time_ns()}"
+profile = Path(tempfile.gettempdir()) / f"wonderguard-shader-profile-{os.getpid()}-{time.time_ns()}"
 profile.mkdir(parents=True)
 with ThreadingHTTPServer(("127.0.0.1", 0), partial(Capture, directory=str(site))) as server:
     origin = f"http://127.0.0.1:{server.server_port}"
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    args = [chrome, "--headless", "--no-first-run", "--no-default-browser-check", "--window-size=480,360",
+    args = [chrome, "--headless", "--disable-background-networking", "--disk-cache-size=1048576", "--no-first-run", "--no-default-browser-check", "--window-size=480,360",
             "--use-gl=angle", "--use-angle=swiftshader", f"--user-data-dir={profile}", origin + "/collect"]
     with (profile / "browser.log").open("w") as output:
         proc = subprocess.Popen(args, stdout=output, stderr=output,
@@ -74,11 +75,14 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Capture, directory=str(site))
                 proc.wait(timeout=15)
             server.shutdown()
 
-opening, counts, lines, pairs = json.loads(captures[0])
+opening, counts, visited, lines, pairs = json.loads(captures[0])
 print("Opening programs", opening, "through each island", counts)
 assert 40 <= opening <= len(pairs)
-assert len(counts)==8 and all(a<b for a,b in zip(counts,counts[1:]))
-assert 100 < len(pairs) <= 350 and len(lines)<16000
+# New islands share materials. Verify the mounted board itself, even if no
+# GLSL compilation was required for the transition.
+assert visited == list(range(12)), visited
+assert len(counts)==len(visited) and all(a<=b for a,b in zip(counts,counts[1:]))
+assert 100 < len(pairs) <= 420 and len(lines)<16000
 assert all(len(pair)==2 for pair in pairs)
 packed = gzip.compress(json.dumps([lines,pairs],separators=(",",":")).encode(), compresslevel=9, mtime=0)
 (site / "programs.bin").write_bytes(packed)

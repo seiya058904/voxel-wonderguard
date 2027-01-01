@@ -10,7 +10,7 @@ void vertex() {
 	mat2 turn = mat2(vec2(cos(angle),-sin(angle)),vec2(sin(angle),cos(angle)));
 	VERTEX.yz = turn * VERTEX.yz;
 	NORMAL.yz = turn * NORMAL.yz;
-	paper = pow((COLOR.rgb + vec3(0.055))/1.055,vec3(2.4));
+	paper = OUTPUT_IS_SRGB ? COLOR.rgb : pow((COLOR.rgb + vec3(0.055))/1.055,vec3(2.4));
 }
 
 void fragment() {

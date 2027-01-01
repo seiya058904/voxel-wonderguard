@@ -3,7 +3,7 @@ extends RefCounted
 ## invalidates the last known good generation. No user-provided resource paths.
 const Battle = preload("res://sim/battle.gd")
 const Layout = preload("res://world/layout.gd")
-const LAST_UNIT := Battle.SKIN_COUNT-1
+const LAST_UNIT := Battle.TOWER_COUNT-1
 const Settings := {
 	"quality": 2, "music": 68, "effects": 74, "ambience": 52, "fullscreen": false,
 	"motion": true, "flashes": true, "bars": true, "coins": true, "fps": false,
@@ -12,8 +12,8 @@ const Settings := {
 }
 const Limits := {
 	"quality": 3, "music": 100, "effects": 100, "ambience": 100, "volume": 100, "limit": 3, "res": 3,
-	"slot0": LAST_UNIT, "slot1": LAST_UNIT, "slot2": LAST_UNIT,
-	"slot3": LAST_UNIT, "slot4": LAST_UNIT, "slot5": LAST_UNIT
+	"slot0": LAST_UNIT, "slot1": LAST_UNIT, "slot2": LAST_UNIT-1,
+	"slot3": LAST_UNIT-1, "slot4": LAST_UNIT-1, "slot5": LAST_UNIT-1
 }
 const MAX_BYTES := 4_000_000
 const VERSION := 1
@@ -209,6 +209,12 @@ func save_profile() -> bool:
 	flush()
 	return _finish("profile",_write("profile",{}))
 
+func prepare_close()->void:
+	flush()
+	# A transient writer lock can outlive the last options change. Retry only
+	# that case, preserving any campaign conflict and external profile edits.
+	if _failures.get("profile","")==BUSY:save_profile()
+
 func has_save_warning()->bool:
 	return not fault.is_empty()
 
@@ -372,10 +378,14 @@ func _gate(create:bool=false)->DirAccess:
 func _claim(until:int)->bool:
 	var dir:=_gate(true)
 	if not dir:return false
-	while Time.get_ticks_msec()<until:
+	# A window can lose its time slice while opening the gate or sleeping.
+	# The deadline limits waiting. Always make one final nonblocking probe.
+	var final_probe:=false
+	while not final_probe:
+		final_probe=Time.get_ticks_msec()>=until
 		var entries:=dir.get_files()
 		if entries.size()!=1:
-			OS.delay_msec(2)
+			if not final_probe:OS.delay_msec(2)
 			continue
 		var source:=entries[0]
 		var now:=int(Time.get_unix_time_from_system()*1000.)
@@ -388,7 +398,7 @@ func _claim(until:int)->bool:
 			# On Windows a non-child process can look dead to the Godot API.
 			# Never take an unexpired token, even when that check says false.
 			if now-issued<LEASE_MS or OS.is_process_running(pid):
-				OS.delay_msec(2)
+				if not final_probe:OS.delay_msec(2)
 				continue
 		var own:="owner_%d_%d"%[OS.get_process_id(),now]
 		if _empty_token(dir,source) and not dir.dir_exists(own) and not dir.file_exists(own):
@@ -399,7 +409,7 @@ func _claim(until:int)->bool:
 				if _lease:_lease.close()
 				_lease=null
 				_ticket=""
-		OS.delay_msec(2)
+		if not final_probe:OS.delay_msec(2)
 	return false
 
 func _still_owned()->bool:

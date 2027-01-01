@@ -31,6 +31,9 @@ func _scout() -> void:
 	slab(0, 9.87, 0, 10.43, 2.33, 15.63, 1.62, GRAPHITE, FE)
 	slab(0, 11.2, 0.43, 6.42, 1.44, 12.35, 0.91, PLATE, FE)
 	box(0, 11.98, 0.81, 2, 0.52, 9.65, GRAPHITE, FE)
+	for s in [-1, 1]:
+		box(s * 1.42, 12.34, 2.42, 1.19, .46, 4.91, SCARLET, 0, Vector3(0, -s * 31, 0))
+		box(s * 1.42, 12.34, -1.47, 1.19, .46, 3.99, HONEY, BR, Vector3(0, -s * 31, 0))
 	box(0, 7.41, 8.4, 7.34, 6.8, 1.73, TAR)
 	mask(0, 7.61, 9.47, 5.72, 5.68, 1.48, 1.48, RED)
 	mask(0, 7.63, 10.24, 4.02, 4.02, 0.79, 0.94, VERMILION, LIT)
@@ -53,6 +56,7 @@ func _scout() -> void:
 		joint(J.SHAKE, Vector3(s * 3.4, 10.76, -4.36))
 		box(s * 3.45, 12.01, -6.22, 2.11, 2.26, 5.62, RED, 0, Vector3(32, 0, 0))
 		box(s * 3.45, 13.75, -9.19, 1.52, 1.36, 3.03, SCARLET, 0, Vector3(19, 0, 0))
+		box(s * 3.45, 14.41, -10.41, 1.72, 1.48, 1.58, YELLOW, Finish.EYE, Vector3(19, 0, 0))
 
 func _wasp() -> void:
 	joint(J.BODY)
@@ -60,6 +64,8 @@ func _wasp() -> void:
 	mask(0, 17.39, 0.56, 7.61, 7.57, 9.61, 1.54, GRAPHITE, FE)
 	slab(0, 20.43, -0.2, 6.99, 2.19, 8.49, 1.03, AMBER, BR)
 	box(0, 21.72, 0.19, 3.56, 0.78, 5.67, YELLOW)
+	for i in 3:
+		box(0, 22.11, -1.81 + i * 1.61, 3.63, .69, .73, TAR, FE)
 	push(Vector3(0, 17.15, -3.46), Vector3(-39, 0, 0))
 	joint(J.TAIL)
 	for i in 5:
@@ -83,7 +89,8 @@ func _wasp() -> void:
 		joint(J.PLUME, Vector3(s * 2.11, 20.11, 6.62))
 		link(Vector3(s * 2.11, 20.11, 6.62), Vector3(s * 4.64, 22.94, 8.07), 0.74, 0.71, TAR)
 		link(Vector3(s * 4.64, 22.94, 8.07), Vector3(s * 6.0, 22.1, 10.08), 0.68, 0.71, GRAPHITE, FE)
-		box(s * 6.0, 22.1, 10.08, 1.21, 1.21, 1.18, AMBER, BR)
+		box(s * 6.0, 22.1, 10.08, 1.73, 1.73, 1.69, RED)
+		box(s * 6.0, 22.27, 10.89, 1.28, 1.19, .83, HONEY, LIT)
 		joint(J.BODY)
 		box(s * 3.98, 19.11, -0.58, 2.21, 3.89, 4.42, BLACK_GOLD, BR)
 		for i in 3:
@@ -148,10 +155,19 @@ func _crab() -> void:
 		joint(J.BODY)
 		cable([Vector3(s * 5.52, 31.01, 27.81), Vector3(s * 6.84, 33.61, 23.41),
 			Vector3(s * 8.41, 36.21, 18.57), Vector3(s * 6.61, 38.1, 14.54)], 1.63, GRAPHITE)
-		box(s * 10.76, 30.47, 24.57, 5.75, 5.94, 7.13, TAR, FE, Vector3(0, 0, s * 17))
-		box(s * 10.75, 30.97, 28.06, 5.13, 2.63, 2.09, VERMILION, LIT, Vector3(0, 0, s * 19))
-		box(s * 11.39, 31.42, 29.22, 2.29, 1.23, 0.68, COAL_FIRE, HOT, Vector3(0, 0, s * 19))
-		box(s * 11.39, 33.63, 24.57, 7.73, 2.41, 9.89, RED, 0, Vector3(7, 0, s * 18))
+		# Cant the lamps upwards so the brow will not eclipse them in play.
+		push(Vector3(s * 9.83, 31.23, 29.17), Vector3(-21, s * 7, s * 16))
+		mask(0, 0, -1.37, 9.46, 7.14, 5.78, 1.23, TAR, FE)
+		mask(0, 0, 1.39, 7.97, 5.88, 1.28, 0.98, BLACK_GOLD, BR)
+		mask(0, 0, 2.03, 6.92, 4.96, 0.94, 0.93, TAR)
+		joint(J.EYE)
+		mask(0, 0, 2.51, 5.92, 3.66, 0.77, 0.76, LAVA, LIT)
+		box(-s * 0.57, 0, 3.04, 3.74, 2.14, 0.42, COAL_FIRE, HOT)
+		joint(J.BODY)
+		box(0, 3.36, -0.64, 10.76, 2.43, 6.65, RED)
+		box(0, 2.37, 2.48, 10.91, 0.64, 1.32, MAHOGANY)
+		_rivet(s * 3.78, 3.43, 2.71, 1.1, GOLD)
+		pop()
 		for a in [6.41, 9.41]:
 			_rivet(s * a, 28.88, 30.23, 1.19)
 		box(s * 9.28, 19.97, 26.93, 4.19, 8.62, 4.88, IRON, FE)
@@ -250,8 +266,11 @@ func _crab_leg(s: int, index: int) -> void:
 		push(p)
 		mask(0, 0, 0, 8.37, 7.93, 7.73, 1.65, GRAPHITE, FE)
 		for dir in [-1, 1]:
-			mask(0, 0, dir * 3.93, 5.47, 5.47, 1.77, 1.47, PLATE, FE)
-			_rivet(0, 0, dir * 5.02, 2.09, COPPER)
+			var exposed := p == knee
+			mask(0, 0, dir * 3.93, 6.55, 6.55, 1.77, 1.41, COPPER if exposed else PLATE, BR)
+			_rivet(0, 0, dir * 5.02, 3.36, GOLD if exposed else BLACK_GOLD)
+			if exposed:
+				box(0, 0, dir * 5.91, 2.34, 2.33, 0.79, HONEY, BR)
 		pop()
 
 func _chimney(index: int) -> void:
@@ -269,7 +288,7 @@ func _chimney(index: int) -> void:
 		pop()
 	slab(0, cap - 2.54, 0, 8.91, 1.97, 8.84, 1.29, BLACK_GOLD, BR)
 	slab(0, cap - 1.05, 0, 7.19, 1.64, 7.2, 1.35, VERMILION, HOT)
-	slab(0, cap, 0, 8.39, 0.96, 8.39, 1.72, GRAPHITE, FE)
+	slab(0, cap, 0, 9.26, 1.21, 9.26, 1.72, GOLD, BR)
 	slab(0, cap + 0.58, 0, 5.93, 0.47, 5.93, 1.31, LAVA, LIT)
 	tip(Vector3(0, cap + 0.78, 0))
 	pop()
@@ -308,6 +327,10 @@ func _tread() -> void:
 	box(0, 9.91, 8.67, 13.24, 5.91, 4.13, IRON, FE)
 	box(0, 10.41, 10.79, 11.16, 2.84, 1.43, MAHOGANY)
 	box(0, 10.42, 11.65, 8.46, 1.43, 0.43, VERMILION, HOT)
+	for s in [-1, 1]:
+		box(s * 4.65, 11.96, 11.18, 7.21, 1.88, 2.53, TAR, FE, Vector3(0, 0, s * 12))
+		box(s * 6.41, 13.13, 9.04, 3.89, 5.46, 1.13, IRON, FE, Vector3(17, 0, 0))
+		box(s * 6.41, 13.31, 9.71, 2.04, 2.33, 1.12, COAL_FIRE, LIT, Vector3(17, 0, 0))
 	box(0, 6.01, 11.61, 15.77, 4.62, 2.32, GRAPHITE, FE)
 	for i in 5:
 		box((i - 2) * 2.98, 5.37, 13.03, 1.92, 6.63, 1.76, KNIFE, FE, Vector3(-24, 0, 0))
@@ -331,6 +354,9 @@ func _drone() -> void:
 		joint(J.BODY)
 		box(s * 6.07, 18.98, 0, 4.97, 5.45, 8.13, MAHOGANY)
 		box(s * 6.32, 20.26, -1, 5.01, 4.37, 7.32, RED)
+		box(s * 6.21, 22.66, -.84, 3.44, .87, 5.19, MAHOGANY)
+		for i in 3:
+			box(s * 6.21, 23.19, -2.68 + i * 1.75, 3.21, .84, .97, COPPER, BR)
 		box(s * 8.98, 18.11, 0, 2.05, 3.37, 4.62, GRAPHITE, FE)
 		joint(J.SHAKE, Vector3(s * 8.01, 15.29, 0))
 		slab(s * 8.35, 14.82, 0, 6.26, 5.53, 7.05, 1.08, IRON, FE)
@@ -374,6 +400,8 @@ func _hive() -> void:
 		slab(0, 2.41, 0, 5.67, 6.18, 5.51, 1.31, IRON, FE)
 		slab(0, 5.58, 0, 5.77, 1.28, 5.64, 1.25, PINK, LIT)
 		slab(0, 6.98, 0, 4.21, 1.31, 4.88, 1.02, RED)
+		box(0, 7.81, 0, 3.14, 1.07, 3.14, TAR, FE)
+		box(0, 8.45, 0, 1.79, 1.14, 1.79, PINK, LIT)
 		pop()
 	joint(J.BODY)
 	slab(0, 14.21, -0.88, 15.44, 4.41, 15.44, 3.21, IRON, FE)
@@ -385,6 +413,7 @@ func _hive() -> void:
 		push(Vector3.ZERO, Vector3(0, i * 72, 0))
 		box(0, 18.72, 6.42, 2.75, 7.23, 2.61, GRAPHITE, FE, Vector3(-12, 0, 0))
 		box(0, 22.27, 4.93, 2.51, 2.53, 3.82, IRON, FE, Vector3(-24, 0, 0))
+		box(0, 22.91, 6.54, 1.51, 1.61, 1.48, HONEY, BR, Vector3(0, 0, 45))
 		pop()
 
 func _warden() -> void:
@@ -406,6 +435,8 @@ func _warden() -> void:
 	box(0, 23.37, 5.17, 8.11, 1.92, 1.21, VERMILION, HOT)
 	box(0, 25.49, 3.44, 11.21, 2.11, 5.81, RED)
 	box(0, 28.17, 0.29, 2.47, 3.12, 9.76, AMBER, BR)
+	for k in 4:
+		box(0, 29.74 + .43 * k, 3.47 - k * 2.28, 2.23, 2.95, 1.83, SCARLET, 0, Vector3(-14, 0, 0))
 	for s: int in [-1, 1]:
 		joint(J.BODY)
 		mask(s * 9.13, 19.07, -0.95, 7.54, 8.09, 10.49, 1.53, RED)
@@ -419,3 +450,5 @@ func _warden() -> void:
 		mask(s * 10.46, 13.81, 10.1, 7.17, 12.41, 1.66, 1.37, GRAPHITE, FE)
 		box(s * 10.46, 13.96, 11.1, 4.09, 4.09, 0.87, YELLOW, LIT, Vector3(0, 0, 45))
 		box(s * 10.46, 13.96, 11.68, 2.03, 2.03, 0.67, MAHOGANY, 0, Vector3(0, 0, 45))
+		for k in [-1, 1]:
+			box(s * 10.46, 13.96 + 4.12 * k, 11.23, 4.81, .79, .81, GOLD, BR)

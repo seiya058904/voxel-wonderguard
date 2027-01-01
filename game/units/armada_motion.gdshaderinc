@@ -17,6 +17,7 @@ if (part <= 289) {
 	} else if (part == 283 || part == 287) {
 		float spin = part == 283 ? 3.17 : -4.41;
 		pose = around_x(sign(pivot.x)*(spin*t + .71*windup + 1.47*kick));
+		pulse += .17*windup+.39*kick;
 	} else if (part == 286) {
 		pose = around_z(sign(pivot.x)*(.043*sin(3.14*t)-.14*windup-.19*kick));
 		offset.x += sign(pivot.x)*(.049*windup+.094*kick);
@@ -25,6 +26,9 @@ if (part <= 289) {
 		float pulse_z = .036*sin(2.14*t+pivot.y*3.71)+.093*windup-.071*kick;
 		offset.z += reach*pulse_z;
 		offset.y += reach*(.031*breath+.121*windup-.093*kick);
+	} else if (part == 289) {
+		pose = around_z(5.37*t + .41*windup + .91*kick);
+		pulse += .51*windup+.74*kick;
 	}
 }
 
@@ -35,6 +39,7 @@ else if (part >= 290 && part <= 299) {
 		pose = around_y(yaw)*around_x(.79*opened+.039*breath)*around_y(-yaw);
 	} else if (part == 291) {
 		offset.y += .024*sin(2.84*t+pivot.z*5.11)+.071*windup-.11*kick;
+		pulse += opened*(.41+.34*sin(t*21.71+pivot.x*4.47));
 	} else if (part == 293) {
 		float released = (1.-smoothstep(.69,.98,kick))*smoothstep(.0,.33,kick);
 		offset.y += .029*breath+.31*windup+.39*kick-.31*released;
@@ -44,6 +49,16 @@ else if (part >= 290 && part <= 299) {
 		offset.y += .029*breath+.31*windup+.39*kick;
 		pose *= opened_valve;
 		pose[1].y *= 1.37+.23*sin(31.71*t);
+	} else if (part == 295) {
+		float age = 1.-kick;
+		float plume = smoothstep(.0,.19,kick) * (1.-smoothstep(.74,1.,kick));
+		offset += vec3(pivot.x, .47+.14*sin(14.*pivot.y), pivot.z) * age;
+		pose = around_x(age*2.77) * around_z(age*4.41+pivot.z);
+		pose *= max(.001,plume*(1.11+age));
+	} else if (part == 296 || part == 297) {
+		float reload = smoothstep(.01,.41,kick) * (1.-smoothstep(.61,.97,kick));
+		vec3 tube = vec3(part == 296 ? -.3767 : .3767,.682,.627);
+		offset += tube*(.071*windup+.087*kick-.211*reload);
 	} else if (part == 298) {
 		pose = around_x(.17*breath+.71*opened);
 	} else if (part == 299) {
@@ -73,9 +88,10 @@ else if (part >= 300 && part <= 309) {
 		pose *= (.71+.41*windup+.39*kick)*sin(cycle*3.14159);
 		offset += vec3(.081*cycle*sin(t*4.41+pivot.y),.24*cycle,.0);
 	} else if (part == 308) {
-		float age = fract(.47*t + pivot.x*2.41);
+		float age = fract(.47*t + pivot.x*2.41 + pivot.z*1.67 + pivot.y*3.11);
 		pose *= .41+.67*sin(age*3.14159);
-		offset.y += .16*(age-.5);
+		offset.y += .19*(age-.5)+.053*windup-.037*kick;
+		pulse += .34*windup+.61*kick;
 	} else if (part == 309) {
 		pose = around_z(sign(pivot.x)*(.079*breath+.29*windup-.21*kick));
 		offset.z += .027*windup-.14*kick;
@@ -95,6 +111,7 @@ else if (part >= 310 && part <= 319) {
 			mat3 bracket = around_z(-side*.33161256);
 			pose *= bracket * around_y(side*(2.47*t+1.27*windup+.71*kick))*transpose(bracket);
 		}
+		pulse += (.19+.29*windup+.41*kick)*sin(VERTEX.y*13.61-11.47*t);
 		if (part == 316) {
 			// The centre follows the crystal, the far end stays welded to
 			// the moving insulator. Disturbance fades out at both terminals.
@@ -141,9 +158,10 @@ else if (part >= 320 && part <= 329) {
 		float distance = length(pivot.xz);
 		float drift = t*(.81+.17*distance)+.41*windup-.21*kick;
 		vec3 orbit = vec3(pivot.x,.0,pivot.z);
-		offset += around_y(drift)*orbit*(1.-.21*windup+.093*kick)-orbit;
+		offset += around_y(drift)*orbit*(1.-.21*windup+.093*kick-.141*flux)-orbit;
 		offset.y += .117*sin(t*2.41+distance*9.81);
 		pose = around_x(t*1.31)*around_z(-t*1.74);
+		pulse += .37*flux+.61*kick;
 	} else if (part == 327) {
 		pose = around_z(-.24*t-.47*windup-.21*kick);
 	} else if (part == 328) {
@@ -165,8 +183,11 @@ else if (part >= 330 && part <= 339) {
 		pose = around_x(swing);
 		offset += vec3(.0,.743145,.669131)*(-.151*kick+.037*windup);
 		if (part == 339) {
-			float droplet = .047*sin(t*5.61+VERTEX.x*13.11+VERTEX.z*11.71)+.19*windup+.24*kick;
-			offset += pose*vec3(.0,.743145,.669131)*droplet;
+			vec3 axis = vec3(.0,.743145,.669131);
+			float reach = dot(VERTEX-pivot,axis);
+			float surface = reach > 1.61 ? .0 : VERTEX.x*13.11+VERTEX.z*11.71;
+			float droplet = .047*sin(t*5.61+surface)+.19*windup+.24*kick;
+			offset += pose*axis*droplet;
 		}
 	} else if (part == 333) {
 		float pointer = .67*sin(t*2.11)-1.31*windup+1.41*kick;
@@ -175,7 +196,15 @@ else if (part >= 330 && part <= 339) {
 	} else if (part == 334) {
 		pose = around_x(sign(pivot.x)*(1.11*t+windup*.41+kick*.91));
 	} else if (part == 335) {
-		offset.y += .113*windup-.071*kick;
+		// The hose runs from the flask cap to the moving barrel. Weight the
+		// same motion used by 332 at the breech and pin the inlet to the tank.
+		float u = smoothstep(.0,.81,VERTEX.z-pivot.z);
+		vec3 trunnion = pivot + vec3(.341,-.909,.481);
+		mat3 swivel = around_x(.041*sin(2.71*t)-.14*windup-.071*kick);
+		vec3 barrel = swivel*(VERTEX-trunnion)-(VERTEX-trunnion);
+		barrel += vec3(.0,.743145,.669131)*(-.151*kick+.037*windup);
+		offset += u*barrel;
+		pulse += .31*sin(u*11.71-t*7.41)+.39*windup;
 	} else if (part == 336) {
 		float age = fract(.91*t+pivot.y*2.31);
 		pose = around_x(t*1.41)*around_y(t*.41);

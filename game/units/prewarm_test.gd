@@ -48,6 +48,21 @@ func _run() -> void:
 	_check(cast._queue.size()==1,"Duplicate guardian work")
 	while cast._task!=-1 or not cast._queue.is_empty():await process_frame
 	_check(cast._assets.has(cast._guard_id("bolt",4,2,7)),"Missing prewarmed upgrade")
+	_check(cast._guard_id("frost",1,0,15)==cast._guard_id("frost",1,0,0),"Missing style fallback")
+	cast.prepare_guard("bolt",4,2,14)
+	cast.prepare_guard("sun",4,1,14)
+	cast._process(0.0)
+	_check(cast._task!=-1 and not cast._queue.is_empty(),"Gallery prefetch expected")
+	cast.trim_gallery(8)
+	_check(cast._queue.is_empty() and cast._assets.size()==8,"Trim while prefetching")
+	while cast._task!=-1:await process_frame
+	_check(cast._assets.size()==8,"Gallery repopulated after closing")
+	cast.prepare_guard("bolt",4,2,14)
+	cast._process(0.0)
+	cast.trim_gallery(8)
+	var claim := cast.preview("bolt",4,2,14)
+	_check(cast._task==-1 and cast._assets.size()==9,"Visible request lost to trim")
+	claim.free()
 	cast.free()
 
 	var interrupt := Cast.new()

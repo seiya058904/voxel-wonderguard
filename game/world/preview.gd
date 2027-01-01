@@ -1,6 +1,8 @@
 extends SceneTree
-## Developer-only scenery review. Captures actual Forward+ pixels on demand.
+## Developer-only scenery review. Captures the chosen rendering backend.
 ## --script res://world/preview.gd -- NAME MAP QUALITY SIZE YAW PITCH X Z Y TIME
+## --rendering-method gl_compatibility and --no-shadow approximate Web Q0
+## colour and silhouettes, not browser frame timings or mobile fill rates.
 const Island := preload("res://world/island.gd")
 const Lighting := preload("res://core/lighting.gd")
 const Orbit := preload("res://core/orbit.gd")
@@ -28,6 +30,8 @@ func _capture() -> void:
 	var lighting_id := int(arg(light_override+1,map_id)) if light_override>=0 else map_id
 	lights.theme(lighting_id)
 	lights.set_quality(level)
+	if "--no-shadow" in args:
+		lights.sun.shadow_enabled = false
 	var centre := Vector3(arg(6, 0), arg(8, 0), arg(7, 0.45))
 	if "--atlas" in args:
 		cam.atlas(map_id)
@@ -38,6 +42,10 @@ func _capture() -> void:
 	print("Build %.2f ms" % ((Time.get_ticks_usec() - start) / 1000.0))
 	world.advance(arg(9, 1.84))
 	lights.advance(arg(9, 1.84))
+	if "--parts" in args:
+		for n in world.find_children("*","MultiMeshInstance3D",true,false):
+			if n.is_visible_in_tree() and n.multimesh.instance_count>=250:
+				print(n.name,": ",n.multimesh.instance_count)
 	if DisplayServer.get_name() == "headless":
 		quit()
 		return

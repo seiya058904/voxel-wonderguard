@@ -23,7 +23,7 @@ func _run()->void:
 	Engine.max_fps=60
 	await _launch()
 	await _wait(48)
-	for key in ["options","cancel","guide","show_foes","view_6_7","demo","demo_next","cancel","cancel","maps"]:
+	for key in ["options","cancel","guide","show_foes","shelf4","view_6_7","demo","demo_next","cancel","cancel","maps"]:
 		await begin()
 		click(key)
 		await finish(key if key!="cancel" else "close_"+app.page)
@@ -80,7 +80,7 @@ func _run()->void:
 		var seats:=[]
 		app.sim.gold=10000
 		for i in ORDER.size():
-			var at:=_spot(i)
+			var at:=_spot(i,5.)
 			var slot:int=ORDER[i]
 			var kind:String=app.Cast.TOWERS[slot]
 			var prices:=[]

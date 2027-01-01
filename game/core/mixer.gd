@@ -1,23 +1,25 @@
 extends Node
 ## Crossfade songs and place ambience independently. A short voice budget
 ## protects interface sounds from the stereo combat mix.
-const TRACKS := ["sunrise", "maple", "harbor", "folio", "orrery", "parade", "kites", "bathys", "boss", "banners", "breaker", "dulce", "punchcard", "convoy"]
-const BOSS_TRACK:=8
-const THEMES:=[BOSS_TRACK,9,10,11,BOSS_TRACK,BOSS_TRACK,12,13]
-const BEDS:=["waterwheel","ridge","docks","pages","escapement","rails","streamers","hull"]
-const BED_LEVEL:=[.52,.61,.82,.47,.49,.55,.50,.68]
+const TRACKS := ["sunrise", "maple", "harbor", "folio", "orrery", "parade", "kites", "bathys", "parade", "folio", "sunrise", "maple", "boss", "banners", "breaker", "dulce", "punchcard", "convoy"]
+const BOSS_TRACK:=12
+const THEMES:=[BOSS_TRACK,13,14,15,BOSS_TRACK,BOSS_TRACK,16,17]
+const BEDS:=["waterwheel","ridge","docks","pages","escapement","rails","streamers","hull","streamers","escapement","ridge","docks"]
+const BED_LEVEL:=[.52,.61,.82,.47,.49,.55,.50,.68,.44,.54,.52,.58]
 const VOICES:={
-	"bolt":["bolt","blade","harpoon","sushi","feather","longbow","swift","rotor"],
-	"mortar":["mortar","fuse","basalt","gravity","trebuchet","rocket","drum","salvo"],
-	"frost":["frost","lotus","antler","paper","petals","stardust","skate","compress"],
-	"arc":["arc","dragon","storm","static","tide","thunder","sax","dipole"],
-	"sun":["sun","lantern","prism","pollen","helios","eclipse","fan","horizon"],
-	"bloom":["bloom","bamboo","bubble","frond","mushroom","potion","foam","solvent"],
-	"impact":["impact","peony","fault","singularity","orchard","vent","dance","breach"],
+	"bolt":["bolt","blade","harpoon","sushi","feather","longbow","swift","rotor","sting","auger","rift","moonbow","piano","shuffle","wing","lance"],
+	"mortar":["mortar","fuse","basalt","gravity","trebuchet","rocket","drum","salvo","cask","ram","balloon","teapot","tuba","topper","cluster","siege"],
+	"frost":["frost","lotus","antler","paper","petals","stardust","skate","compress","dewdrop","icepick","windmill","jadelotus","harp","snowglobe","rimebone"],
+	"arc":["arc","dragon","storm","static","tide","thunder","sax","dipole","firefly","magnet","vane","gong","riff","rings","astralray"],
+	"sun":["sun","lantern","prism","pollen","helios","eclipse","umbra","horizon","sundial","torch","whalecall","crescent","gramophone","spectrum","dyson"],
+	"bloom":["bloom","bamboo","bubble","frond","mushroom","potion","foam","solvent","flytrap","still","ink","celadon","bellows","thorn","voidgate"],
+	"impact":["impact","peony","fault","singularity","orchard","vent","dance","breach","waxburst","orefall","parcel","teaburst","downbeat","confetti","scatter","penetrator"],
 	"crack":["crack","chip","crystal","pop","leaves","wheels","tokens","splashdown"]
 }
 const TRIM:={"bloom":-4.,"sushi":-1.,"lotus":-3.,"harpoon":-2.,"prism":-2.,"sun":-2.,"pop":-2.,"feather":1.,"wheels":-1.,"peony":-2.,"static":-2.,
-	"swift":-1.,"sax":-3.,"drum":1.,"foam":-1.,"fan":-1.,"tokens":-1.,"horizon":-2.,"compress":-1.}
+	"swift":-1.,"sax":-3.,"drum":1.,"foam":-1.,"umbra":-1.,"tokens":-1.,"horizon":-2.,"compress":-1.,
+	"dewdrop":1.,"harp":-1.,"snowglobe":-1.,"firefly":-.5,"gong":-1.,"rings":-1.,"torch":.5,
+	"crescent":-1.,"gramophone":-.5,"flytrap":-1.,"ink":-.5,"celadon":-1.,"bellows":-1.5,"thorn":-2.,"teaburst":-1.}
 # Gain in dB and minimum retrigger time in real seconds.
 const GAIN := {
 	"tap":[-12,.05], "no":[-10,.22], "pick":[-11,.08], "build":[-7,.06],

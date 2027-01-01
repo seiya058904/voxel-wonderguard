@@ -107,7 +107,7 @@ func _footprints(nodes: Array[Node]) -> void:
 			# Neither tower probes nor enemy markers catch a very low capstone
 			# protruding through a timber deck. Check the two bridges directly.
 			_bridge_stones(n)
-		if n.name not in ["Landmarks","Orchard and firs","Leaf tips","Rock gardens","Flowering plum",
+		if n.name not in ["Landmarks","Orchard and firs","Leaf tips","Rock gardens","Flowering plum","Plum stamens",
 			"Pearlescent shell","Reef outcrops","Staghorn and nematocysts","Kelp forest","Sunken arches","Sea temple lintels"]:
 			continue
 		var mm: MultiMesh = n.multimesh

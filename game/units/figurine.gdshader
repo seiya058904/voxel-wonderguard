@@ -56,29 +56,9 @@ void vertex() {
 		else if (part == 1) { pose = around_y(-angle + t * 0.33); }
 		else if (part >= 2) {
 			offset.y = breath * 0.019 - kick * 0.044;
-#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-			// WebGL drivers compile every branch of the desktop rig for each
-			// light pass. Reuse hinges for parts with the same mechanical role.
-			float side = sign(pivot.x);
-			if (part == 3 || part == 13 || part == 19 || part == 226 || part == 281 || part == 332) {
-				offset.z -= .19 * kick + .038 * windup;
-				pose = around_x(-.08 * kick);
-			} else if (part == 6 || part == 35 || part == 150 || part == 211 || part == 264 || part == 322) {
-				offset.y += .072 * breath + windup * .06;
-				pose = around_y(part == 35 ? .96*t + kick*.32 : 1.4*t);
-			} else if (part == 7 || part == 12 || part == 20 || part == 44 || part == 283 || part == 310) {
-				pose = around_z((part == 7 ? 1. : -1.) * (t * .64 + kick * .28));
-			} else if (part == 4 || part == 5 || part == 89 || part == 90 || part == 142 || part == 262) {
-				pose = around_z(side * (.23*sin(7.*t) + kick*.28));
-			} else if (part == 290 || part == 291 || part == 294 || part == 295) {
-				offset.x += side * .16 * max(kick,windup);
-			} else if (part == 10 || part == 47 || part == 58 || part == 68 || part == 73 || part == 82) {
-				pose[1].y = 1. - .9*smoothstep(.955,.995,cos(t*1.7+2.5));
-			} else if (part != 2) {
-				offset.z -= .083 * kick;
-				offset.y += .019 * windup;
-			}
-#else
+			if (part >= 351) {
+				#include "res://units/wonder_motion.gdshaderinc"
+			} else {
 			if (part == 3) { offset.z -= 0.155 * kick + 0.038 * windup; }
 			else if (part == 4 || part == 5) {
 				float s = part == 4 ? -1.0 : 1.0;
@@ -110,7 +90,89 @@ void vertex() {
 			}
 			else if (part == 16) { pose = around_z(sign(pivot.x) * (0.06 * breath + 0.3 * kick)); }
 			else if (part == 17) { offset.y += 0.085 * windup + 0.02 * sin(13.0 * t); }
-			else if (part == 20) { pose = around_z(t * 0.27 + kick * 1.18); offset.z -= 0.094 * kick; }
+			else if (part == 20) {
+				pose = around_z(t * .27 + .69 * windup + 1.18 * kick);
+				offset.z -= .094 * kick;
+			}
+			else if (part == 35) {
+				pose = around_y(t * 0.96 + kick * 0.32);
+				offset.y += 0.083 * sin(t * 3.0 + pivot.y * 8.63) + 0.10 * windup;
+			}
+			else if (part == 44) {
+				offset.y += 0.064 * breath;
+				pose = around_z(0.44 * t + kick * 0.19);
+			}
+			else if (part == 52) {
+				float draw_back = windup * .239 + .37 * sin(3.14159 * kick) - .084 * kick;
+				offset.z -= draw_back;
+				offset.y -= .306 * draw_back;
+			}
+			else if (part == 76 || part == 99) {
+				vec3 hinge = vec3(.31, .88, .0);
+				mat3 turn = around_z(.034 * sin(2.11 * t) + .137 * windup - .19 * kick);
+				offset += turn * (pivot - hinge) - (pivot - hinge);
+				if (part == 99) { pose = around_y(t * 1.66 + .41 * kick); }
+				pose = turn * pose;
+			}
+			else if (part == 77 || part == 78 || part == 79) {
+				vec3 center = vec3(.0, .51, .0);
+				float trot = sin(4.67 * t);
+				mat3 turn = around_z(.064 * trot + .116 * kick);
+				offset += turn * (pivot - center) - (pivot - center);
+				offset.y += .061 * abs(trot);
+				if (part == 78) {
+					float side = sign(pivot.x);
+					pose = around_x(side * .46 * cos(4.67 * t));
+					offset.y = .091 * max(0., side * trot);
+					turn = mat3(1.);
+				}
+				if (part == 79) {
+					pose = around_z(sign(pivot.x) * (.047 * breath + .15 * windup + .27 * kick));
+				}
+				pose = turn * pose;
+			}
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+			// The eaves and their fittings counter-rotate with the plinth.
+			else if (part == 45) {
+				pose = around_z(.13 * sin(t * 3.75 + pivot.x * 5.4) + .31 * kick);
+			}
+			else if (part == 46) {
+				offset.x += (.073 * sin(4.1 * t + VERTEX.y * 4.09) + .11 * kick) * min(1., length(VERTEX - pivot));
+			}
+			// Most tools reuse wonder_motion through TowerRig.PORTABLE_DRIVES.
+			// Keep the few releases that depend on a specific stroke or latch.
+			else if (part == 127 || part == 128) {
+				float draw = .16 * kick - .183 * windup - .141 * sin(kick * 3.14159);
+				offset.z += part == 128 ? draw : draw * smoothstep(.0, .39, length(VERTEX - pivot));
+			}
+			else if (part == 235) {
+				float strike = (pivot.x > 0.) == second ? kick : .31 * kick;
+				pose = around_x(.11 * strike - (.12 + .11 * sign(pivot.x) * breath + .31 * windup) * (1. - kick));
+			}
+			else if (part == 236) { offset.y += -.043 * kick + .027 * sin(3.14159 * kick); }
+			else if (part == 239) { pose *= max(.001, kick); }
+			else if (part == 290) {
+				float yaw = atan(pivot.x, pivot.z);
+				float lift = .79 * smoothstep(.01, .43, max(windup, kick));
+				pose = around_y(yaw) * around_x(lift) * around_y(-yaw);
+			}
+			else if (part == 293 || part == 294) {
+				offset.y += .029 * breath + .31 * windup + .39 * kick;
+				if (part == 293) {
+					float released = (1. - smoothstep(.69, .98, kick)) * smoothstep(.0, .33, kick);
+					offset.y -= .31 * released;
+					pose[1].y *= 1. - released;
+				} else {
+					pose *= max(.001, kick + .41 * windup);
+				}
+			}
+			else if (part == 320) { NORMAL = normalize(VERTEX - pivot); }
+			else if (part == 321 || part == 322 || part == 329) {
+				mat3 plane = around_x(1.27409) * around_z(.296706);
+				float drive = part == 321 ? .61 : (part == 322 ? 1.91 : -1.31);
+				pose = plane * around_z(drive * t + 1.41 * kick + .71 * windup) * transpose(plane);
+			}
+#else
 			else if (part == 21) { offset.y += 0.055 * kick - 0.08 * windup; }
 			else if (part == 22) { offset.y += 0.075 * kick; }
 			else if (part == 23) { pose = around_z(sin(t * 4.0) * 0.055 + 0.15 * kick); }
@@ -135,10 +197,6 @@ void vertex() {
 				pose = around_z(0.13 * sin(t * 3.75 + pivot.x * 5.4) + 0.31 * kick);
 				pose *= around_x(0.11 * cos(t * 2.7 + pivot.z * 6.3));
 			}
-			else if (part == 35) {
-				pose = around_y(t * 0.96 + kick * 0.32);
-				offset.y += 0.083 * sin(t * 3.0 + pivot.y * 8.63) + 0.10 * windup;
-			}
 			else if (part == 36 || part == 46) {
 				float fall = min(1.0, length(VERTEX - pivot));
 				offset.x += (0.073 * sin(4.1 * t + VERTEX.y * 4.09) + 0.11 * kick) * fall;
@@ -161,10 +219,6 @@ void vertex() {
 			}
 			else if (part == 42) { pose = around_x(sin(2.6 * t) * 0.26 + kick * 0.22); }
 			else if (part == 43) { pose = around_z(sign(pivot.x) * (sin(3.27 * t) * 0.18 + kick * 0.26)); }
-			else if (part == 44) {
-				offset.y += 0.064 * breath;
-				pose = around_z(0.44 * t + kick * 0.19);
-			}
 			else if (part == 47) {
 				offset.y += 0.048 * sin(4.0 * t + pivot.z * 7.0) + windup * 0.08;
 				pose[1].y = 1.0 - 0.9 * smoothstep(0.968, 0.998, cos(t * 1.51 + 1.53));
@@ -179,13 +233,8 @@ void vertex() {
 				vec3 origin = vec3(0., 1.01, 0.17);
 				offset += neck * (pivot - origin) - (pivot - origin);
 				if (part == 50) { pose = around_z(sign(pivot.x) * (sin(3.43 * t) * 0.24 + kick * 0.28)); }
-				if (part == 51) { pose[1].y = 1.0 - 0.94 * smoothstep(0.987, 0.999, cos(t * 1.5)); }
+				if (part == 51) { pose[1].y = 1.0 - 0.94 * smoothstep(0.987, 0.999, cos(t * 1.5 + 1.37)); }
 				pose = neck * pose;
-			}
-			else if (part == 52) {
-				float draw_back = windup * .239 + .37 * sin(3.14159 * kick) - .084 * kick;
-				offset.z -= draw_back;
-				offset.y -= .306 * draw_back;
 			}
 			else if (part == 53) {
 				pose = around_x(0.24 * sin(3.1 * t) + kick * 0.16);
@@ -209,7 +258,7 @@ void vertex() {
 				vec3 center = vec3(0., 1.68, 0.);
 				offset += drift * (pivot - center) - (pivot - center);
 				offset.y += glide * 0.089 + 0.10 * windup;
-				if (part == 58) { pose[1].y = 1.0 - 0.91 * smoothstep(0.969, 0.99, cos(1.33 * t)); }
+				if (part == 58) { pose[1].y = 1.0 - 0.91 * smoothstep(0.969, 0.99, cos(1.33 * t + 2.03)); }
 				if (part == 59) {
 					float fin = sin(t * 2.69 - abs(VERTEX.x) * 2.45);
 					pose = around_z(sign(pivot.x) * (0.36 * fin + 0.22 * windup - 0.39 * kick));
@@ -290,30 +339,6 @@ void vertex() {
 				offset.x += fall * .096 * sin(3.15 * t + VERTEX.y * 3.13);
 				offset.y += fall * .078 * sin(3.51 * t - VERTEX.x * 5.88);
 				pose = around_y(.21 * sin(t * 3.17) + .36 * kick);
-			}
-			else if (part == 76 || part == 99) {
-				vec3 hinge = vec3(.31, .88, .0);
-				mat3 turn = around_z(.034 * sin(2.11 * t) + .137 * windup - .19 * kick);
-				offset += turn * (pivot - hinge) - (pivot - hinge);
-				if (part == 99) { pose = around_y(t * 1.66 + .41 * kick); }
-				pose = turn * pose;
-			}
-			else if (part == 77 || part == 78 || part == 79) {
-				vec3 center = vec3(.0, .51, .0);
-				float trot = sin(4.67 * t);
-				mat3 turn = around_z(.064 * trot + .116 * kick);
-				offset += turn * (pivot - center) - (pivot - center);
-				offset.y += .061 * abs(trot);
-				if (part == 78) {
-					float side = sign(pivot.x);
-					pose = around_x(side * .46 * cos(4.67 * t));
-					offset.y = .091 * max(0., side * trot);
-					turn = mat3(1.);
-				}
-				if (part == 79) {
-					pose = around_z(sign(pivot.x) * (.047 * breath + .15 * windup + .27 * kick));
-				}
-				pose = turn * pose;
 			}
 			else if (part == 80 || part == 100) {
 				float flutter = t * 3.46 + pivot.y * 4.71 + pivot.z * 2.37;
@@ -463,6 +488,7 @@ void vertex() {
 				#include "res://units/foundry_motion.gdshaderinc"
 			}
 #endif
+			}
 			pulse += (kick * 1.7 + windup * 0.68) * (feedback ? 1.0 : 0.12) + heat * 0.081;
 		}
 	} else {
@@ -521,14 +547,18 @@ void vertex() {
 				}
 				pose = around_x(wave + hit * .19);
 			}
+			// Keep the rigid parts of one body together. Animated attack ports
+			// use the same pivot, timing and windup on both rendering backends.
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-			else if (part == 16 || part == 21 || part == 23 || part == 32 || part == 65) {
-				pose = around_x(.74*stride);
-			} else if (part == 17 || part == 18 || part == 66 || part == 89) {
-				pose = around_z(sign(pivot.x)*.37*sin(t*9.));
-			} else if (part > 12) {
-				pose = around_x(.06*gait + .21*action - .12*hit);
-				offset.y += .06*sin(t*3.1+pivot.z) + .08*action;
+			else if (part == 16) { pose = around_x(.75 * stride); offset = vec3(0.); }
+			else if (part == 25) { offset = vec3(0.); }
+			else if (part == 21 || part == 23 || part == 65 || part == 122 || part == 181 || part == 284) {
+				pose = (part == 23 || part == 65 || part == 181) ? around_y(t*5.31) : around_z(t*7.81);
+			} else if (part == 17 || part == 18 || part == 45 || part == 66 || part == 98 || part == 287) {
+				pose = around_z(sign(pivot.x)*(.46+.17*action)*sin(t*20.3+pivot.z));
+			} else if (part == 49 || part == 56 || part == 71 || part == 106 || part == 133 || part == 194) {
+				pose = around_x(.1*gait - .52*action + .14*hit);
+				offset.y += .1*action;
 			}
 #else
 			else if (part == 13) { pose = around_z(0.085 * gait + hit * 0.12); }
@@ -540,10 +570,13 @@ void vertex() {
 				pose = around_z(sign(pivot.x) * beat * (.64 + .11 * action));
 				pose *= around_y(sign(pivot.x) * (.24 * action + .084 * cos(t * 35.)));
 			}
+#endif
 			else if (part == 19 || part == 20) {
-				pose = around_y(sign(pivot.x) * (sin(3.0 * t) * 0.13 + 0.065 + hit * 0.15 + action * 0.23));
-				pose *= around_x(-action * 0.31);
+				float open = smoothstep(.07, .87, action);
+				pose = around_y(sign(pivot.x) * (sin(3.0 * t) * .13 + .065 + hit * .15 + open * .38));
+				pose *= around_x(-open * .51);
 			}
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 			else if (part == 21) { pose = around_z(1.7 * t); }
 			else if (part == 22) { offset.y += 0.038 * sin(t * 5.0 + pivot.z); }
 			else if (part == 23) { pose = around_y(t * 4.3); }
@@ -555,10 +588,15 @@ void vertex() {
 				offset.y += fall * 0.061 * cos(t * 3.47 + VERTEX.x * 5.5);
 				offset.z += fall * 0.105 * cos(t * 3.24 + VERTEX.y * 6.8);
 			}
+#endif
 			else if (part == 27 || part == 28 || part == 50) {
 				float swing = (part == 27 ? 1.0 : -1.0);
 				pose = around_x(swing * cos(stride) * (rage ? 0.32 : 0.18) - 0.088 * hit - action * 0.75);
 				pose *= around_z(0.051 * sin(t * 3.0));
+				if (part == 27) {
+					pose *= around_z(-.29 * action);
+					pulse += feedback ? .38 * action : .0;
+				}
 				if (part == 50) {
 					float plume = sin(t * 9.41 + VERTEX.x * 14.43 + VERTEX.z * 5.29);
 					float fall = smoothstep(0.39, 0.98, VERTEX.y - pivot.y + 0.71);
@@ -567,6 +605,7 @@ void vertex() {
 					pulse += feedback ? 0.36 * plume : 0.0;
 				}
 			}
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 			else if (part == 29) {
 				float fall = min(1.0, length(VERTEX - pivot) * 2.1);
 				offset.y += fall * sin(4.44 * t + VERTEX.z * 7.0) * 0.043;
@@ -576,12 +615,14 @@ void vertex() {
 				pose = around_x(0.13 * sin(t * 3.0) + 0.18 * gait);
 				offset.y += 0.1 * cos(t * 2.63);
 			}
+#endif
 			else if (part == 31) {
 				float swing = t * (rage ? 3.05 : 2.35) + sign(pivot.x) * 1.32 + pivot.z;
-				pose = around_z(sign(pivot.x) * (0.51 * sin(swing) + 0.16 * cos(swing * 0.5) + 0.06 + action * 0.29));
+				pose = around_z(sign(pivot.x) * (.48 * sin(swing) + .15 * cos(swing * .5) + .06 + action * .57));
 				pose *= around_y(sign(pivot.x) * 0.21 * cos(swing));
 			}
 			else if (part == 32) { pose = around_y(t * 0.49); }
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 			else if (part == 33) { pose = around_z(sign(pivot.x) * sin(t * 7.03) * 0.37); }
 			else if (part == 34) {
 				offset.y += 0.066 * sin(t * 3.33 + pivot.z * 2.04);
@@ -621,7 +662,7 @@ void vertex() {
 				pose[0].x += swell.x;
 				pose[1].y += swell.y;
 				pose[2].z += swell.z;
-				if (part == 42) { pose[1].y *= 1.0 - 0.91 * smoothstep(0.976, 0.998, cos(1.93 * t)); }
+				if (part == 42) { pose[1].y *= 1.0 - 0.91 * smoothstep(0.976, 0.998, cos(1.93 * t + 1.33)); }
 				if (part == 43) { offset += 1.44 * air * (pivot - anchor); }
 			}
 			else if (part == 44) {
@@ -680,6 +721,7 @@ void vertex() {
 				pose *= around_x(-0.63 * action + 0.16 * cos(t * 3.74));
 				offset.y += action * 0.11;
 			}
+#endif
 			else if (part == 57 || part == 58 || part == 62) {
 				float spring = 0.037 * sin(2.0 * stride + 0.54) + 0.021 * breath;
 				if ((flags & 128) != 0) {
@@ -726,6 +768,7 @@ void vertex() {
 				pose *= around_y(sign(pivot.x) * 0.17 * cos(phase));
 				offset.y = 0.087 * step_height;
 			}
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 			else if (part == 63 || part == 64) {
 				float bop = .088 * cos(2.0 * stride) - .11 * hit;
 				pose = around_z(0.12 * gait);
@@ -769,19 +812,21 @@ void vertex() {
 				offset.z -= .17 * flight;
 				pose *= 1. - .86 * flight;
 			}
+#endif
 			else if (part >= 96 && part < 150) {
 				#include "res://units/wild_motion.gdshaderinc"
 			}
 			else if (part >= 150 && part < 200) {
 				#include "res://units/toy_motion.gdshaderinc"
 			}
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 			else if (part >= 280 && part < 320) {
 				#include "res://units/abyss_motion.gdshaderinc"
 			}
+#endif
 			else if (part >= 320 && part < 336) {
 				#include "res://units/abyss_boss.gdshaderinc"
 			}
-#endif
 		}
 		if (family == 2 || (family == 4 && lineage != 7)) {
 			offset.y += 0.096 * sin(t * 3.0);
@@ -803,6 +848,28 @@ void vertex() {
 			mat3 recoil = around_x(swing - (chassis ? .071 : .109) * hit) * around_z(lean);
 			offset += recoil * (pivot - waist) - (pivot - waist);
 			pose = recoil * pose;
+		}
+		// Preserve the ground plane and formation order. The visual reaction
+		// uses the same eased hit envelope as the material, even on WebGL.
+		if (!giant && hit > .0) {
+			if (family == 1) {
+				offset.y += .055 * hit;
+				offset.x += .047 * hit * gait;
+			} else if (family == 2) {
+				offset.y -= .084 * hit;
+			} else if (family == 3 || family == 5) {
+				// Braced shells settle on their treads. Broods squash and rebound.
+				float drop = (family == 3 ? .054 : .116) * hit;
+				offset.y -= (pivot.y + offset.y) * drop;
+				pose[0].y *= 1.-drop;
+				pose[1].y *= 1.-drop;
+				pose[2].y *= 1.-drop;
+			} else if (family == 4) {
+				offset.y += .091 * hit;
+				offset.z -= .06 * hit;
+			} else {
+				offset.z -= .068 * hit;
+			}
 		}
 		offset.z -= (giant ? 0.024 : 0.056) * hit;
 		if (stun && feedback) { offset.x += 0.028 * sin(t * 32.0); }
@@ -981,6 +1048,31 @@ void fragment() {
 			EMISSION += pigment * (sparkle + rim * .52) * pulse;
 			ALBEDO = mix(ALBEDO, pigment * 1.16 + glaze * .18, edge);
 		}
+	}
+	// A voxel sun and the gate use existing finishes in this workshop only.
+	// Opaque depth keeps both readable through the cage, even on WebGL.
+	if (family == 0 && lineage == 14 && coat == 10) {
+		float spot = stipple(floor(paint_position * 1.28));
+		float fire = smoothstep(.16,.91,spot) * (.42 + .58 * footprint);
+		vec3 plasma = mix(vec3(.34,.007,.0002), vec3(1.,.241,.005),fire);
+		plasma += vec3(.51,.42,.08) * (smoothstep(.87,.98,spot) * footprint + .7 * rim);
+		ALBEDO = .21 * plasma;
+		EMISSION = plasma * (1.18 + min(1.58,pulse));
+	} else if (family == 0 && lineage == 14 && coat == 8) {
+		// Unbroken local coordinates across the stepped, rotating disk.
+		vec2 q = (paint_position.xy - vec2(0.,23.)) * .088;
+		float radius = length(q);
+		float turns = atan(q.y, q.x + .0001);
+		float v = sin(5. * turns - 19. * radius + sin(3. * turns + 9. * radius));
+		float swirls = .5 + .5 * sin(8. * turns - 38. * radius + 2.7 * v);
+		float crest = smoothstep(.19,.81,radius) * (1. - smoothstep(.8,1.11,radius));
+		float fire = (swirls * .25 + .25 * v + .51) * crest;
+		vec3 ether = mix(vec3(.015,.0001,.038),vec3(.56,.011,.95),fire);
+		ether += vec3(.91,.14,.61) * smoothstep(.57,.92,fire);
+		ether += vec3(.63,.13,.57) * smoothstep(.83,.99,swirls) * crest * footprint;
+		ALBEDO = vec3(.006,.0007,.022);
+		EMISSION = ether * (1.03 + min(1.4,pulse)*.6);
+		SPECULAR = .0;
 	}
 	if (coat == 9) {
 		float fog = sin(0.46 * paint_position.y - .38 * paint_position.x + .34 * sin(paint_position.z));

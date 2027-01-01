@@ -18,7 +18,7 @@ mat3 rotate_box(float a,float b){
 }
 
 void vertex() {
-	float age = moment-INSTANCE_CUSTOM.x;
+	float age = moment-MODEL_MATRIX[2].z;
 	float t = age*INSTANCE_CUSTOM.y;
 	float param = INSTANCE_CUSTOM.w;
 	int mode = int(INSTANCE_CUSTOM.z+0.5);
@@ -30,7 +30,7 @@ void vertex() {
 		vec3 p = MODEL_MATRIX[3].xyz;
 		vec3 v = MODEL_MATRIX[0].xyz;
 		vec3 scale = MODEL_MATRIX[1].xyz;
-		vec3 rgb = MODEL_MATRIX[2].xyz;
+		vec3 rgb = vec3(MODEL_MATRIX[2].xy,INSTANCE_CUSTOM.x);
 		float fade = 1.-t;
 		float seed = float(INSTANCE_ID % 199)*2.39996;
 		float lum = 1.;
@@ -83,11 +83,17 @@ void vertex() {
 			p.y+=param*4.*t*(1.-t);
 			orient=point_along(v+vec3(0.,4.*param*(1.-2.*t),0.));
 			lum=2.2*flash_gain;
-		} else if(mode==6) {
+		} else if(mode==6 || mode==15) {
 			// Fading segment between fixed endpoints.
 			p+=v*.5;
 			orient=point_along(v);
 			scale.xy*=.13+.87*pow(fade,.68);
+			if(mode==15){
+				// Offset the bright lips to either side of the sun's dark chord.
+				vec3 side=cross(v,INV_VIEW_MATRIX[2].xyz);
+				p+=side*scale.y*inversesqrt(max(.00001,dot(side,side)));
+				scale.y=scale.x;
+			}
 			scale.z=length(v)+.012;
 			lum=param*(.53+.47*fade)*flash_gain;
 		} else if(mode==7) {

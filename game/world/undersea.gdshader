@@ -70,9 +70,9 @@ void vertex() {
 			VERTEX.y += .064*shade*(1.0+sin(phase-.613));
 			shade = .097;
 		}
-		pigment = COLOR.rgb * (1.0-shade*(1.0-w));
+		pigment = (OUTPUT_IS_SRGB ? sqrt(COLOR.rgb) : COLOR.rgb) * (1.0-shade*(1.0-w));
 	} else {
-		pigment = pow((COLOR.rgb+vec3(.055))/1.055,vec3(2.4));
+		pigment = OUTPUT_IS_SRGB ? COLOR.rgb : pow((COLOR.rgb+vec3(.055))/1.055,vec3(2.4));
 		lustre = 0.0;
 		nacre = 0.0;
 	}

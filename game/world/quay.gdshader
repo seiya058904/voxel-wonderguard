@@ -7,7 +7,7 @@ varying vec3 stone;
 varying float lamp;
 
 void vertex() {
-	stone = pow((COLOR.rgb + vec3(0.055))/1.055,vec3(2.4));
+	stone = OUTPUT_IS_SRGB ? COLOR.rgb : pow((COLOR.rgb + vec3(0.055))/1.055,vec3(2.4));
 	lamp = UV.x;
 }
 

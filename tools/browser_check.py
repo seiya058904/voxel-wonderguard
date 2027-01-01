@@ -1,4 +1,4 @@
-"""Run against an actual export in a fresh Chrome profile. Read back only
+"""Run against an actual export in a fresh browser profile. Read back only
 this test context's Godot IndexedDB files. No game hooks or save injection.
 First generate controls.json with res://qa/interaction_bench.gd at 1600x900.
 """
@@ -13,6 +13,8 @@ parser.add_argument("url")
 parser.add_argument("label")
 parser.add_argument("--campaign", action="store_true")
 parser.add_argument("--smoke", action="store_true")
+parser.add_argument("--browser", choices=("chrome", "msedge", "firefox", "webkit"), default="chrome")
+parser.add_argument("--executable", type=Path, help="Override the selected Playwright browser executable")
 args = parser.parse_args()
 folder = Path("evidence/v11") / args.label
 folder.mkdir(exist_ok=True, parents=True)
@@ -99,11 +101,12 @@ def boot():
 
 def guide():
     click(360,536,1200)
-    click(690,740)
+    click(690,710)
     click(1434,623,300)
     shot("guide")
     click(673,90)
-    click(832,743,230)
+    click(934,90)
+    click(832,700,230)
     key("Enter",1000)
     shot("boss")
     key("Escape",350)
@@ -111,15 +114,16 @@ def guide():
 
 def matrix():
     guide()
-    for i in ([7] if args.smoke else range(8)):
+    for i in ([7] if args.smoke else range(len(routes))):
         for d in ([0] if args.smoke else range(3)):
             click(362, 444 if not visited else 518,450)
-            click(287,156.5 + 51*i,750)
+            click(316 if i<6 else 464,90,240)
+            click(287,165+68*(i%6),750)
             if d==0:shot(f"map-{i}")
             click(194+128*d,569)
             key("Enter",830)
             key("1")
-            x,y=[(628,457),(592,481),(592,493),(592,493),(592,481),(640,481),(580,517),(592,481)][i]
+            x,y=routes[i][0]["x"],routes[i][0]["y"]
             click(x,y,230)
             click(x,y,190)
             key("u",200)
@@ -204,8 +208,16 @@ def campaign():
 
 with sync_playwright() as pw:
     start=time.monotonic()
-    browser=pw.chromium.launch(channel="chrome",headless=True,args=["--enable-gpu","--use-angle=d3d11"])
-    log("Chrome "+browser.version)
+    launch = {"headless": True}
+    if args.executable:
+        launch["executable_path"] = str(args.executable)
+    if args.browser in ("chrome", "msedge"):
+        if not args.executable:
+            launch["channel"] = args.browser
+        browser = pw.chromium.launch(args=["--enable-gpu","--use-angle=d3d11"], **launch)
+    else:
+        browser = getattr(pw, args.browser).launch(**launch)
+    log(args.browser+" "+browser.version)
     page=browser.new_page(viewport={"width":1280,"height":720})
     page.on("console",console)
     page.on("pageerror",lambda e: issues.append(str(e)))

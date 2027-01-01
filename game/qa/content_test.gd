@@ -58,21 +58,31 @@ func catalog()->void:
 	for name in Audio.TRACKS+Audio.BEDS+["valley"]:bank(name,".ogg")
 	for name in Audio.GAIN:bank(name,".wav")
 	for group in Audio.VOICES:
-		check(Audio.VOICES[group].size()>=n,"Sound set "+group)
+		var voices:=n
+		if group!="crack":
+			voices=0
+			for group_data in Battle.Arsenal.TRAITS:
+				if group_data.has("mortar" if group=="impact" else group):voices+=1
+		check(Audio.VOICES[group].size()==voices,"Sound set "+group)
 		for sample in Audio.VOICES[group]:bank(sample,".wav")
-	for lane in [Cast.TOWER_STYLES,Cast.FOE_STYLES,Ink.DECK,Foil.ESSENCE,Foil.GLYPH,Foil.WARNING,Foil.LANDING,Foil.STATIONS,Foil.TRIM,Foil.SHELLS]:
+	check(Cast.TOWER_STYLES.size()==Battle.TOWER_COUNT,"Tower coverage")
+	for lane in [Cast.FOE_STYLES,Cast.BOSS_STYLES,Foil.ESSENCE,Foil.GLYPH,Foil.WARNING,Foil.LANDING,Foil.STATIONS,Foil.TRIM,Foil.SHELLS]:
 		check(lane.size()>=n,"Skin coverage "+str(lane.size())+"/"+str(n))
-	for skin in n:
-		if skin>=Ink.DECK.size():continue
-		var sheet:Image=Ink.DECK[skin].get_image()
-		check(sheet.get_size()==Vector2i(1568,1344),"Icon size "+str(skin))
+	for skin in Battle.TOWER_COUNT:
+		var atlas:=Ink.portraits(skin)
+		check(atlas!=null,"Missing portraits "+str(skin))
+		if not atlas:continue
+		var sheet:Image=atlas.get_image()
+		var cols:=7 if skin<n else 6
+		var rows:=6 if skin<n else 5
+		check(sheet.get_size()==Vector2i(224*cols,224*rows),"Icon size "+str(skin))
 		if sheet.is_compressed():sheet.decompress()
-		for y in 6:
-			for x in 7:
+		for y in rows:
+			for x in cols:
 				var icon:=sheet.get_region(Rect2i(224*x,224*y,224,224))
 				var used:=icon.get_used_rect()
 				var label:="%d : %d, %d"%[skin,x,y]
-				if x==6 and y<5:
+				if y<5 and (x==6 or not Battle.Arsenal.TRAITS[skin].has(Cast.TOWERS[x])):
 					check(not used.has_area(),"Stray icon "+label)
 					continue
 				check(mini(used.size.x,used.size.y)>25 and maxi(used.size.x,used.size.y)>=195,"Empty icon "+label)
@@ -81,6 +91,8 @@ func catalog()->void:
 				check(not thumbnails.has(key),"Duplicate icon "+label+" identical with "+str(thumbnails.get(key,"")))
 				thumbnails[key]=label
 				icons+=1
+
+	check(icons==Battle.Arsenal.UNIT_COUNT*5+n*7,"Incomplete icon set")
 
 func site(seed_point:Vector2)->Vector2:
 	var winning:=Vector2.INF

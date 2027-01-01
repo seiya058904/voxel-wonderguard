@@ -23,7 +23,9 @@ if (part == 150) {
 	float press = smoothstep(.61,.99,sin(t*5.67+pivot.x*5.98+action*2.71));
 	offset.y -= .038 * press;
 	pulse += press*.33;
-} else if (part >= 159 && part <= 164) {
+}
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+else if (part >= 159 && part <= 164) {
 	float concert = sin(t*9.37 + .381*cos(stride));
 	float expand = concert*.144-hit*.117;
 	float scoot = sign(pivot.x)*.242*expand;
@@ -172,3 +174,4 @@ if (part == 150) {
 		pose = swing*pose;
 	}
 }
+#endif

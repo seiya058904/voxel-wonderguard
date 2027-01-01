@@ -10,6 +10,10 @@ static var _billows: ImageTexture3D
 var rng := RandomNumberGenerator.new()
 var cloud := ShaderMaterial.new()
 var veil: ShaderMaterial
+var _banks: MultiMeshInstance3D
+var _sea: MeshInstance3D
+var _sheet: MeshInstance3D
+var _lite: ShaderMaterial
 var drift := ShaderMaterial.new()
 var _puffs := Voxels.new()
 var _air := Voxels.new()
@@ -42,6 +46,14 @@ func build(host: Node3D, land: Layout, mat: Material, chimney: Vector3) -> void:
 	drift.shader = Drift
 	if land.map_id != 2:
 		_sky()
+		_lite = ShaderMaterial.new()
+		_lite.shader = preload("res://world/cloud_lite.gdshader")
+		_lite.set_shader_parameter("billow",_billows)
+		_lite.set_shader_parameter("sunset",land.map_id==1)
+		var plane := Faces.new()
+		plane.top(Vector3(0,-14.93,0),196,196,Color.WHITE)
+		_sheet = plane.attach(host,"Sky sheet",_lite)
+		_sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if land.map_id in [0,6]:
 		cloud.set_shader_parameter("cumulus",true)
 		_high_summer(land.map_id==6)
@@ -55,8 +67,8 @@ func build(host: Node3D, land: Layout, mat: Material, chimney: Vector3) -> void:
 			veil.render_priority = -70
 			var horizon := Faces.new()
 			horizon.top(Vector3(0,-7.579,0),118,118,Color.WHITE)
-			var clouds := horizon.attach(host,"Cloud sea",veil)
-			clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_sea = horizon.attach(host,"Cloud sea",veil)
+			_sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_summits()
 			_autumn()
 		2:
@@ -65,13 +77,18 @@ func build(host: Node3D, land: Layout, mat: Material, chimney: Vector3) -> void:
 				_smoke(chimney)
 		6:
 			_festival_sky(host)
+		Layout.APIARY, Layout.AIRMAIL:
+			cloud.set_shader_parameter("cumulus",true)
+			for i in 13:
+				var a := i*TAU/13.
+				_cloud(Vector3(24.*cos(a),-11.23+1.663*sin(3.*a),26.*sin(a)),2.48)
 		_:
 			_lowlands(host,mat)
 			_summer(land)
 			_smoke(chimney)
-	var bank := _puffs.attach(host, "Cloud banks", cloud, false)
-	if bank:
-		bank.extra_cull_margin = 1.24
+	_banks = _puffs.attach(host, "Cloud banks", cloud, false)
+	if _banks:
+		_banks.extra_cull_margin = 1.24
 	var horizon_mat := mat
 	if land.map_id == 2:
 		horizon_mat = mat.duplicate()
@@ -637,17 +654,25 @@ func _smoke(p: Vector3) -> void:
 		_air.box(p + jitter, Vector3.ONE * rng.randf_range(0.179, 0.414), Color("faeddb"))
 
 func animate(t: float) -> void:
-	cloud.set_shader_parameter("moment", t)
+	if _sheet and _sheet.visible:
+		_lite.set_shader_parameter("moment",t)
+	else:
+		cloud.set_shader_parameter("moment", t)
+		if veil:
+			veil.set_shader_parameter("moment",t)
 	if _mill:
 		_mill.transform = _mill_frame * Transform3D(Basis(Vector3.BACK,-t*0.739),Vector3.ZERO)
-	if veil:
-		veil.set_shader_parameter("moment",t)
-	drift.set_shader_parameter("moment", t)
+	if _pollen and _pollen.visible:
+		drift.set_shader_parameter("moment", t)
 	if _flight_mat:
 		_flight_mat.set_shader_parameter("moment",t)
 
 func set_quality(q: int) -> void:
 	cloud.set_shader_parameter("samples", [3, 6, 10, 16][q])
+	if _sheet:
+		_sheet.visible = q == 0
+		if _banks: _banks.visible = q > 0
+		if _sea: _sea.visible = q > 0
 	if _distant:
 		_distant.visible = q > 0
 	if _mill:

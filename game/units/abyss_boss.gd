@@ -287,8 +287,8 @@ func _instrument(s:float)->void:
 	mask(0,0,7.461,8.713,8.429,1.159,2.142,FLARE,LIT)
 	joint(S.EYE,Vector3(0,0,7.816))
 	mask(s*-.77,-.078,8.094,5.461,7.231,1.104,1.63,SAFFRON,HOT)
-	box(s*-.354,.041,8.866,2.054,6.973,.762,RED,GEM)
-	box(s*-.379,.086,9.39,.963,5.897,.496,LAMP,HOT)
+	box(s*-.354,.041,8.866,2.39,6.973,.762,NIGHT)
+	box(s*-.379,.086,9.39,.963,5.897,.496,FLARE,Finish.EYE)
 	box(-1.478,1.697,9.39,1.798,1.693,.846,PAPER,LIT)
 	# Reacquire the world-space cranial pivot after leaving the lens.
 	pop()
@@ -317,6 +317,14 @@ func _hydroplane(s:float)->void:
 		box(x,.419,z+width*.491,3.914,thick-.411,2.166,SLATE,FE)
 		box(x,.272,z-width*.451,3.76,thick-.717,1.574,BRONZE,BR)
 		if i%2==0:box(x,thick*.556,z+width*.461,1.224,1.114,1.234,KNIFE,FE)
+	# Colour-coded wingtip lights open with the hydroplanes before launch.
+	push(Vector3(s*23.14,0,-5.93),Vector3(-14,0,s*8))
+	mask(0,0,0,5.38,5.71,10.67,1.36,NIGHT,FE)
+	mask(0,0,2.97,5.59,5.93,1.74,1.16,BRONZE,BR)
+	mask(0,0,5.04,4.71,4.77,2.68,.89,SEA if s>0 else FLARE,LIT)
+	box(0,.27,6.34,2.88,1.88,1.17,PAPER,Finish.EYE)
+	box(0,3.77,-1.41,1.74,5.14,5.31,SUNSET,ARM,Vector3(-31,0,0))
+	pop()
 	pop()
 
 func _faceplates()->void:

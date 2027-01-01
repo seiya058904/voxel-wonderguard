@@ -105,6 +105,15 @@ func _profiles(base:String,land)->void:
 	sim.setup(land.path,1)
 	check(b.checkpoint(sim) and b.has_save_warning(),"other slot success cannot hide campaign conflict")
 	check(Archive.new(base).runs.size()==2,"independent campaign slots")
+	# A late wake may use a free token but must never take a live one.
+	check(a._claim(Time.get_ticks_msec()-1),"late wake claims ready token without another wait")
+	check(not b._claim(Time.get_ticks_msec()-1),"late wake respects live lease")
+	b.prefs.effects=31
+	check(not b.save_profile() and b.fault==Archive.BUSY,"last option edit blocked by peer")
+	check(a._release(),"peer returns token")
+	b.prepare_close()
+	check(Archive.new(base).prefs.effects==31 and b.fault==Archive.SLOT_CHANGED,
+		"close retries the final option without hiding a campaign conflict")
 
 func _put(path:String,value:String)->void:
 	var file:=FileAccess.open(path,FileAccess.WRITE)

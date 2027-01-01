@@ -26,7 +26,10 @@ else if (part <= 166) {
 	offset.y += .017 * sin(3.61*t);
 }
 else if (part == 167) {
-	pose = around_x(.093*windup-.277*kick);
+	// The centre winding drum takes up the bowstring while the two
+	// carriage wheels only rock under recoil.
+	float roll = pivot.z < -.71 ? .24*t + 1.84*windup - 2.44*kick : .093*windup-.277*kick;
+	pose = around_x(roll);
 	offset.y = .0;
 }
 else if (part == 168) {
@@ -41,7 +44,7 @@ else if (part <= 172) {
 	vec3 chin = vec3(.0,1.47,-.19);
 	mat3 nod = around_x(.059 * breath + .13 * windup - .17 * kick);
 	nod *= around_y(.14 * cos(1.69 * t));
-	if (part == 171) { pose[1].y -= .86 * smoothstep(.984,.998,cos(1.93*t+.14)); }
+	if (part == 171) { pose[1].y -= .86 * smoothstep(.984,.998,cos(1.93*t+1.14)); }
 	else if (part == 172) {
 		pose = around_z(.14 * sin(t*4.41+pivot.x*5.91));
 		pose *= around_x(.093 * sin(t*4.19+pivot.z*7.31) + .27*kick);
@@ -77,8 +80,12 @@ else if (part == 177) {
 	offset -= vec3(.0,.061,.219)*kick;
 }
 else if (part == 178) {
-	offset.z += .051*sin(t*4.84) + .054*windup-.14*kick;
-	offset.y += .043*cos(t*4.84) + .071*kick;
+	if (pivot.z < -.73) {
+		pose = around_z(.37+.11*sin(t*6.41)-1.41*windup+1.34*kick);
+	} else {
+		offset.z += .051*sin(t*4.84) + .054*windup-.14*kick;
+		offset.y += .043*cos(t*4.84) + .071*kick;
+	}
 }
 else if (part == 179) {
 	float w = fract(.79*t + 71.*pivot.y + pivot.x);
@@ -92,7 +99,7 @@ else if (part <= 184) {
 	mat3 nod = around_x(.047*breath-.14*windup+.196*kick);
 	nod *= around_y(.12 * cos(1.71*t) + .16*windup);
 	if (part == 181) {
-		pose[1].y -= .87 * smoothstep(.974,.992,cos(2.27*t));
+		pose[1].y -= .87 * smoothstep(.974,.992,cos(2.27*t+.92));
 	} else if (part == 182) {
 		pose = around_y(.13*sin(t*3.67+pivot.x*6.34));
 		pose *= around_x(.09*cos(t*4.74+pivot.z*9.47)+.33*kick);
@@ -137,7 +144,7 @@ else if (part <= 192) {
 	float glance = smoothstep(-.67,.73,sin(1.87*t));
 	mat3 nod = around_x(.094*breath - .14*windup + .112*kick);
 	nod *= around_y((glance-.5)*.61*(1.-windup));
-	if (part == 191) { pose[1].y -= .94 * smoothstep(.979,.996,cos(1.86*t)); }
+	if (part == 191) { pose[1].y -= .94 * smoothstep(.979,.996,cos(1.86*t+1.58)); }
 	if (part == 192) {
 		pose = around_z(sign(pivot.x)*(.073*breath+.13*windup-.31*kick));
 	}
@@ -225,7 +232,7 @@ else if (part <= 211 || part == 219) {
 	vec3 neck = vec3(.0,1.33,-.071);
 	mat3 nod = around_x(.077*breath + .13*windup - .16*kick);
 	nod *= around_y(.11*sin(1.84*t)+.14*windup);
-	if (part == 211) { pose[1].y -= .91*smoothstep(.971,.996,cos(t*1.93)); }
+	if (part == 211) { pose[1].y -= .91*smoothstep(.971,.996,cos(t*1.93+2.19)); }
 	if (part == 219) { pose = around_x(.14*sin(t*3.46+pivot.z*7.34)+.26*kick); }
 	offset += nod*(pivot-neck)-(pivot-neck);
 	pose = nod*pose;

@@ -15,12 +15,14 @@ var rng := RandomNumberGenerator.new()
 var cliff := Faces.new()
 var rock := Voxels.new()
 var moss := Voxels.new()
+var fringe := Voxels.new()
 var paving := Faces.new()
 var supports := Voxels.new()
 var normals := PackedVector2Array()
 var lamps := PackedVector3Array()
 var palette: Array
 var trailing: MultiMeshInstance3D
+var tendrils: MultiMeshInstance3D
 
 func build(host: Node3D, layout: Layout, mat: Material, ground: Material) -> PackedVector3Array:
 	land = layout
@@ -59,6 +61,7 @@ func build(host: Node3D, layout: Layout, mat: Material, ground: Material) -> Pac
 	cliff.attach(host, "Terraces", ground)
 	rock.attach(host, "Basalt", mat)
 	trailing = moss.attach(host, "Trailing moss", mat)
+	tendrils = fringe.attach(host, "Fine tendrils", mat, false)
 	var lane_material: ShaderMaterial
 	if land.map_id == 2:
 		_bake_quay()
@@ -179,7 +182,8 @@ func _weathered_rim(at: Vector3,n: Vector3,span: Vector3,grass: Color,stone: Col
 		var color := grass.lerp(Color("b3d443"),t*.613)
 		moss.sway = .007
 		moss.box(offset,Vector3(.124,.138,.111),color)
-		moss.box(offset+Vector3(0,.063,.019),Vector3(.083,.076,.081),color.lightened(.118))
+		fringe.sway = moss.sway
+		fringe.box(offset+Vector3(0,.063,.019),Vector3(.083,.076,.081),color.lightened(.118))
 	moss.sway = 0.
 
 func _outcrop(edge: Vector3, n: Vector3, span: Vector3, grass: Color) -> void:
@@ -250,29 +254,33 @@ func _ivy(tip: Vector3, span: Vector3, n: Vector3, grass: Color) -> void:
 	var count := rng.randi_range(4, 14)
 	var shadow := grass.lerp(Color("834024") if land.map_id == 1 else Color("315e2d"), 0.622)
 	for k in branches:
+		# Keep a full-length strand per root at every level. The other
+		# strands and sub-pixel leaf glints share a separate detail pass.
+		var vine := moss if k==0 else fringe
 		var p := tip + span * rng.randf_range(-0.75, 0.75)
 		var size := maxi(count - rng.randi_range(0, 5), 3)
 		for j in size:
-			moss.sway = 0.0028 * j
+			vine.sway = 0.0028 * j
 			var w := rng.randf_range(0.088, 0.162) * (1.06 - 0.39 * j / size)
 			p += Vector3.DOWN * 0.118 + span * rng.randf_range(-0.215, 0.211)
-			moss.box(p, Vector3(w, 0.174, w), grass.lerp(shadow, rng.randf_range(0.06, 0.72)))
+			vine.box(p, Vector3(w, 0.174, w), grass.lerp(shadow, rng.randf_range(0.06, 0.72)))
 			if j % 2 == 0:
 				var leaf := p + n * 0.025 + span * (0.399 if j % 4 == 0 else -0.419)
 				if land.map_id==0:
 					leaf = p.lerp(leaf,.727)
-				moss.box(leaf, Vector3(w * 1.14, w, w), grass.lightened(0.06))
+				vine.box(leaf, Vector3(w * 1.14, w, w), grass.lightened(0.06))
 				if land.map_id==0:
 					# A second, lighter layer projects past the stone; tiny yellow
 					# flowers follow the longest threads of ivy down the rock.
 					var outward := leaf+n*.046+Vector3.UP*.032
 					var tilt := Basis(n,.327*sin(p.x*8.873+j))
 					var jade := Color("4b8522").lerp(Color("b0c82a"),.5+.462*cos(j*2.24+tip.z))
-					moss.box(outward,Vector3(w*.869,w*.915,w),jade,tilt)
+					fringe.sway = vine.sway
+					fringe.box(outward,Vector3(w*.869,w*.915,w),jade,tilt)
 					if j>0 and sin(p.x*7.611+p.z*4.803+j*1.189)>.548:
 						var blossom := outward+n*.049
-						moss.box(blossom,Vector3(.083,.089,.078),Color("ffbf21"))
-						moss.box(blossom+Vector3.UP*.041,Vector3(.067,.047,.063),Color("ffe981"))
+						vine.box(blossom,Vector3(.083,.089,.078),Color("ffbf21"))
+						fringe.box(blossom+Vector3.UP*.041,Vector3(.067,.047,.063),Color("ffe981"))
 
 func _vine(cap: Vector3, n: Vector3, span: Vector3, length: float, grass: Color) -> void:
 	var p := cap + n * 0.061 + span * rng.randf_range(-0.5, 0.5)
@@ -291,7 +299,8 @@ func _vine(cap: Vector3, n: Vector3, span: Vector3, length: float, grass: Color)
 		var c := grass.lerp(Color("8aa733"), rng.randf())
 		moss.box(p, Vector3(w, 0.135, w), c)
 		if k % 2 == 0:
-			moss.box(p + span * 0.35, Vector3(w, 0.091, w), c.lightened(0.13))
+			fringe.sway = moss.sway
+			fringe.box(p + span * 0.35, Vector3(w, 0.091, w), c.lightened(0.13))
 
 func _lane() -> void:
 	# Sample the same centreline as the combat simulation. The offset lines are

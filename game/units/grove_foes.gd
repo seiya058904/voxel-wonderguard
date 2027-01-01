@@ -536,6 +536,16 @@ func _cape() -> void:
 			box(end.x,end.y,end.z,2.169,1.136,2.283,DAWN,BR,Vector3(13,0,21*s))
 		_flower(Vector3(s*6.828,0.313,12.618),Vector3(-29,22*s,15),3.487)
 		pop()
+		# Matched acorn clasps swing from the projecting corners of the cape.
+		push(Vector3(s*14.37,28.09,16.76),Vector3(-4,11*s,-8*s))
+		joint(W.MANTLE)
+		link(Vector3(0,1,-2),Vector3(0,-4.18,1.2),1.81,1.64,GOLD,BR)
+		slab(0,-5.75,1.31,6.36,2.91,6.44,1.36,BARK)
+		slab(0,-6.03,1.31,6.57,1.09,6.61,1.31,GOLD,BR)
+		mask(0,-9.11,1.31,5.31,5.6,5.19,1.29,HUSK,GLAZE)
+		box(0,-11.96,1.44,2.86,2.31,2.87,TAWNY,GLAZE,Vector3(0,0,45))
+		box(-1.09,-8.48,3.91,1.36,1.63,.62,DAWN,GLAZE)
+		pop()
 
 func _lichen_face() -> void:
 	joint(W.KING)
@@ -706,6 +716,9 @@ func _staff() -> void:
 		box(point.x*0.869,point.y*0.869,point.z+thickness*0.414,thickness*0.51,
 			maxf(0.942,thickness*0.612),1.087,SAP if j>9 else HONEY,HOT if j>12 else BR,rot)
 		prev = point
+	_leaf(Vector3(-6,5.11,1.8),Vector3(6,-81,23),6.9,4.5,MOSS,GREEN)
+	_flower(Vector3(-5.78,5.37,2.21),Vector3(-24,-13,0),3.98,Color("ff6da2"))
+	_flower(Vector3(-9.36,.22,2.47),Vector3(-18,-18,14),2.21)
 	joint(W.SUN,Vector3.ZERO)
 	box(0,0,0.789,2.437,2.428,2.247,LEMON,HOT,Vector3(0,19,45))
 	for k in 6:
@@ -844,4 +857,6 @@ func _diadem() -> void:
 			var p := root+Vector3(s*(1.281+j%3*1.641),0.479+sin(j*3.714)*0.973,1.083+floorf(j/3.0)*1.707)
 			box(p.x,p.y,p.z,2.627,2.731,2.659,FIG if j%2 else PLUM,GEM,Vector3(17,j*31,22))
 			box(p.x-0.472,p.y+1.197,p.z+0.699,1.184,0.934,1.124,MULBERRY,GEM)
-		_flower(root+Vector3(1.183*s,1.324,5.421),Vector3(-28,s*18,0),2.074)
+		_flower(root+Vector3(1.183*s,1.891,5.427),Vector3(-39,s*18,0),3.52,Color("ff8598"))
+		_flower(root+Vector3(5.737*s,.86,4.286),Vector3(-47,s*26,10),2.57)
+		_flower(root+Vector3(4.671*s,1.62,-1.74),Vector3(-44,s*77,-14),3.12,Color("ff6da2"))

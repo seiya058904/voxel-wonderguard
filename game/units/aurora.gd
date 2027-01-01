@@ -126,6 +126,8 @@ func _stag() -> void:
 	var rune := SURF if path == 0 else Color("b080ed") if path == 1 else COBALT
 	var ice := FROST if path != 1 else SEAFOAM
 	_islet(false)
+	_breaker(Vector3(-7.24, 6.37, -8.01), 145, .76)
+	_breaker(Vector3(7.43, 6.37, -7.58), -9, .63)
 	_conch(rune)
 	# The front shins are straight. The rear pair articulate at the hock.
 	joint(J.FEET)
@@ -150,9 +152,21 @@ func _stag() -> void:
 	for i in 5:
 		var w := 6.35 - i * 0.51
 		box(0, 31.52 + i * 1.74, 5.61 + i * 0.52, w, 2.36, 5.91 - i * 0.32, hide, Finish.PLUSH)
-		box(0, 31.28 + i * 1.74, 8.24 + i * 0.44, w * 0.73, 1.78, 2.41, SNOW, Finish.PLUSH, Vector3(19, 0, 0))
+		box(0, 31.28 + i * 1.74, 8.24 + i * 0.44, w * 0.73, 1.78, 2.41, ice, Finish.PLUSH, Vector3(19, 0, 0))
 		box(0, 31.57 + i * 1.68, 2.29 + i * 0.57, 2.42, 1.84, 3.16, rune, Finish.CRYSTAL, Vector3(-16, 0, 0))
 	for s: int in [-1, 1]:
+		# Tufts of rime overlap the shoulders. Two loose locks stream aft of the neck.
+		for i in 3:
+			box(s * (2.82 - .21 * i), 32.11 + 1.72 * i, 7.2 + .71 * i, 1.83, 3.82, 3.29,
+				ice if i > 0 else rune, Finish.PLUSH, Vector3(-27, s * 14, s * 18))
+		var root := Vector3(s * 1.69, 39.82, 4.66)
+		joint(J.HAIR, root)
+		strip([root, root + Vector3(.63 * s, -2.37, -2.76), root + Vector3(.87 * s, -2.71, -5.41),
+			root + Vector3(1.87 * s, -4.16, -7.71), root + Vector3(1.71 * s, -3.46, -9.26)],
+			1.97, 1.67, rune, Finish.CRYSTAL, .28)
+		strip([root, root + Vector3(1.06 * s, -2.13, -2.56), root + Vector3(1.27 * s, -2.14, -5.31),
+			root + Vector3(2.11 * s, -3.81, -7.77)], 1.14, 1.26, ice, Finish.PLUSH, .47)
+		joint(J.BODY)
 		push(Vector3(s * 4.18, 28.35, -3.43), Vector3(0, s * 90, 0))
 		motif(SWIRL, Vector3(0, 0, 0.14), 0.64, 0.46, rune, Finish.CRYSTAL)
 		box(-s * 4.54, -0.45, 0.22, 1.78, 5.19, 0.69, GOLD, BR, Vector3(0, 0, -s * 11))
@@ -160,12 +174,19 @@ func _stag() -> void:
 		pop()
 		link(Vector3(s * 3.65, 30.03, 3.24), Vector3(s * 3.86, 27.81, 8.93), 1.07, 1.33, GOLD, BR)
 		link(Vector3(s * 3.96, 27.81, 8.93), Vector3(0, 27.01, 9.61), 0.92, 1.16, GOLD, BR)
+		link(Vector3(s * 3.77, 31.27, 3.21), Vector3(s * 4.06, 29.11, 8.74), 1.31, 1.73, rune, Finish.CRYSTAL)
+		box(s * 4.09, 29.12, 8.84, 1.82, 1.82, 1.82, GOLD, BR, Vector3(0, s * 30, 45))
 		joint(J.BELL, Vector3(s * 3.97, 27.73, 7.62))
 		box(s * 3.97, 26.56, 7.62, 0.43, 2.48, 0.52, COPPER, BR)
 		box(s * 3.97, 25.26, 7.62, 1.52, 1.29, 1.57, GOLD, BR)
 		joint(J.BODY)
 	box(0, 26.64, 9.57, 2.74, 2.75, 1.61, HONEY, BR, Vector3(0, 0, 45))
 	box(0, 26.6, 10.48, 1.61, 1.61, 0.71, rune, LIT, Vector3(0, 0, 45))
+	joint(J.BELL, Vector3(0, 25.77, 9.87))
+	box(0, 24.99, 9.87, .6, 2.17, .59, COPPER, BR)
+	slab(0, 23.57, 9.87, 2.51, 2.21, 2.49, .45, GOLD, BR)
+	slab(0, 22.48, 9.87, 3.41, .82, 3.46, .61, HONEY, BR)
+	box(0, 21.76, 9.87, 1.06, 1.13, 1.09, COPPER, BR)
 	joint(J.FLAG, Vector3(0, 28.61, -7.82))
 	strip([Vector3(0, 28.61, -7.62), Vector3(0, 28.43, -10.58), Vector3(0, 30.43, -13.42),
 		Vector3(0, 33.21, -13.29), Vector3(0, 34.61, -11.41), Vector3(0, 34.02, -9.79)], 3.67, 3.1, rune, Finish.CRYSTAL, 0.38)
@@ -232,9 +253,11 @@ func _stag_face(hide: Color, horns: Color, ice: Color, rune: Color) -> void:
 	joint(J.STAG, center)
 	slab(0, 40.82, 8.09, 7.71, 5.02, 8.77, 1.42, hide, Finish.PLUSH)
 	slab(0, 42.98, 7.29, 6.21, 2.32, 5.83, 1.11, hide, Finish.PLUSH)
-	mask(0, 40.24, 12.11, 4.56, 3.86, 5.67, 0.87, hide, Finish.PLUSH)
-	box(0, 41.39, 14.78, 2.26, 1.46, 1.24, ABYSS)
-	box(0, 39.32, 14.77, 2.41, 0.41, 0.39, INDIGO)
+	push(Vector3(0, 40.41, 11.42), Vector3(-12, 0, 0))
+	mask(0, 0, .91, 4.56, 3.42, 6.61, .83, hide, Finish.PLUSH)
+	box(0, .81, 4.31, 2.36, 1.31, 1.21, ABYSS)
+	box(0, -.6, 4.24, 2.47, .41, .39, INDIGO)
+	pop()
 	box(0, 43.62, 9.83, 2.64, 2.61, 1.52, GOLD, BR, Vector3(0, 0, 45))
 	box(0, 43.62, 10.74, 1.63, 1.61, 0.67, rune, LIT, Vector3(0, 0, 45))
 	for s: int in [-1, 1]:
@@ -244,14 +267,17 @@ func _stag_face(hide: Color, horns: Color, ice: Color, rune: Color) -> void:
 		box(s * 3.11, 41.62, 11.4, 2.17, 2.28, 1.94, ABYSS, 0, Vector3(0, s * 29, 0))
 		box(s * 3.51, 41.68, 12.13, 1.42, 1.64, 1.07, WAVE, LIT, Vector3(0, s * 29, 0))
 		box(s * 3.74, 41.99, 12.46, 0.74, 0.77, 0.67, FROST, CORE)
-		var points: Array[Vector3] = [Vector3(s * 1.86, 42.91, 6.91), Vector3(s * 4.7, 45.71, 5.12),
-			Vector3(s * 9.08, 46.31, 3.98), Vector3(s * 12.61, 47.87, 2.84),
-			Vector3(s * 14.5, 50.96, 2.54), Vector3(s * 13.73, 54.07, 1.84)]
+		var points: Array[Vector3] = [Vector3(s * 1.86, 42.91, 6.91), Vector3(s * 5.87, 45.71, 5.12),
+			Vector3(s * 11.07, 46.31, 3.98), Vector3(s * 14.89, 47.87, 2.84),
+			Vector3(s * 17.23, 50.96, 2.54), Vector3(s * 16.73, 54.07, 1.84)]
 		strip(points, 1.52, 1.57, SURF if path != 2 else COPPER, Finish.CRYSTAL, 0.52)
+		strip([points[1] + Vector3(0, .65, .41), points[2] + Vector3(0, .67, .41),
+			points[3] + Vector3(0, .55, .41), points[4] + Vector3(0, .44, .33),
+			points[5] + Vector3(0, 1.11, .21)], .81, .78, ice, LIT, .52)
 		for i in 3:
 			var p := points[1 + i]
 			var q := p + Vector3(s * (-0.25 - i * 0.38), 2.31, -1.16)
-			var r := q + Vector3(s * (-1.84 + i * 0.56), 2.04 + i * 0.71, 0.63)
+			var r := q + Vector3(s * (-1.12 + i * .31), 2.04 + i * 0.71, 0.63)
 			var tip_point := r + Vector3(s * 0.6, 2.14 + 0.37 * i, -1.37)
 			strip([p, q, r, tip_point], 1.16, 1.12, horns, LIT, 0.46)
 			strip([q, q + Vector3(s * 1.16, 1.15, 0.33), q + Vector3(s * 1.37, 2.24, 0.21)], 0.76, 0.74, ice, LIT, 0.5)
@@ -260,16 +286,34 @@ func _stag_face(hide: Color, horns: Color, ice: Color, rune: Color) -> void:
 			if rank >= 3:
 				box(tip_point.x, tip_point.y + 0.77, tip_point.z, 1.47, 1.46, 1.51, ice, LIT, Vector3(0, 0, 45))
 		box(s * 2.9, 44.07, 6.32, 2.11, 2.21, 2.43, GOLD, BR, Vector3(0, 0, -s * 41))
-	var star := Vector3(0, 53.74, 5.56)
+	var star := Vector3(0, 56.31, 4.98)
 	joint(J.CRYSTAL, star)
 	for i in 6:
 		push(star, Vector3(-14, 0, i * 60))
-		box(0, 2.42, 0, 0.56, 4.87, 0.59, ice, CORE)
+		box(0, 2.82, 0, .96, 5.77, .87, ice, CORE)
+		box(0, 5.62, 0, 1.41, 1.44, 1.36, horns, Finish.CRYSTAL, Vector3(0, 0, 45))
 		for s in [-1, 1]:
-			box(s * 0.77, 3.52, 0, 0.41, 1.87, 0.53, horns, LIT, Vector3(0, 0, -s * 42))
+			box(s * .86, 3.47, 0, .67, 2.36, .71, horns, LIT, Vector3(0, 0, -s * 42))
 		pop()
-	box(star.x, star.y, star.z, 1.92, 1.93, 1.93, horns, LIT, Vector3(0, 0, 45))
-	tip(star)
+	ring(star.x, star.y, star.z, 2.21, .71, 1.51, rune, Finish.CRYSTAL, 6)
+	box(star.x, star.y, star.z + .61, 2.54, 2.57, 1.73, horns, LIT, Vector3(0, 0, 45))
+	tip(star + Vector3(0, 0, 1.57))
+
+func _hawser(at: Vector3, yaw: float, trim: Color) -> void:
+	# Roller, pressure cheeks and the slack return loop on its outboard face.
+	push(at, Vector3(0, yaw, 0))
+	box(0, -1.96, 0, 7.92, .91, 4.82, WOOD)
+	box(0, 0, 0, 8.31, 1.84, 1.84, ABYSS, FE)
+	for s in [-1, 1]:
+		mask(s * 2.97, .11, 0, 1.43, 4.87, 4.12, .46, COPPER, BR)
+		box(s * 3.78, .11, 0, .67, 2.44, 2.44, trim, BR, Vector3(45, 0, 0))
+	for i in range(-2, 3):
+		box(i * .92, .07, 0, .98, 3.41, 3.41, BONE if i % 2 == 0 else OAK, Finish.PLUSH,
+			Vector3(33 + i * 19, 0, 0))
+	strip([Vector3(-1.94, .31, 1.51), Vector3(-2.34, -.51, 2.76), Vector3(-1.53, -2.71, 3.34),
+		Vector3(1.46, -3.44, 3.41), Vector3(3.71, -2.56, 2.84), Vector3(3.83, .11, .41)],
+		.58, .64, OAK, Finish.PLUSH)
+	pop()
 
 func _lighthouse() -> void:
 	var paint := CRIMSON if path == 0 else Color("bc2538") if path == 1 else Color("175583")
@@ -292,6 +336,23 @@ func _lighthouse() -> void:
 	box(0, 11.66, 7.61, 5.31, 6.12, 1.73, WINE)
 	box(0, 11.77, 8.37, 3.89, 5.74, 0.79, WOOD)
 	box(0, 13.02, 8.86, 2.22, 1.87, 0.42, energy, LIT)
+	box(-1.36, 11.28, 8.96, .54, .64, .49, GOLD, BR)
+	box(0, 15.06, 8.44, 5.87, .84, 2.73, COPPER, BR, Vector3(13, 0, 0))
+	_hawser(Vector3(0, 8.31, 12.27), 0, GOLD)
+	# The fixed ladder finishes at the gallery. Keep its top clear of the rotating lantern.
+	for s in [-1, 1]:
+		box(s * 2.36, 19.48, -9.63, .91, 23.69, .93, WOOD)
+		for y in [10.47, 22.84, 31.42]:
+			box(s * 2.36, y, -9.66, 1.07, 1.1, 1.27, GOLD, BR)
+	for i in 8:
+		box(0, 10.63 + 2.53 * i, -9.63, 4.84, .73, .81, GOLD if i % 3 == 1 else OAK, BR)
+	push(Vector3.ZERO, Vector3(0, -44, 0))
+	ring(0, 7.41, 13.92, 1.05, .54, .73, GOLD, BR)
+	box(0, 4.47, 14.36, .69, 4.51, .81, GOLD, BR)
+	for s in [-1, 1]:
+		link(Vector3(0, 2.32, 14.36), Vector3(s * 2.47, 4.33, 14.36), .74, .89, GOLD, BR)
+		box(s * 2.2, 4.49, 14.36, 1.2, 1.21, .97, HONEY, BR, Vector3(0, 0, 45))
+	pop()
 	slab(0, 26.58, 0, 14.32, 1.74, 14.32, 3.3, ABYSS)
 	slab(0, 27.78, 0, 18.72, 1.31, 18.72, 4.31, GOLD, BR)
 	slab(0, 28.82, 0, 19.31, 1.07, 19.31, 4.24, SNOW)
@@ -299,13 +360,27 @@ func _lighthouse() -> void:
 		push(Vector3.ZERO, Vector3(0, 30 * i, 0))
 		box(0, 30.31, 9.09, 0.71, 3.33, 0.71, COPPER, BR)
 		box(0, 31.91, 9.04, 5.11, 0.62, 0.62, GOLD, BR)
+		if i % 3 == 1:
+			link(Vector3(0, 23.71, 5.03), Vector3(0, 27.07, 8.34), 1.19, 1.46, COPPER, BR)
 		pop()
+	if rank == 1:
+		for s in [-1, 1]:
+			box(s * 9.61, 28.34, 0, 4.11, 1.14, 1.4, GOLD, BR)
+			box(s * 11.23, 26.31, 0, .47, 4.33, .51, COPPER, BR)
+			_lantern(Vector3(s * 11.23, 22.31, 0), .84)
 	joint(J.BODY)
 	slab(0, 30.64, 0, 11.86, 3.76, 11.86, 2.51, WINE)
 	slab(0, 36.19, 0, 10.27, 7.92, 10.27, 2.91, energy, Finish.CRYSTAL)
 	for i in 8:
 		push(Vector3.ZERO, Vector3(0, i * 45 + 22.5, 0))
 		box(0, 35.89, 5.58, 1.02, 8.71, 1.31, ABYSS, FE)
+		box(0, 36.17, 6.16, .51, 6.94, .57, COPPER, BR)
+		pop()
+	for angle in [90, 180, 270]:
+		push(Vector3.ZERO, Vector3(0, angle, 0))
+		box(0, 36.17, 5.16, 3.27, 5.99, .91, WOOD)
+		box(0, 36.17, 5.66, 1.87, 4.88, .56, energy, LIT)
+		box(0, 36.17, 5.99, .67, 3.66, .3, LEMON, CORE)
 		pop()
 	for h in [32.54, 39.78]:
 		slab(0, h, 0, 12.41, 1.17, 12.41, 2.71, GOLD, BR)
@@ -322,9 +397,16 @@ func _lighthouse() -> void:
 	push(Vector3(0, 36.04, 5.39), Vector3(-22, 0, 0))
 	mask(0, 0, 0, 9.21, 9.21, 5.17, 2.14, ABYSS, FE)
 	ring(0, 0, 2.61, 4.13, 1.33, 2.61, GOLD, BR)
-	mask(0, 0, 3.59, 6.76, 6.76, 1.89, 1.43, energy, LIT)
-	box(0, 0, 4.58, 3.41, 3.42, 0.59, LEMON, CORE, Vector3(0, 0, 45))
-	tip(Vector3(0, 0, 4.93))
+	# A stepped Fresnel lens and a projecting storm hood.
+	mask(0, 0, 3.59, 6.76, 6.76, 1.89, 1.43, energy, Finish.VITREOUS)
+	ring(0, 0, 4.57, 2.84, .71, .91, GOLD, BR)
+	box(0, 0, 4.91, 3.41, 3.42, 1.11, LEMON, CORE, Vector3(0, 0, 45))
+	for i in range(-1, 2):
+		push(Vector3.ZERO, Vector3(0, 0, 45 * i))
+		box(0, 4.06, 4.37, 3.43, .91, 3.42, paint)
+		box(0, 4.07, 6.11, 3.51, 1.17, .73, GOLD, BR)
+		pop()
+	tip(Vector3(0, 0, 5.61))
 	if rank >= 2:
 		joint(J.CLOCK)
 		for i in 8:
@@ -381,13 +463,15 @@ func _harbour_gallery(paint: Color, stripe: Color, energy: Color) -> void:
 		box(5.41, 51.17, 0, 2.44, 2.89, 0.61, GOLD, BR, Vector3(0, 0, 45))
 
 func _breaker(at: Vector3, angle: float, size: float) -> void:
+	# Stay on the rock as the weapon turns. Each crest curls and recoils with a shot.
+	joint(J.TIDAL_FOAM)
 	push(at, Vector3(0, angle, 0))
 	var shape := [Vector2(0, 0), Vector2(2, 3), Vector2(3, 6), Vector2(3, 8),
 		Vector2(2, 10), Vector2(0, 11), Vector2(-2, 11), Vector2(-3, 10), Vector2(-4, 9)]
 	for i in 8:
 		var p: Vector2 = shape[i] * size
 		var q: Vector2 = shape[i + 1] * size
-		var tint := SURF.lerp(WAVE, i / 7.0)
+		var tint := SEA.lerp(LIGHTSURF, minf(1., (i + 1.) / 5.))
 		var w := (4.57 - i * 0.41) * size
 		var a := Vector3(p.x, p.y, 0)
 		var b := Vector3(q.x, q.y, 0)
@@ -395,10 +479,17 @@ func _breaker(at: Vector3, angle: float, size: float) -> void:
 		var skin := Vector3((0.67 if i < 4 else 0.12) * w, 0 if i < 4 else w * 0.4, 0.08)
 		link(a + skin, b + skin, w * 0.53, w * 0.47, SNOW if i > 3 else WAVE, Finish.CRYSTAL)
 		if i < 4:
-			link(a + Vector3(0, 0, w * 0.36), b + Vector3(0, 0, w * 0.36), w * 0.31, w * 0.34, SEAFOAM)
+			for s: int in [-1, 1]:
+				var edge := Vector3(-.17 * w, .09, s * w * .36)
+				link(a + edge, b + edge, w * .33, w * .34, LIGHTSURF if i % 2 else SURF)
 		else:
 			box(q.x, q.y + 0.46, 0, 1.67 * size, 1.41 * size, 2.96 * size, SNOW)
+	if size > .8:
+		for i in 3:
+			box((-4.39 + i * 1.9) * size, (11.34 + i * 1.36) * size, .76 - i * .65,
+				size * .87, size * 1.22, size * .91, FROST, LIT, Vector3(-17, 0, -22 + i * 31))
 	pop()
+	joint(J.BASE)
 
 func _whale() -> void:
 	var hide := LAPIS if path == 0 else DEEP if path == 1 else ABYSS
@@ -406,10 +497,10 @@ func _whale() -> void:
 	var cloth := CRIMSON if path == 0 else Color("158887") if path == 1 else Color("523095")
 	var glint := WAVE if path == 0 else SEAFOAM if path == 1 else BEACON
 	_islet(true, false)
-	_breaker(Vector3(-6.74, 6.58, 4.56), -155, 0.96)
-	_breaker(Vector3(6.33, 6.73, 4.21), 8, 0.72)
-	_breaker(Vector3(4.11, 6.51, -7.21), 30, 0.89)
-	_breaker(Vector3(-1.74, 6.45, 8.36), 171, 0.61)
+	_breaker(Vector3(-8.47, 6.58, 3.49), -147, 1.13)
+	_breaker(Vector3(7.93, 6.73, 2.71), 21, .85)
+	_breaker(Vector3(4.11, 6.51, -8.53), 30, .94)
+	_breaker(Vector3(-2.88, 6.45, 8.36), 161, .67)
 	# Harbour stilt house with timber mullions, warm lantern windows and a raised gunwale.
 	joint(J.BODY)
 	slab(0, 16.52, -1.64, 11.31, 19.35, 12.89, 1.64, WOOD)
@@ -432,6 +523,17 @@ func _whale() -> void:
 	slab(0, 26.27, -1.43, 14.96, 1.97, 15.64, 2.48, SHADOW)
 	slab(0, 27.31, -1.43, 15.83, 1.17, 16.15, 2.49, CEDAR)
 	slab(0, 28.1, -1.43, 14.99, 0.77, 15.76, 2.34, OAK)
+	# Stern cabin and hinged hatch behind the mast, above the flukes.
+	mask(0, 21.44, -8.27, 8.21, 7.34, 1.1, .95, SHADOW)
+	mask(0, 21.56, -8.93, 6.72, 5.01, .88, .87, BEACON, LIT)
+	box(0, 21.54, -9.46, 7.1, .52, .51, WOOD)
+	box(0, 18.81, -8.94, 8.61, .76, 1.56, OAK)
+	box(0, 24.44, -9.19, 8.97, 1.03, 2.53, cloth, 0, Vector3(-11, 0, 0))
+	for k in [-1, 1]:
+		box(k * 1.33, 21.56, -9.44, .53, 5.32, .52, CEDAR)
+		box(k * 4.71, 29.4, -8.71, 1.14, 3.17, 1.24, WOOD)
+		box(k * 4.71, 31.01, -8.71, 1.47, 1.12, 1.55, GOLD, BR)
+	box(0, 30.19, -8.71, 10.28, .76, .93, OAK)
 	for s: int in [-1, 1]:
 		for z in [-7.47, -2.14, 4.84]:
 			box(s * 6.41, 29.63, z, 1.07, 3.81, 1.23, WOOD)
@@ -523,6 +625,10 @@ func _whale_face(hide: Color, flank: Color, bright: Color) -> void:
 		for i in 4:
 			box(s * (0.91 + i * 2.13), 15.74 + i * 0.64, -15.81 - i * 1.17, 2.21, 2.02 - i * 0.33,
 				5.74 - i * 1.04, hide if i % 2 == 0 else flank, Finish.PLUSH, Vector3(5, s * 22, s * 14))
+		strip([Vector3(s * .71, 14.92, -17.73), Vector3(s * 3.23, 15.89, -18.73),
+			Vector3(s * 6.38, 16.92, -20.23), Vector3(s * 8.14, 18.63, -20.11)],
+			1.56, 1.27, PEARL_BLUE, Finish.PLUSH, .42)
+		box(s * 5.27, 17.61, -18.37, 1.19, .64, 1.44, bright, Finish.CRYSTAL, Vector3(0, 47, s * 23))
 
 func _whale_sail(cloth: Color) -> void:
 	joint(J.BODY)
@@ -593,13 +699,27 @@ func _bow(origin: Vector3, size: float, glint: Color) -> void:
 	mask(0, -0.82, 0, 5.66 * size, 5.51 * size, 6.76 * size, size, WOOD)
 	box(0, 0.44, 3.64 * size, 2.92 * size, 2.17 * size, 16.87 * size, COPPER, BR)
 	box(0, 1.64 * size, 4.31 * size, 3.25 * size, 0.83 * size, 16.46 * size, GOLD, BR)
+	# A pair of axle-mounted brass ratchets sit below the flexible bow arms.
+	if size >= 1.:
+		for s: int in [-1, 1]:
+			push(Vector3(s * 3.08, -.43, .56) * size, Vector3(0, s * 90, 0))
+			mask(0, 0, 0, 4.54, 4.57, 1.07, .82, SHADOW)
+			ring(0, 0, .67, 2.11, .92, .81, GOLD, BR)
+			box(0, 0, 1.22, 1.84, 1.84, 1.31, HONEY, BR, Vector3(0, 0, 45))
+			box(0, 0, 1.97, 1.11, 1.11, .49, glint, LIT)
+			pop()
+	var nock := Vector3(0, 2.84, -2.41) * size
+	joint(J.BALLISTA, nock)
 	for s: int in [-1, 1]:
-		joint(J.LEFT if s < 0 else J.RIGHT, Vector3(0, 0.87, 8.02 * size))
 		strip([Vector3(0, 0.77, 8.73) * size, Vector3(s * 4.31, 1.02, 8.91) * size,
 			Vector3(s * 7.61, 1.38, 7.15) * size, Vector3(s * 9.81, 1.57, 4.13) * size],
 			size * 1.32, size * 1.48, WOOD, 0, 0.67)
 		box(s * 4.31 * size, 1.31 * size, 8.63 * size, 1.58 * size, 2.04 * size, 2.25 * size, GOLD, BR)
-		link(Vector3(s * 9.81, 1.57, 4.13) * size, Vector3(0, 2.71, -2.41) * size, 0.29 * size, 0.28 * size, IVORY)
+		box(s * 9.69 * size, 1.5 * size, 4.21 * size, 1.59 * size, 1.69 * size, 1.94 * size,
+			GOLD, BR, Vector3(0, -s * 33, 0))
+		link(Vector3(s * 9.68, 2.19, 4.17) * size, Vector3(s * 7.51, 2.01, 7.19) * size,
+			size * .64, size * .68, glint, Finish.CRYSTAL)
+		link(Vector3(s * 9.81, 1.57, 4.13) * size, nock, .48 * size, .47 * size, IVORY)
 		if rank >= 3:
 			strip([Vector3(s * 4.12, 1.83, 8.6) * size, Vector3(s * 7.61, 2.92, 6.72) * size,
 				Vector3(s * 9.57, 3.81, 2.08) * size], size, 1.14 * size, GOLD, BR, 0.64)
@@ -609,10 +729,15 @@ func _bow(origin: Vector3, size: float, glint: Color) -> void:
 	box(0, 2.84 * size, 6.28 * size, size * w, size * w, 20.81 * size, glint, LIT)
 	box(0, 2.87 * size, 13.9 * size, size * 1.72 * w, size * 1.72 * w, 1.98 * size, GOLD, BR)
 	for s: int in [-1, 1]:
-		link(Vector3(0, 2.84 * size, reach + 1.19), Vector3(s * 2.43 * size * w, 2.81 * size, reach - 2.91 * size),
-			0.94 * size * w, 0.83 * size * w, glint, LIT)
-	box(0, 2.84 * size, reach + 0.37, size * w, size * w, 2.11 * size, FROST, CORE)
-	tip(Vector3(0, 2.84 * size, reach + 1.37))
+		var hook := Vector3(s * 2.97 * w, 2.84, 14.37) * size
+		link(Vector3(0, 2.84, 18.61) * size, hook, 1.17 * size * w, size * w, glint, LIT)
+		link(hook, Vector3(s * 2.44 * w, 2.84, 16.67) * size, 1.23 * size, 1.34 * size, GOLD, BR)
+		box(s * 1.21 * size, 2.84 * size, -1.81 * size, 1.12 * size, 1.36 * size, 4.41 * size,
+			glint, Finish.CRYSTAL, Vector3(0, -s * 31, 0))
+		if path == 2:
+			link(Vector3(0, 2.84, 18.61) * size, Vector3(0, 2.84 + s * 2.39, 14.1) * size, 1.5, 1.36, BEACON, LIT)
+	box(0, 2.84 * size, reach + .77 * size, 1.47 * size * w, 1.46 * size * w, 3.21 * size, FROST, CORE)
+	tip(Vector3(0, 2.84, 19.91) * size)
 	pop()
 
 func _vent_crab() -> void:
@@ -661,16 +786,20 @@ func _vent_crab() -> void:
 		joint(J.CLAW, Vector3(s * 8.41, 20.11, 1.63))
 		strip([Vector3(s * 8.41, 20.11, 1.63), Vector3(s * 12.48, 21.03, 4.17),
 			Vector3(s * 12.61, 20.23, 9.69)], 3.81, 3.73, WINE)
-		push(Vector3(s * 11.93, 20.71, 10.21), Vector3(-13, s * 6, -s * 14))
+		push(Vector3(s * 11.93, 20.71, 10.21), Vector3(-15 - s * 4, s * 6, -s * 14))
 		mask(0, 0, 0, 6.87, 7.64, 7.31, 1.49, shell)
 		box(0, 0.29, -2.74, 7.13, 5.83, 2.17, ridge, BR)
 		box(s * 2.36, 1.46, 2.33, 2.61, 4.58, 4.23, crust)
 		box(0, -1.17, 5.96, 4.69, 3.62, 6.91, shell, 0, Vector3(9, 0, 0))
-		box(0, -1.57, 9.84, 3.47, 2.03, 3.62, IVORY, 0, Vector3(-23, 0, 0))
+		box(0, -2.66, 9.84, 3.47, 1.86, 3.62, IVORY, 0, Vector3(-22, 0, 0))
+		box(0, -1.98, 11.43, 2.19, 1.42, 1.46, SNOW, 0, Vector3(-31, 0, 0))
+		box(s * 3.4, .16, -.43, 1.04, 3.43, 3.53, ridge, BR, Vector3(45, 0, 0))
+		box(s * 4.04, .16, -.43, .57, 1.81, 1.84, ore, FE, Vector3(45, 0, 0))
 		joint(J.NIPPER, Vector3(0, 1.37, 1.61))
-		mask(0, 3.21, 3.93, 5.37, 4.09, 7.04, 0.96, crust)
-		box(0, 3.26, 7.68, 4.01, 3.41, 3.16, shell, 0, Vector3(25, 0, 0))
-		box(0, 1.41, 10.01, 2.74, 2.09, 3.24, IVORY, 0, Vector3(40, 0, 0))
+		mask(0, 3.52, 3.93, 5.37, 4.09, 7.04, 0.96, crust)
+		box(0, 4.43, 7.68, 4.37, 3.41, 3.16, shell, 0, Vector3(16, 0, 0))
+		box(0, 3.88, 10.01, 3.24, 2.11, 3.24, IVORY, 0, Vector3(24, 0, 0))
+		box(0, 3.17, 11.67, 1.92, 1.37, 1.44, SNOW, 0, Vector3(29, 0, 0))
 		if rank >= 2:
 			box(0, 5.21, 3.81, 4.18, 1.84, 4.62, ridge, BR)
 			box(0, 6.31, 3.88, 2.86, 1.32, 2.64, lava, LIT, Vector3(0, 45, 0))
@@ -678,6 +807,20 @@ func _vent_crab() -> void:
 	# Obsidian caldera doubles as a recoiling mortar.
 	joint(J.BODY)
 	slab(0, 26.29, -1.87, 17.14, 6.38, 15.38, 3.42, ore)
+	_hawser(Vector3(4.27, 17.47, -9.84), 162, ridge)
+	push(Vector3(-3.28, 19.03, -9.11), Vector3(5, 192, 0))
+	mask(0, 0, 0, 8.11, 9.51, 2.14, 1.12, ore, FE)
+	box(0, 0, 1.19, 6.8, 7.56, .79, shell)
+	for s in [-1, 1]:
+		box(s * 3.49, .23, 1.23, 1.12, 8.94, 1.56, ridge, BR)
+		box(0, s * 3.94, 1.24, 6.78, .73, 1.14, ridge, BR)
+	motif(["#...#", ".###.", "##.##", ".###.", "#.#.#"], Vector3(0, 0, 1.74), .99, .54, ridge, BR)
+	pop()
+	for s in [-1, 1]:
+		strip([Vector3(s * 9.21, 20.56, -4.19), Vector3(s * 7.87, 25.13, -9.24),
+			Vector3(s * 5.23, 29.61, -9.11)], 1.26, 1.46, ridge, BR)
+		box(s * 7.87, 25.13, -9.24, 2.43, 2.49, 2.47, ridge, BR)
+		box(s * 7.87, 25.13, -10.54, 1.06, 1.07, .64, ore, FE)
 	for i in 12:
 		push(Vector3(0, 0, -1.89), Vector3(0, 30 * i, 0))
 		var h := 29.16 + 1.27 * (i % 3)
@@ -696,8 +839,21 @@ func _vent_crab() -> void:
 	ring(0, 0, length + 0.26, radius + 0.07, 2.19, 1.72, ridge, BR)
 	ring(0, 0, length - 0.21, radius - 1.66, 1.39, 1.81, ore, FE)
 	ring(0, 0, length - 0.54, radius - 2.69, 0.77, 1.38, lava, LIT)
-	mask(0, 0, length - 2.11, radius * 1.31, radius * 1.31, 0.67, 1.37, lava, LIT)
-	mask(0, 0, length - 1.66, radius * 0.78, radius * 0.78, 0.81, 0.69, LEMON, CORE)
+	mask(0, 0, length - 2.11, radius * 1.31, radius * 1.31, .67, 1.37, lava, Finish.VITREOUS)
+	mask(0, 0, length - 1.66, radius * .67, radius * .67, .81, .69, LEMON, CORE)
+	# A live fuse follows the barrel through the entire recoil stroke.
+	var wick := Vector3(-3.34, radius + .14, length - 5.51)
+	var ember := wick + Vector3(-1.44, 6.39, 3.86)
+	box(wick.x, wick.y, wick.z, 2.58, 2.69, 2.84, ridge, BR, Vector3(0, 0, 26))
+	cable([wick, wick + Vector3(-.93, 2.58, .43), wick + Vector3(-1.67, 4.83, 1.76), ember], .64, BONE, ROPE)
+	for i in 3:
+		box(ember.x, ember.y, ember.z, 1.04, 4.37, 1.06, lava, LIT, Vector3(37 * i, 0, 60 * i))
+	box(ember.x, ember.y, ember.z, 2.27, 2.38, 2.21, LEMON, CORE, Vector3(0, 0, 45))
+	for i in 4:
+		push(Vector3.ZERO, Vector3(0, 0, 45 + i * 90))
+		box(0, radius - .78, length + 1.31, 2.81, 2.71, 2.46, ore, FE, Vector3(-21, 0, 0))
+		box(0, radius - 1.11, length + 2.66, 1.37, 1.97, .91, lava, LIT, Vector3(-21, 0, 0))
+		pop()
 	tip(Vector3(0, 0, length + 1.63))
 	if rank >= 3:
 		for i in 8:
@@ -743,21 +899,27 @@ func _ray() -> void:
 	var vein := Color("725ad6") if path == 0 else SEA if path == 1 else Color("7238b5")
 	var enamel := HONEY if path != 1 else ICE
 	_islet(false)
-	_breaker(Vector3(4.37, 7.47, -3.26), -37, 0.96)
-	_breaker(Vector3(-6.44, 7.38, -2.44), 166, 0.77)
-	# A moving vortex. Air gaps leave a readable silhouette below the wings.
-	joint(J.BEARING)
-	for i in 3:
-		push(Vector3.ZERO, Vector3(0, i * 120, 0))
-		for k in 7:
-			var yaw := k * 24
-			push(Vector3(0, 7.17 + k * 2.89, 0), Vector3(0, yaw, 0))
-			var d := 6.74 - sin(k * 0.53) * 3.97
-			var shade := SEA.lerp(flash, k / 7.0)
-			box(0, 1.17, d, 5.91 - k * 0.47, 3.16, 2.97, shade, Finish.CRYSTAL, Vector3(0, 0, 29))
-			box(1.86, 0.74, d + 1.31, 1.84, 1.91, 1.46, ICE, Finish.CRYSTAL)
+	_breaker(Vector3(7.37, 7.1, -4.26), -37, .88)
+	_breaker(Vector3(-7.74, 7.1, -2.44), 166, .77)
+	_breaker(Vector3(1.78, 6.73, 8.04), 15, .49)
+	# Twisted ribbons of scud around the dark eye, traced by two continuous white caps.
+	joint(J.ORBIT)
+	for i in 5:
+		for k in 9:
+			push(Vector3(0, 7.8 + k * 2.33, 0), Vector3(0, i * 72 + k * 20, 0))
+			var d := 5.18 - sin(k * .42) * 2.39
+			var shade := DEEP.lerp(LIGHTSURF, .33 + k * .061 + (i % 2) * .093)
+			box(0, 0, d, d * 1.53, 3.51, 3.44, shade, Finish.CRYSTAL, Vector3(0, 0, -28))
+			box(d * .38, -.17, d + 1.28, 1.34, 3.66, 1.31, SURF, Finish.CRYSTAL, Vector3(0, 0, -31))
 			pop()
-		pop()
+	for i in 2:
+		for k in 15:
+			var y := 7.54 + k * 1.37
+			var d := 7.57 - sin(k * .25) * 2.48
+			push(Vector3(0, y, 0), Vector3(0, i * 180 + k * 29, 0))
+			box(0, 0, d, .54 * d + .36, 1.29, 1.47, FROST if k % 4 == 0 else WAVE,
+				Finish.CRYSTAL, Vector3(0, 0, 24))
+			pop()
 	joint(J.COUNTER)
 	for i in 5:
 		push(Vector3.ZERO, Vector3(0, 72 * i, 0))
@@ -824,20 +986,49 @@ func _ray() -> void:
 				Vector3(1.03, -5.11, 0.47), Vector3(-1.04, -9.46, 0.71)],
 				1.31, 1.33, flash, LIT, 0.49)
 			pop()
+	# The forked tail is itself the arrester. Both electrodes and the arc ride
+	# one continuous undulating joint, so the bolt cannot drift off their tips.
 	joint(J.RAY_TAIL, Vector3(0, 34.46, -6.27))
-	strip([Vector3(0, 34.46, -6.27), Vector3(0, 34.43, -11.29), Vector3(0, 36.81, -15.71),
-		Vector3(0, 41.61, -16.41), Vector3(0, 45.31, -13.56), Vector3(0, 45.56, -9.87)],
-		3.57, 3.64, cloak, Finish.PLUSH, 0.25)
-	box(0, 45.57, -9.63, 2.84, 2.73, 2.84, flash, LIT, Vector3(0, 0, 45))
+	for s in [-1, 1]:
+		var knee := Vector3(s * 8.64, 38.88, -15.51)
+		var terminal := Vector3(s * 6.64, 47.41, -9.81)
+		strip([Vector3(s * 1.51, 34.46, -5.91), Vector3(s * 5.57, 33.91, -11.64),
+			Vector3(s * 8.11, 35.18, -14.79), knee, Vector3(s * 9.47, 43.73, -14.37),
+			Vector3(s * 8.61, 46.37, -12.03), terminal], 3.37, 3.17, cloak, Finish.PLUSH, .44)
+		strip([Vector3(s * 2.11, 35.81, -6.17), Vector3(s * 5.71, 35.32, -11.71),
+			Vector3(s * 8.19, 36.16, -14.74), knee + Vector3(0, 0, .97)],
+			1.31, 1.13, vein, Finish.CRYSTAL, .68)
+		box(knee.x, knee.y, knee.z, 2.92, 1.37, 2.94, GOLD, BR, Vector3(13, 0, -s * 14))
+		push(terminal, Vector3(17, -s * 41, 0))
+		box(0, 0, 0, 3.11, 3.12, 1.39, GOLD, BR, Vector3(0, 0, 45))
+		box(0, 0, 1.84, 2.87, 2.87, 2.66, tips, Finish.CRYSTAL, Vector3(0, 0, 45))
+		box(0, 0, 2.16, 1.89, 1.89, 3.21, flash, LIT, Vector3(0, 0, 45))
+		if s == 1:
+			box(0, 0, 2.43, 3.26, 3.27, 1.78, flash, LIT, Vector3(0, 0, 45))
+			box(0, 0, 3.67, 2.34, 2.32, 1.5, ICE, LIT, Vector3(0, 0, 45))
+			box(0, 0, 4.93, 1.16, 1.22, 2.11, ICE, CORE)
+		pop()
+	strip([Vector3(-5.21, 46.98, -7.41), Vector3(-3.24, 49.34, -7.28), Vector3(-2.12, 48.67, -7.34),
+		Vector3(-.44, 50.56, -7.11), Vector3(1.37, 47.11, -7.26), Vector3(2.21, 47.89, -7.12),
+		Vector3(4.13, 46.57, -7.18)], .55, .59, flash, LIT)
 	joint(J.MANTA)
+	push(Vector3(0, 37.54, 4.56), Vector3(90, 0, 0))
+	ring(0, 0, 0, 4.53, 1.04, 2.21, GOLD, BR)
+	ring(0, 0, -.86, 3.41, .82, 1.17, flash, LIT)
+	pop()
 	for s: int in [-1, 1]:
 		strip([Vector3(s * 3.54, 35.49, 5.17), Vector3(s * 4.76, 38.89, 3.83),
 			Vector3(s * 4.37, 41.47, 4.36), Vector3(s * 2.94, 44.36, 5.31)], 1.74, 1.91, GOLD, BR, 0.51)
-		box(s * 2.93, 44.38, 5.34, 1.39, 1.42, 1.37, enamel, LIT)
+		box(s * 2.93, 44.38, 5.34, 1.97, 1.87, 1.93, enamel, LIT)
+		link(Vector3(s * 4.18, 41.37, 4.51), Vector3(s * 6.77, 45.81, 3.41), 1.64, 1.74, GOLD, BR)
+		box(s * 6.83, 46.36, 3.47, 1.77, 2.71, 1.77, flash, Finish.CRYSTAL, Vector3(0, 0, -s * 31))
 	var orb := Vector3(0, 43.07, 6.01)
 	joint(J.JEWEL, orb)
 	slab(0, 43.07, 6.01, 4.39, 4.69, 4.39, 0.91, flash, LIT)
 	box(0, 43.07, 6.03, 2.59, 5.21, 2.61, ICE, CORE, Vector3(0, 0, 45))
+	for s in [-1, 1]:
+		box(0, 43.07 + s * 2.87, 6.01, 2.67, 1.27, 2.61, enamel, Finish.CRYSTAL)
+		box(0, 43.07 + s * 3.97, 6.01, 1.31, 1.97, 1.31, flash, LIT)
 	tip(orb)
 	if path == 1:
 		joint(J.ORBIT)
@@ -893,6 +1084,15 @@ func _coral() -> void:
 	slab(0, 25.01, 0, 11.54, 1.79, 8.81, 2.21, GOLD, BR)
 	slab(0, 24.39, 0, 11.94, 1.21, 9.07, 2.27, shell)
 	slab(0, 31.09, 0, 11.21, 1.71, 8.98, 2.28, shell)
+	# The scalloped mantle stays open at the sweep of the tail.
+	for i in range(-4, 6):
+		push(Vector3.ZERO, Vector3(0, i * 31 + 7, 0))
+		box(0, 21.39, 5.88, 3.52, 7.01, 1.59, hair if i % 2 else shade,
+			Finish.CRYSTAL, Vector3(-22, 0, 0))
+		box(0, 18.34, 7.19, 3.57, .83, 1.61, GOLD, BR, Vector3(-22, 0, 0))
+		box(0, 22.53, 6.51, 3.66, 4.23, 1.38, hair.lightened(.11), Finish.CRYSTAL, Vector3(-36, 0, 0))
+		box(0, 20.83, 7.74, 3.69, .73, 1.4, pearl, Finish.PORCELAIN, Vector3(-36, 0, 0))
+		pop()
 	box(0, 28.87, 3.89, 3.24, 3.14, 1.52, GOLD, BR, Vector3(0, 0, 45))
 	box(0, 28.87, 4.91, 2.04, 2.06, 1.11, flame, LIT, Vector3(0, 0, 45))
 	slab(0, 37.01, -0.26, 14.02, 11.61, 12.86, 2.56, skin, Finish.PLUSH)
@@ -910,6 +1110,14 @@ func _coral() -> void:
 		box(x * 0.93, y - 1.73, z - 5.16, 1.84, 3.96, 4.27, hair, Finish.PLUSH, Vector3(-24, 0, 0))
 		box(x * 1.09, y - 6.47, z - 8.34, 1.88, 6.43, 2.74, hair if i % 2 else shade,
 			Finish.PLUSH, Vector3(11, 0, 0))
+	for i in 5:
+		var x := (i - 2) * 2.23
+		var origin := Vector3(x, 40.33, -7.14)
+		joint(J.HAIR, origin)
+		strip([origin, Vector3(x * 1.04, 35.56, -7.41), Vector3(x * 1.09, 31.14, -7.71),
+			Vector3(x * 1.21, 26.36 + absf(x) * .26, -6.57), Vector3(x * 1.34, 25.21 + absf(x) * .24, -4.13)],
+			2.79, 2.83, hair if i % 2 else shade, Finish.PLUSH, .77)
+	joint(J.BODY)
 	for i in 7:
 		var x := (i - 3.0) * 1.46
 		var y := 46.96 + (3.0 - absf(i - 3.0)) * 0.72
@@ -919,7 +1127,25 @@ func _coral() -> void:
 	for i in 5:
 		var h := 2.93 + (i % 2) * 1.24
 		box((i - 2) * 2.56, 41.79 - h * 0.42, 6.18 - absf(i - 2) * 0.37, 2.76, h, 3.31, hair, Finish.PLUSH, Vector3(0, 0, 14))
+	# A ridged nautilus comb and pearl festoons visible from the player's rear camera.
+	push(Vector3(0, 42.27, -9.31), Vector3(0, 180, 0))
+	mask(0, 0, 0, 7.97, 7.71, 2.57, 1.91, GOLD, BR)
+	for i in 11:
+		push(Vector3.ZERO, Vector3(0, 0, i * 45))
+		var r := 3.52 - i * .29
+		box(0, r, 1.37 + i * .14, 1.43 + .54 * r, 1.84, 2.57, pearl if i % 2 else BONE, Finish.PORCELAIN)
+		pop()
+	box(0, 0, 3.31, 1.84, 1.84, 1.16, pearl, Finish.CRYSTAL, Vector3(0, 0, 45))
+	pop()
+	joint(J.SASH, Vector3(0, 39.23, -9.17))
+	strip([Vector3(0, 39.23, -9.17), Vector3(.41, 33.41, -9.84), Vector3(-.77, 29.81, -10.68),
+		Vector3(-2.09, 27.51, -10.17)], 1.52, 1.61, pearl, Finish.PLUSH, .66)
 	for s: int in [-1, 1]:
+		joint(J.HAIR, Vector3(s * 6.11, 39.23, -8.57))
+		for i in 7:
+			var x := .51 + 1.04 * i
+			box(x * s, 34.54 + .116 * x * x, -10.22 + x * .082, 1.33, 1.31, 1.29,
+				pearl if i % 3 else HONEY, Finish.CRYSTAL, Vector3(i * 11, 0, 45))
 		joint(J.BODY)
 		box(s * 5.43, 44.37, 5.57, 3.76, 1.09, 1.34, GOLD, BR, Vector3(0, s * 26, s * 4))
 		box(s * 4.66, 44.31, 6.28, 1.46, 1.39, 1.44, pearl, Finish.CRYSTAL)
@@ -947,6 +1173,8 @@ func _coral() -> void:
 			Vector3(s * 8.21, 29.14, 5.16)], 2.62, 2.77, pearl, 0, 0.87)
 		box(s * 8.43, 29.27, 5.67, 2.54, 2.67, 2.71, skin)
 		box(s * 7.87, 28.83, 4.14, 2.89, 3.07, 1.17, GOLD, BR, Vector3(-26, 0, 0))
+		box(s * 7.01, 26.39, 2.29, 3.03, 5.97, 3.84, hair, Finish.PLUSH, Vector3(14, 0, s * 12))
+		box(s * 7.76, 24.11, 1.91, 3.26, 1.12, 3.99, GOLD, BR, Vector3(14, 0, s * 12))
 		_branch(Vector3(s * 4.89, 43.96, -1.13), shell, 0.81, s)
 	box(0, 34.61, 7.31, 1.41, 0.37, 0.43, WINE)
 	box(-0.83, 34.89, 7.31, 0.41, 0.42, 0.46, WINE)
@@ -955,12 +1183,23 @@ func _coral() -> void:
 	box(0, 45.02, 6.61, 4.43, 4.44, 1.93, GOLD, BR, Vector3(0, 0, 45))
 	box(0, 45.02, 7.61, 2.63, 2.61, 1.26, flame, LIT, Vector3(0, 0, 45))
 	joint(J.STAFF, Vector3(9.17, 28.96, 6.37))
-	box(9.44, 29.87, 6.32, 1.36, 22.81, 1.37, GOLD, BR)
+	box(9.44, 29.87, 6.32, 1.84, 22.81, 1.81, GOLD, BR)
 	box(9.44, 20.04, 6.32, 2.31, 2.03, 2.38, shell)
-	ring(9.44, 41.71, 6.32, 3.49, 1.26, 1.33, GOLD, BR)
-	mask(9.44, 41.71, 6.38, 5.02, 5.04, 4.89, 1.13, flame, LIT)
-	box(8.67, 42.33, 8.86, 1.63, 1.63, 0.68, SNOW, CORE)
-	tip(Vector3(9.44, 41.71, 8.76))
+	for y in [24.31, 32.57, 36.39]:
+		slab(9.44, y, 6.32, 2.94, 1.09, 2.89, .47, HONEY, BR)
+	mask(9.44, 41.71, 6.38, 5.02, 5.04, 4.89, 1.13, pearl, Finish.PORCELAIN)
+	mask(9.44, 41.71, 6.38, 4.31, 4.42, 5.14, .94, flame, LIT)
+	box(8.67, 42.33, 8.99, 1.63, 1.63, 0.68, SNOW, CORE)
+	for s in [-1, 1]:
+		strip([Vector3(9.44, 36.41, 6.32), Vector3(9.44 + 4.21 * s, 38.67, 6.32),
+			Vector3(9.44 + 5.44 * s, 41.31, 6.32), Vector3(9.44 + 5.36 * s, 44.61, 6.32)],
+			1.87, 1.76, GOLD, BR, .57)
+		strip([Vector3(9.44, 37.09, 7.06), Vector3(9.44 + 4.11 * s, 39.04, 7.06),
+			Vector3(9.44 + 5.14 * s, 42.48, 7.06)], .96, .91, pearl, Finish.PORCELAIN, .72)
+		box(9.44 + 5.36 * s, 44.74, 6.32, 1.63, 1.67, 1.71, pearl, LIT, Vector3(0, 0, 45))
+	box(9.44, 46.41, 6.32, 2.71, 2.76, 2.47, GOLD, BR, Vector3(0, 0, 45))
+	box(9.44, 46.91, 7.44, 1.93, 1.87, 1.31, flame, LIT, Vector3(0, 0, 45))
+	tip(Vector3(9.44, 41.71, 9.26))
 	joint(J.FLOAT, Vector3(-8.61, 33.06, 6.21))
 	mask(-8.61, 33.06, 6.21, 3.81, 4.06, 3.63, 0.91, pearl, Finish.CRYSTAL)
 	box(-8.66, 33.06, 8.01, 2.81, 2.67, 0.73, flame, LIT, Vector3(0, 0, 45))

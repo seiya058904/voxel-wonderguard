@@ -20,7 +20,7 @@ else if (part <= 116) {
 	vec3 hinge = vec3(0., 1.26, -.16);
 	offset += coil * (pivot - hinge) - (pivot - hinge);
 	offset.y += rise * (.038 * breath + .072 * windup - .083 * kick);
-	if (part == 115) { pose[1].y -= .77 * smoothstep(.971, .995, cos(1.79 * t)); }
+	if (part == 115) { pose[1].y -= .77 * smoothstep(.971, .995, cos(1.79 * t + 1.17)); }
 	if (part == 116) {
 		pose[2].z = .36 + .72 * smoothstep(-.6, .52, sin(t * 4.63)) + .57 * windup;
 		pose = around_y(.19 * sin(t * 13.68) + .14 * kick) * pose;
@@ -46,7 +46,8 @@ else if (part == 119) {
 
 else if (part == 120) {
 	float a = atan(pivot.x, pivot.z);
-	pose = around_y(a) * around_x(.077 * sin(2.61 * t + a) + .18 * kick - .16 * windup) * around_y(-a);
+	float spread = .08 * sin(2.61 * t + a) + .27 * kick - .19 * windup;
+	pose = around_y(a) * around_x(spread) * around_y(-a);
 	offset.y *= .56;
 }
 else if (part <= 122 || (part == 129 && pivot.y > 1.84)) {
@@ -95,7 +96,8 @@ else if (part <= 132) {
 else if (part == 133) {
 	float sway = sin(2.34 * t + pivot.x * 3.74 + pivot.z * 1.71);
 	vec3 trunk = vec3(.0, 1.47, .0);
-	mat3 drift = around_z(.061 * sway) * around_x(.027 * breath - .103 * kick + .063 * windup);
+	float shake = sin(9.42 * kick) * kick;
+	mat3 drift = around_z(.056 * sway + .042 * shake) * around_x(.027 * breath - .103 * kick + .063 * windup);
 	offset += drift * (pivot - trunk) - (pivot - trunk);
 	pose = drift;
 }
@@ -131,7 +133,7 @@ else if (part <= 145) {
 	glide *= around_z(.064 * sin(t * 2.13));
 	vec3 lift = vec3(.0, .069 * sin(t * 3.31) + .054 * windup + .155 * kick, .0);
 	if (part == 141) {
-		pose[1].y -= .92 * smoothstep(.978, .996, cos(t * 1.97));
+		pose[1].y -= .92 * smoothstep(.978, .996, cos(t * 1.97 + 2.14));
 	} else if (part == 142) {
 		float flap = sin(t * 10.41 - pivot.y * 6.16);
 		pose = around_y(sign(pivot.x) * (.31 * flap + .21 + .43 * windup - .24 * kick));
@@ -148,6 +150,16 @@ else if (part <= 145) {
 	offset += lift + glide * (pivot - flight) - (pivot - flight);
 	pose = glide * pose;
 }
+else if (part == 146 && pivot.y > 1.3) {
+	// The petal tips shed free ice shards. Contract the orbit before
+	// release, then fling them out in a wave around the fairy's waist.
+	mat3 orbit = around_y(t * 1.46 + .34 * windup - .58 * kick);
+	vec3 shard = orbit * pivot;
+	shard.xz *= 1. - .17 * windup + .19 * kick;
+	shard.y += .29 * shard.z + .22 * shard.x + .077 * breath + .13 * windup;
+	offset += shard - pivot;
+	pose = orbit * around_z(.22 * sin(3.87*t+pivot.x) - .31*kick);
+}
 else if (part == 146) {
 	float a = atan(pivot.x, pivot.z);
 	pose = around_y(a) * around_x(.061 * sin(t * 3.11 + a) - .21 * windup + .44 * kick) * around_y(-a);
@@ -163,7 +175,7 @@ else if (part <= 150) {
 		seek *= around_y(.091 * sin(t * 1.68)) * around_z(.064 * sin(t * 1.77));
 		offset += seek * (pivot - stem) - (pivot - stem);
 		if (part == 147 && abs(pivot.x) > .11) {
-			pose[1].y -= .91 * smoothstep(.972, .996, cos(1.57 * t));
+			pose[1].y -= .91 * smoothstep(.972, .996, cos(1.57 * t + .87));
 		} else if (part == 148) {
 			pose = around_z(t * .47 + .16 * windup);
 			offset.z += .041 * sin(t * 4.16) + .109 * windup - .057 * kick;
@@ -202,7 +214,7 @@ else if (part <= 154) {
 		pose = around_y(.09 * cap);
 		offset.y += .031 * cap + .081 * kick;
 	} else if (abs(pivot.x) > .091) {
-		pose[1].y -= .94 * smoothstep(.971, .992, cos(2.61 * t));
+		pose[1].y -= .94 * smoothstep(.971, .992, cos(2.61 * t + 1.49));
 	}
 	offset += nod * (pivot - hinge) - (pivot - hinge);
 	pose = nod * pose;

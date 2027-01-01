@@ -4,6 +4,7 @@ extends SceneTree
 ## instance loop for that number of frames after all geometry has been checked.
 ## Pass -- guards 6 to isolate all 30 forms of the seventh tower style.
 const Cast := preload("res://units/cast.gd")
+const Arsenal := preload("res://sim/arsenal.gd")
 const Towers := preload("res://units/tower_rig.gd")
 const Foes := preload("res://units/foe_rig.gd")
 var guard_skins := Cast.TOWER_STYLES.size()
@@ -41,9 +42,18 @@ func _run() -> void:
 		uniforms.push_back(property.name)
 	for uniform in ["family", "lineage", "bevel", "feedback", "fracture_detail"]:
 		_require(uniforms.has(uniform), "Missing figurine shader uniform " + uniform)
+	# These anchors cancel the turret yaw by part ID on both backends.
+	for anchored in [Towers.J.BASE, Towers.J.TEMPLE_BELL, Towers.J.TEMPLE_SASH]:
+		_require(not Towers.PORTABLE_DRIVES.has(anchored), "Fixed joint remapped to a tracking joint")
+	_require(Towers.PORTABLE_DRIVES.get(Towers.J.TURNTABLE, Towers.J.TURNTABLE) in
+		[Towers.J.TURNTABLE, Towers.J.ORBIT, Towers.J.COUNTER], "Turntables must rotate in the horizontal plane")
+	_require(Towers.PORTABLE_DRIVES[Towers.J.TORUS] == Towers.PORTABLE_DRIVES[Towers.J.LIGHTNING],
+		"The ring and its orb must share a moving center")
+	for drive in Towers.PORTABLE_DRIVES.values():
+		_require(not Towers.PORTABLE_DRIVES.has(drive), "A portable drive must resolve in one lookup")
 	var args := OS.get_cmdline_user_args()
 	if args.has("campaign"):
-		guard_skins = mini(guard_skins, preload("res://sim/battle.gd").SKIN_COUNT)
+		guard_skins = mini(guard_skins, preload("res://sim/battle.gd").TOWER_COUNT)
 		foe_skins = mini(foe_skins, preload("res://sim/battle.gd").SKIN_COUNT)
 	if args.has("guards"):
 		var slot := args.find("guards") + 1
@@ -66,7 +76,10 @@ func _run() -> void:
 	for key in cast._assets:
 		_audit(key)
 	var total := cast._assets.size()
-	_require(total == (guard_skins - first_guard) * Cast.FOE_OFFSET + foe_skins * Cast.ENEMIES.size(), "Some shape keys collided")
+	var expected := 0
+	for skin in range(first_guard, guard_skins):
+		expected += Arsenal.TRAITS[skin].size() * Cast.FORMS
+	_require(total == expected + foe_skins * Cast.ENEMIES.size(), "Some shape keys collided")
 	_require(Cast.FOE_STYLES.size() == Cast.BOSS_STYLES.size(), "Missing boss builder")
 	_require(complete.size() == total, "Identical art assets across gameplay variants")
 	_require(geometry.size() == total, "Every upgrade and branch needs distinct 3D geometry")
@@ -91,6 +104,7 @@ func _catalogue() -> void:
 	for skin in range(first_guard, guard_skins):
 		cast.set_theme(skin)
 		for kind in Cast.TOWERS:
+			if not Arsenal.TRAITS[skin].has(kind): continue
 			for variant in Cast.FORMS:
 				var level := mini(4, variant + 1)
 				var branch := maxi(0, variant - 2)
@@ -302,6 +316,13 @@ func _sync_checks() -> void:
 	_require(cast._towers[first.id].key == 2 * 64 + 4, "Skin or branch was ignored on upgrade")
 	_require(cast._enemies[foe.id].key == 64 + Cast.FOE_OFFSET and cast._enemies[foe.id].scale < 1.0,
 		"Child or skin was ignored")
+	var live := cast._enemies[foe.id]
+	var batch := live.batch
+	foe.pos = Vector2(1.5, 1.)
+	foe.slow = 1.
+	cast.sync([first], [foe], .02, true)
+	_require(cast._enemies[foe.id] == live and live.batch == batch and live.position.x == 1.5
+		and (int(live.data.a) & 1) == 1, "Cached battle identity dropped animation state")
 	cast.clear()
 
 func _fracture_checks() -> void:

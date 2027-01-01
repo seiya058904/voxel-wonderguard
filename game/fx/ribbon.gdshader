@@ -12,10 +12,10 @@ varying float meters;
 // A narrow ribbon is perpendicular to the projected chord. World-space
 // endpoints keep the glow attached while orbiting and crossing over bridges.
 void vertex(){
-	phase=(moment-INSTANCE_CUSTOM.x)*INSTANCE_CUSTOM.y;
+	phase=(moment-MODEL_MATRIX[2].z)*INSTANCE_CUSTOM.y;
 	kind=INSTANCE_CUSTOM.z;
 	force=INSTANCE_CUSTOM.w;
-	tint=MODEL_MATRIX[2].xyz;
+	tint=vec3(MODEL_MATRIX[2].xy,INSTANCE_CUSTOM.x);
 	seed=mod(float(INSTANCE_ID),73.)*2.399963;
 	vec3 span=MODEL_MATRIX[0].xyz;
 	meters=length(span);
@@ -63,6 +63,27 @@ void fragment(){
 		soft=pow(1.-w,3.)+band+band_b;
 		gain=.74+.26*packet;
 		out_rgb=mix(tint,vec3(1.,.89,.64),hot*.86);
+	}else if(kind>7.5){
+		// A cold breath widens from the throat to two turbulent edges.
+		float wave=x*meters*4.7-t*14.+seed;
+		float flow=sin(wave)*.093+sin(wave*1.91)*.058;
+		float cone=.13+x*(.67+flow);
+		float d=abs(y+flow*x)/cone;
+		hot=1.-smoothstep(.02,.32,d);
+		soft=(1.-smoothstep(.23,1.,d))+.51*(1.-smoothstep(0.,.14,abs(d-.68)));
+		gain=(.76+.24*cos(wave))*(1.-smoothstep(.72,1.,x));
+		out_rgb=mix(tint,vec3(.89,.99,1.),hot*.87);
+	}else if(kind>6.5){
+		// Prominences peel off the two lips of the eclipse. Leave the
+		// opaque, black centre unobscured as the beam collapses.
+		float lip=.24*(.13+.87*pow(1.-t,.68));
+		float wave=sin(x*meters*5.31-t*15.+seed);
+		float plume=sin(x*PI)*(.17+.13*wave);
+		float d=abs(w-lip-plume);
+		hot=1.-smoothstep(.0,.081,d);
+		soft=(1.-smoothstep(lip,1.,w))*smoothstep(lip*.52,lip+.05,w);
+		gain=.56+.32*wave*wave;
+		out_rgb=mix(tint,vec3(1.,.78,.16),hot*.42);
 	}else if(kind>5.5){
 		// Standing wave down the rail. White tips and the energized ring
 		// propagate at the same rate as the projectile.

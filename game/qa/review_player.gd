@@ -182,7 +182,20 @@ func _drag(start: Vector2, end: Vector2, button: MouseButton) -> void:
 	await _wait(3)
 
 
+func _page_for(action: String) -> void:
+	if app.hud.bounds(action).has_area(): return
+	if action.begins_with("view_"):
+		var span: int = 4 if app.display.foe else app.hud.PAGE_ROWS
+		var skin := int(action.get_slice("_", 2))
+		await _press("shelf%d" % (skin - skin % span))
+	elif action.begins_with("shop_"):
+		await _press("rack%d" % floori(float(action.get_slice("_", 2)) / app.hud.PAGE_ROWS))
+	elif action.begins_with("map") and action.substr(3).is_valid_int():
+		await _press("isles%d" % floori(float(action.substr(3)) / 6.))
+
+
 func _press(action: String) -> void:
+	await _page_for(action)
 	var box: Rect2 = app.hud.bounds(action)
 	var center := box.get_center()
 	if not box.has_area() or app.hud.at(center) != action:
@@ -191,15 +204,21 @@ func _press(action: String) -> void:
 		return
 	await _tap(center)
 	if action in ["continue","confirm","new","resume"]:
-		for i in 120:
-			if app._launch<0:break
+		# A threaded load runs on wall time even when 120 fixed frames play
+		# in a fraction of a second. Record the delay separately.
+		var started:=Time.get_ticks_msec()
+		while app._launch>=0 and Time.get_ticks_msec()-started<4500 and not retired:
 			await _wait()
+		if Time.get_ticks_msec()-started>100:
+			print("MAP WAIT ",app.map_choice," ms ",Time.get_ticks_msec()-started," pending ",app._in_flight)
 		_assert(app._launch<0,"deferred entry timed out",true)
 
 
 func _grid(prefix: String, width: int) -> void:
-	for row in app.Battle.SKIN_COUNT:
+	for row in (app.Battle.SKIN_COUNT if width == 7 else app.Battle.TOWER_COUNT):
+		await _page_for("%s_0_%d" % [prefix, row])
 		for i in width:
+			if width == 6 and app.stock[i][row].is_empty(): continue
 			var name := "%s_%d_%d" % [prefix, i, row]
 			var box: Rect2 = app.hud.bounds(name)
 			_assert(box.has_area() and root.get_visible_rect().encloses(box)
@@ -208,11 +227,13 @@ func _grid(prefix: String, width: int) -> void:
 
 func _gallery(foes: bool) -> void:
 	var width := 7 if foes else 6
-	_grid("view", width)
+	await _grid("view", width)
 	if not args.has("gallery"):
 		return
-	for row in app.Battle.SKIN_COUNT:
+	for row in (app.Battle.SKIN_COUNT if width == 7 else app.Battle.TOWER_COUNT):
+		await _page_for("view_0_%d" % row)
 		for i in width:
+			if not foes and app.stock[i][row].is_empty(): continue
 			await _press("view_%d_%d" % [i, row])
 			_assert(app.display.skin == row and app.display.index == i and app.display.foe == foes,
 				"switch guide item")
@@ -228,9 +249,13 @@ func _menu_checks() -> void:
 	await _press("guide")
 	await _gallery(false)
 	var last: int = app.Battle.SKIN_COUNT - 1
-	await _press("view_4_%d" % last)
+	await _press("view_1_%d" % (app.Battle.TOWER_COUNT - 1))
+	await _key(KEY_RIGHT)
+	_assert(app.display.skin == 0 and app.display.index == 0, "wrap last defender to first")
+	await _key(KEY_LEFT)
+	_assert(app.display.skin == app.Battle.TOWER_COUNT - 1 and app.display.index == 1, "wrap first defender to last")
 	await _press("evolve4")
-	_assert(app.display.skin == last and app.display.row == 4, "guide evolution")
+	_assert(app.display.skin == app.Battle.TOWER_COUNT - 1 and app.display.row == 4, "guide evolution")
 	var orbit: Vector2 = app.hud.bounds("orbit").get_center()
 	var spin: float = app.display.spin
 	await _drag(orbit, orbit + Vector2(139, -27), MOUSE_BUTTON_LEFT)
@@ -283,6 +308,7 @@ func _menu_checks() -> void:
 	if app.page == "title":
 		await _press("maps")
 	_assert(app.page == "maps", "map menu", true)
+	await _page_for("map%d" % (app.OPEN_MAPS - 1))
 	var last_row: Rect2 = app.hud.bounds("map%d" % (app.OPEN_MAPS - 1))
 	for option in 3:
 		var button: Rect2 = app.hud.bounds("difficulty%d" % option)
@@ -297,6 +323,9 @@ func _menu_checks() -> void:
 	_assert(app.difficulty == 2, "challenge button")
 	await _press("difficulty0")
 	await _press("map%d" % island)
+	for i in 120:
+		await _wait()
+		if app._map==island:break
 	await _wait(5)
 	await _photo("map")
 	await _press("new")
@@ -307,7 +336,7 @@ func _menu_checks() -> void:
 	await _photo("rightbar")
 
 
-func _spot(index: int) -> Vector2:
+func _spot(index: int, margin := 0.) -> Vector2:
 	var path: PackedVector2Array = app.island.path
 	var focus := path[floori(path.size() * RATIOS[index])]
 	var best := INF
@@ -323,6 +352,14 @@ func _spot(index: int) -> Vector2:
 			if app.hud.at(p) != "" or not root.get_visible_rect().has_point(p):
 				continue
 			if app.island.can_build(ground) and app.sim.can_place(ground):
+				if margin>0.:
+					var clear:=true
+					for i in 8:
+						var q:Vector2=app.cam.terrain(p+Vector2.from_angle(TAU*i/8.)*margin)
+						if not app.island.can_build(q) or not app.sim.can_place(q):
+							clear=false
+							break
+					if not clear:continue
 				best = score
 				chosen = p
 	_assert(best < INF, "legal visible ground", true)
@@ -371,7 +408,8 @@ func _placement_checks() -> void:
 	_assert(app.tool == "", "right click cancel")
 	await _key(KEY_TAB)
 	_assert(app.hud.toast_left <= 0.0 or app.hud.toast == "", "placement warning remained over shop")
-	_grid("shop", 6)
+	await _grid("shop", 6)
+	await _page_for("shop_0_0")
 	var preset := ""
 	for skin in app.skins:
 		preset += str(skin)
@@ -408,10 +446,10 @@ func _placement_checks() -> void:
 			_assert(false, "six replacement digits required", true)
 			return
 		for i in 6:
-			if not lineup[i].is_valid_int() or lineup[i].to_int() >= app.Battle.SKIN_COUNT:
+			var skin := "0123456789ABCDEF".find(lineup[i].to_upper())
+			if skin < 0 or skin >= app.Battle.TOWER_COUNT:
 				_assert(false, "unavailable shop replacement", true)
 				return
-			var skin := lineup[i].to_int()
 			if app.skins[i] == skin:
 				continue
 			await _press("shop")

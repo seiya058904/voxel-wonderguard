@@ -191,6 +191,14 @@ func _leviathan_head() -> void:
 		var z := 13.74 - i * 2.13
 		box(0, y, z, 4.81 + i * 1.34, 3.81, 4.44, REEF if i % 2 == 0 else RIDGE, PELT)
 		box(0, y + 0.46, z + 1.52, 2.49 + i * 1.11, 2.59, 1.41, RIDGE, PELT)
+	# A dark bezel separates the ice compass from the snow shelf above it.
+	push(Vector3(0, 8.84, 12.18), Vector3(-34, 0, 45))
+	mask(0, 0, 0, 8.69, 8.69, 2.63, 1.22, NAVY)
+	box(0, 0, 1.38, 6.93, 6.92, 1.26, GOLD, BR)
+	box(0, 0, 2.17, 5.61, 5.61, 1.01, DEEP, GLASS)
+	box(0, 0, 2.84, 1.29, 4.84, .85, RIME, LIT)
+	box(0, 0, 2.83, 4.84, 1.29, .91, ICE, Finish.EYE)
+	pop()
 	box(0, 11.94, 0.52, 8.63, 3.91, 9.57, NAVY)
 	box(0, 13.51, 0.11, 7.22, 2.16, 8.73, GOLD, BR)
 	mask(0, 13.94, 4.01, 7.21, 5.73, 3.21, 1.14, NIGHT)
@@ -471,7 +479,7 @@ func _puffer() -> void:
 		box(s * 8.12, 10.32, 0.31, 1.66, 5.28, 6.79, BERRY, PELT)
 		for j in 3:
 			box(s * 6.48, 10.71 - 1.45 * j, -6.03, 1.46, 0.97, 1.54, CORAL)
-		push(Vector3(s * 3.52, 12.47, 7.14), Vector3(0, s * 18, s * 12))
+		push(Vector3(s * 3.52, 12.29, 8.31), Vector3(-13, s * 18, s * 12))
 		joint(J.PUFF)
 		box(0, 0, 0.26, 4.29, 3.76, 2.06, POMEGRANATE)
 		joint(J.PUFF_EYE)
@@ -479,7 +487,7 @@ func _puffer() -> void:
 		box(-0.44 * s, -0.16, 1.52, 1.28, 2.13, 0.34, MAHOGANY)
 		box(-0.78 * s, -0.01, 1.77, 0.64, 0.69, 0.21, SNOW, LIT)
 		joint(J.PUFF)
-		box(0, 1.21, 1.19, 4.58, 1.53, 1.58, BERRY, PELT, Vector3(0, 0, 8 * s))
+		box(0, 1.49, 1.19, 4.58, 1.31, 1.58, POMEGRANATE, PELT, Vector3(0, 0, 8 * s))
 		pop()
 		box(s * 5.42, 8.53, 6.87, 1.17, 1.01, 1.61, BONE)
 		box(s * 6.46, 9.57, 5.87, 0.99, 0.94, 1.23, BONE)

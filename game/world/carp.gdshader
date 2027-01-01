@@ -13,6 +13,7 @@ void vertex() {
 	float h = (VERTEX.y-c.y) / max(length(MODEL_MATRIX[1].xyz),0.001);
 	gradient = 1.0-clamp(0.5-h,0.0,1.0)*INSTANCE_CUSTOM.b;
 	lacquer = smoothstep(0.23,0.53,COLOR.r-COLOR.b) * smoothstep(0.16,0.36,COLOR.g);
+	if (OUTPUT_IS_SRGB) { COLOR.rgb = sqrt(COLOR.rgb); }
 	float t = moment;
 	sheen += smoothstep(0.973,1.0,sin(1.537*c.x + 2.851*c.y + t*1.818)) * 0.369 * lacquer;
 	if (body == 1) {

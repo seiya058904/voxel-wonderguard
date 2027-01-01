@@ -18,6 +18,23 @@ const ROCKET:=14
 const ACID:=15
 const FIN:=16
 const TUG:=17
+# Six miniatures per family, in catalogue order.
+const DART:=18
+const RIFT:=DART+2
+const SHELL:=24
+const SEED:=30
+const COMB:=36
+const LETTER:=37
+const MOON:=38
+const ECHO_BLADE:=39
+const RIFT_GATE:=40
+const CRAB_ROCKET:=41
+const SIEGE_SHELL:=42
+const CARRIER_DART:=43
+const INTERCEPTOR:=44
+const VOID_LASH:=45
+const LANCE:=46
+const RIME:=47
 static var baked:Dictionary={}
 var parts:Dictionary={}
 var kit:Blocks
@@ -37,16 +54,16 @@ func step(when:float)->void:
 func clear()->void:
 	for pool in parts.values():pool.reset()
 
-func shoot(style:int,p:Vector3,target:Vector3,at:float,flight:float,scale:float,apex:float=0.)->void:
+func shoot(style:int,p:Vector3,target:Vector3,at:float,flight:float,scale:float,apex:float=0.,edge:Color=Color.WHITE)->void:
 	if not parts.has(style):
 		var system:=Batch.new()
 		parent.add_child(system)
-		system.init(ShaderCode,_mesh(style),40)
+		system.init(ShaderCode,_mesh(style),40,true)
 		system.mat.set_shader_parameter("flash_gain",.53 if dim else 1.)
 		parts[style]=system
 	if p.distance_squared_to(target)<.001:return
 	var pool:Batch=parts[style]
-	pool.spawn(p,target-p,Vector3.ONE*scale,Color.WHITE,at,flight,style,apex)
+	pool.spawn(p,target-p,Vector3.ONE*scale,edge,at,flight,style,apex)
 
 func _b(x:float,y:float,z:float,width:float,height:float,length:float,tint:String,glow:float=0.,twist:float=0.)->void:
 	var c:=Color(tint)
@@ -78,6 +95,42 @@ func _mesh(id:int)->ArrayMesh:
 		ACID:_ampoule()
 		FIN:_sabre()
 		TUG:_outrider()
+		RIFT,ECHO_BLADE:_rift_blade(id==ECHO_BLADE)
+		RIFT_GATE:_rift_gate()
+		CRAB_ROCKET:_crab_rocket()
+		SIEGE_SHELL:_siege_shell()
+		CARRIER_DART,INTERCEPTOR:_patrol(id==INTERCEPTOR)
+		VOID_LASH:_tendrils()
+		LANCE:
+			_b(0,0,-2,1.41,1.41,18.,"ff101e",.91,45.)
+			_b(0,0,6,2.77,2.77,4.,"ff0936",.91,45.)
+			_b(0,0,8,1.84,1.84,2.74,"ffac99",.88,45.)
+			_b(0,0,10.,.93,.93,2.,"ffffff",.94,45.)
+		RIME:
+			for j in range(-3,4):
+				var w:=4.41-absf(j)*1.11
+				_b(0,0,2.*j,w,w,2.11,"7be8ff" if j>0 else "477ee8",.41,45.)
+			_b(0,2.31,0,.77,.74,8.47,"e6ffff",.77)
+		COMB:
+			for n in 6:
+				var a:=PI*n/3.
+				_b(sin(a)*4.,cos(a)*4.,0.,4.19,.91,1.21,"ffa40b" if n%2 else "fff19e",.88,n*60.)
+		LETTER:
+			_b(0,0,0,12,8,1,"e89c28",.24)
+			_b(0,0,1,10,6,1.35,"fff9e8",.42)
+			for side in [-1,1]:
+				_b(side*2.18,1.,1.83,5.,.57,.46,"ce8241",.19,-side*29)
+			_b(0,-.09,2.08,2.27,2.27,.94,"e6233c",.35,45)
+		MOON:
+			for n in range(-5,6):
+				var f:=n*.236
+				var w:=1.-absf(f)*.65
+				_b((cos(f)-.61)*9.,sin(f)*9.,0.,4.5*w,2.71,2.81*w,"78dfff",.59,rad_to_deg(-f))
+				_b((cos(f)-.61)*9.+1.61*w,sin(f)*9.,1.33*w,1.38*w,2.4,.72,"dcffff",1.,rad_to_deg(-f))
+		_:
+			if id>=SEED:_pollen(id-SEED)
+			elif id>=SHELL:_cargo(id-SHELL)
+			else:_missive(id-DART)
 	var result:=kit.mesh()
 	kit=null
 	baked[id]=result
@@ -277,3 +330,140 @@ func _outrider()->void:
 		_b(s*3.12,-.242,-11.135,3.512,3.681,2.303,"1a66ad",.264)
 		_b(s*3.12,-.245,-13.373,2.99,3.,3.204,"30dffe",1.)
 		_b(s*3.12,-.24,-16.411,1.363,1.58,6.023,"26b1ff",.716)
+
+func _rift_blade(echo:bool)->void:
+	# Split obsidian crescent. The cutting edge is visible from both faces.
+	var edge:="b866ff" if echo else "0ce6ff"
+	var spine:="6429d7" if echo else "0066c6"
+	_b(0,0,2,8,3.4,9,"17132e")
+	_b(0,0,6.8,8,2.9,2.6,edge,.66)
+	_b(0,0,8.54,4.8,1.8,1.3,"e8ffff",.87)
+	for side in [-1,1]:
+		for i in 3:
+			var x:float=side*(5.68+3.28*i)
+			var z:=4.8-2.38*i-.74*i*i
+			var span:=6.5-1.3*i
+			_b(x,0,z-span*.5,3.39,2.76-.45*i,span,"211b44" if i<2 else spine)
+			_b(x,0,z+.61,3.39,2.4-.42*i,2.22,edge,.58)
+	_b(0,0,-1.67,4.4,4.7,4.4,"ffaf22",.27,45.)
+	_b(0,0,-6.75,2.2,2.2,6.4,spine,.66,45.)
+
+func _rift_gate()->void:
+	# Broken octagonal iris around the rear socket, with a clear aperture.
+	for n in 8:
+		var a:=n*PI/4.
+		var x:=sin(a)
+		var y:=cos(a)
+		_b(11*x,11*y,0,8.72,2.84,2.22,"412170",.12,n*45.)
+		_b(9.47*x,9.47*y,0,7.89,1.44,2.32,"be66ff",.74,n*45.)
+		if n%2==0:_b(13*x,13*y,0,2.34,2.34,2.68,"ffc044",.48,45.)
+
+func _crab_rocket()->void:
+	# Ivory pod, tapered vermilion nose and a recessed jet.
+	_b(0,0,-1.,4.64,4.64,11.14,"ddd8e0",.21)
+	_b(0,0,-1.,4.54,4.54,11.34,"fff7ea",.19,45.)
+	for j in 3:
+		var d:=5.14-1.44*j
+		_b(0,0,4.87+1.71*j,d,d,1.84,"ee1625",.27,45.)
+	_b(0,0,-4.,5.17,5.17,1.91,"392e47",.09,45.)
+	for k in 4:_b(3.14*sin(k*PI*.5),3.14*cos(k*PI*.5),-5.,.91,2.,4.41,"c31936",.14,90.*k)
+	_b(0,0,-7.37,3.87,3.87,3.11,"ff6014",.81,45.)
+	_b(0,0,-10.61,1.87,1.87,4.74,"fff08e",1.,45.)
+
+func _siege_shell()->void:
+	# Heavy armour-piercing round with two contrasting driving bands.
+	for j in 2:
+		_b(0,0,-1.,6.17,6.17,13.11,"292334",.11,j*45.)
+		for z in [-4.71,2.47]:_b(0,0,z,6.41,6.41,2.61,"ffad15",.41,j*45.)
+	_b(0,0,6.41,5.47,5.47,2.17,"ffbf14",.31,45.)
+	_b(0,0,8.31,3.47,3.47,1.87,"fff1a4",.23,45.)
+	_b(0,0,-8.,5.71,5.71,1.26,"805533",.16)
+
+func _patrol(wing:bool)->void:
+	_b(0,0,0,2.41,2.41,11.47,"b924ff",.89,45.)
+	_b(0,0,6.64,1.47,1.47,4.87,"fff6ff",1.,45.)
+	_b(0,0,-7.,1.,1.,5.11,"f284ff",.84,45.)
+	if not wing:return
+	_b(0,0,0,6.,3.41,9.14,"24213f",.11)
+	_b(0,1.74,1.41,2.64,1.17,4.31,"d56aff",.53)
+	for s in [-1,1]:
+		for j in 3:
+			_b(s*(3.17+1.27*j),.34*j,-1.11-2.47*j,1.71,1.74,8.14-1.74*j,"493766" if j<2 else "ffb64d",.22)
+		_b(s*3.,0,-6.17,1.77,1.44,4.64,"b641ff",.94)
+		_b(s*3.,0,-10.,.84,.84,4.44,"ff73f4",.81)
+
+func _tendrils()->void:
+	# Local Z is the longitudinal parameter, not a fixed world length.
+	# The shader moves shared segment endpoints together as the lash curls.
+	var step := 32. / 14.
+	for lane in range(-1,2):
+		for j in 14:
+			_b(lane*16.,0.,(j+.5)*step,1.61 if lane else 2.47,1.67 if lane else 2.21,step,"451b71",.07)
+
+func _missive(family:int)->void:
+	match family:
+		0: # Amber capsule with a dark bee band
+			_b(0,0,0,5.3,5.3,8.4,"ffae10",.47,45.)
+			_b(0,0,-1,5.7,5.7,2.8,"542833",.0,45.)
+			_b(0,0,5,3.6,3.6,2.2,"fff484",.82,45.)
+			for x in [-1,1]:_b(x*3.,1,-2,3.,1.4,4.6,"fffbed",.39,x*22.)
+		1: # Spinning carbide bit
+			for i in 6:
+				var w:=6.3-.82*i
+				_b(0,0,-5.2+2.15*i,w,w,2.23,"83fff6" if i%2 else "168ea8",.41,i*33.)
+			_b(0,0,-7,7,7,2,"ff9d24",.22)
+		3:
+			_b(0,0,0,1.6,1.6,16.,"a7cfff",.41)
+			_b(0,0,7,4.9,1.9,4.,"ffe645",.68,45.)
+			for s in [-1,1]:_b(s*1.4,0,-6,2.4,.9,4.7,"4753ff",.31,45.)
+		4:
+			_b(0,0,0,3.4,3.2,12.,"fffcd6",.44)
+			_b(0,2.,-2,2.2,2.6,7.3,"302044",.18)
+			_b(0,0,6,3.7,3.5,1.6,"ff4770",.67)
+		5:
+			_b(0,0,0,7.6,.94,11.1,"fff1ce",.4)
+			_b(0,0,0,3.,1.16,4.5,"f11349",.52)
+			for x in [-1,1]:_b(x*2.46,0,x*3.8,1.1,1.24,1.3,"dd2346",.33)
+
+func _cargo(family:int)->void:
+	match family:
+		0:
+			_b(0,0,0,9,9,10,"be6122")
+			_b(0,0,0,8,8,10,"ffad21",.27,45.)
+			for z in [-3,3]:_b(0,0,z,9.8,9.8,1.25,"633835",0.,45.)
+			_b(0,0,5,6.4,6.4,2.1,"ffe822",.75)
+		1:
+			_b(0,0,0,10.,10.,11.,"26556a")
+			_b(0,0,0,9.,9.,11.5,"27d6cc",.32,45.)
+			for z in [-4,4]:_b(0,0,z,11.,11.,1.9,"ec8d25",.26)
+			_b(0,0,6.2,6.,6.,3.,"fff1ad",.68,45.)
+		2:
+			_b(0,0,0,11.,9.,10.,"f5ae53",.13)
+			_b(0,0,0,11.4,9.4,2.1,"ef354c",.21)
+			_b(0,0,0,2.1,9.6,10.35,"f93950",.24)
+			_b(0,4.9,0,4.2,2.,3.6,"fff2cf",.47)
+		3:
+			_b(0,0,0,7.2,7.,9.2,"f8e4ce",.26)
+			_b(0,0,.5,8.,7.7,4.7,"f95b34",.42)
+			_b(0,0,-5,2.,3.,3.,"eed4aa",.24)
+			for s in [-1,1]:
+				_b(s*2.,0,-7,4.8,1.6,3.7,"f8446d",.5,s*22.)
+				_b(s*2.,2.,3.4,2.,2.,2.,"13244c")
+		4:
+			_b(0,0,0,6.,6.,10.,"7a373a",0.,45.)
+			for i in 3:_b(0,0,2.+2.*i,6.+2.*i,6.+2.*i,2.,"ffd445",.43,45.)
+			_b(0,0,7,7.,7.,1.,"ff6c22",.34,45.)
+		5:
+			_b(0,0,0,8.7,8.7,8.7,"432662")
+			_b(0,0,0,9.2,9.2,2.2,"ff3964",.32)
+			_b(0,0,4.5,12.,12.,2.,"322441")
+			for x in [-1,1]:_b(x*2.6,0,7.,2.5,3.,5.8,"fff1fc",.42)
+
+func _pollen(family:int)->void:
+	var petal:String=["ff4620","6bef9d","6760eb","f067ac","fff3bf","fa174e"][family]
+	var stem:String=["9bdd23","229676","244499","1e8b71","f3782c","5bd75f"][family]
+	_b(0,0,-1.,1.55,1.56,10.4,stem,.31)
+	for j in 3+family%4:
+		var a:=j*TAU/(3+family%4)
+		_b(cos(a)*2.,sin(a)*2.,1.7,2.8,2.2,3.2+family*.58,petal,.42,rad_to_deg(a))
+	_b(0,0,4.8,2.6,2.6,3.6,"fff099",.81,45.)

@@ -45,9 +45,9 @@ func title(on: bool = true) -> void:
 func atlas(id:int)->void:
 	_menu=false
 	_atlas=true
-	goal_yaw=[6.,-4.,4.,6.,-6.,5.,-18.,6.][id]
-	goal_pitch=[41.,39.,43.,44.,42.,42.,28.,33.][id]
-	goal_span=[30.95,31.62,32.32,32.26,31.54,32.44,36.5,32.8][id]
+	goal_yaw=[6.,-4.,4.,6.,-6.,5.,-18.,6.,6.,-6.,6.,-6.][id]
+	goal_pitch=[41.,39.,43.,44.,42.,42.,28.,33.,39.,40.,38.,40.][id]
+	goal_span=[30.95,31.62,32.32,32.26,31.54,32.44,36.5,32.8,33.,33.,33.,33.][id]
 	goal_centre=Vector3(0,-1.21,0)
 	lens(false)
 	snap()
@@ -108,6 +108,24 @@ func zoom(amount: float, at: Vector2) -> void:
 func orbit(offset: Vector2) -> void:
 	goal_yaw -= offset.x * .26
 	goal_pitch = clampf(goal_pitch+offset.y*.21,22.,78.)
+
+# Use the destination pose so successive touch events in one frame compose.
+# The midpoint stays on the same tile throughout a twist or pinch.
+func _ground_offset(screen_pos:Vector2) -> Vector3:
+	var screen:=get_viewport().get_visible_rect().size
+	var offset:=(screen_pos-screen*.5)*goal_span*maxf(1.,1.68*screen.y/screen.x)/screen.y
+	var angle:=deg_to_rad(goal_yaw)
+	var slope:=deg_to_rad(goal_pitch)
+	var depth:=(offset.y-goal_centre.y*cos(slope))/sin(slope)
+	return Vector3(cos(angle)*offset.x+sin(angle)*depth,0.,cos(angle)*depth-sin(angle)*offset.x)
+
+func pinch(fixed:Vector2,before:Vector2,after:Vector2)->void:
+	var focus_at:=goal_centre+_ground_offset(fixed+before*.5)
+	goal_span=clampf(goal_span*before.length()/after.length(),5.,32.)
+	goal_yaw+=rad_to_deg(before.angle_to(after))
+	goal_pitch=clampf(goal_pitch+(after.y-before.y)*.068,22.,78.)
+	goal_centre=focus_at-_ground_offset(fixed+after*.5)
+	_limit()
 
 func pan(drag: Vector2) -> void:
 	var q := terrain(Vector2.ZERO)-terrain(drag)

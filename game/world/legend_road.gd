@@ -34,8 +34,10 @@ func build(host: Node3D, layout: Layout, mat: ShaderMaterial) -> void:
 			5: _truffle(i)
 			6: _festival(i)
 			7: _mosaic(i)
+			Layout.APIARY, Layout.CANYON, Layout.AIRMAIL, Layout.LOTUS: _causeway(i)
 	var soffit := [Color("9e2133"),Color("25304f"),Color("462532"),
-		Color("b4724c"),Color("56877d")][land.map_id - 3] as Color
+		Color("b4724c"),Color("56877d"),Color("966539"),Color("5b3732"),
+		Color("293d62"),Color("264880")][land.map_id - 3] as Color
 	for i in last:
 		_floor(i,-0.781,0.781,0.011,soffit)
 		for s in [-1.0,1.0]:
@@ -73,6 +75,57 @@ func _wall(i: int, side: float, h: float, base: float, tint: Color) -> void:
 	var b := i if side > 0.0 else i + 1
 	_quad(_edge(a,side,h),_edge(b,side,h),_edge(b,side,base),_edge(a,side,base),
 		tint,Vector4(distances[i],distances[i+1],side,side))
+
+func _causeway(i: int) -> void:
+	var style := land.map_id - Layout.APIARY
+	var stone := [Color("f0d2a6"),Color("face95"),Color("fbddaa"),Color("d8e3f9")][style] as Color
+	var rim := [Color("fff2c0"),Color("9a5942"),Color("c4362e"),Color("4467ad")][style] as Color
+	var middle := land.path[i].lerp(land.path[i+1],.5)
+	var over := land.surface(middle)<0
+	if style == 2:
+		rim = [Color("c83532"),Color("ffe6bd"),Color("215488"),Color("fff0d7")][i%4]
+	var paving := stone.darkened(.056+.049*sin(i*247.28))
+	_floor(i,-.748,.748,.048,paving,.009)
+	for side: float in [-1.,1.]:
+		_wall(i,.733*side,.048,.012,rim)
+		var a := _edge(i+.008,.746*side,.048)
+		var b := _edge(i+.992,.746*side,.048)
+		pier.beam(a,b,.112,.102,rim.darkened(.048+.044*cos(i*4.31)))
+		if not over:
+			if land.map_id==Layout.CANYON and i>0 and i+2<land.path.size() and (
+				land.surface(land.path[i-1].lerp(land.path[i],.5))<0. or
+				land.surface(land.path[i+1].lerp(land.path[i+2],.5))<0.):
+				pier.box(_edge(i+.5,.935*side,.047),Vector3(.261,.127,.296),COCOA)
+				pier.box(_edge(i+.5,.935*side,.139),Vector3(.143,.142,.161),rim)
+				pier.box(_edge(i+.5,.935*side,.236),Vector3(.136,.043,.121),GILT)
+			continue
+		var beam := [BRASS,COCOA,Color("245371"),Color("fbebd0")][style] as Color
+		pier.beam(_edge(i,.751*side,-.114),_edge(i+1,.751*side,-.114),.14,.202,beam)
+		if land.map_id==Layout.LOTUS:
+			pier.beam(_edge(i,.797*side,.221),_edge(i+1,.797*side,.221),.109,.102,stone)
+			pier.beam(_edge(i,.773*side,-.264),_edge(i+1,.773*side,-.264),.127,.111,rim)
+		elif land.map_id==Layout.CANYON:
+			pier.beam(_edge(i,.797*side,.178),_edge(i+1,.797*side,.178),.065,.075,BRASS)
+			pier.beam(_edge(i,.781*side,-.269),_edge(i+1,.781*side,-.269),.139,.107,rim)
+		else:
+			pier.beam(_edge(i,.827*side,.153),_edge(i+1,.827*side,.153),.056,.066,CREAM)
+		if i%2: continue
+		pier.beam(_edge(i,.883*side,-.16),_edge(i,.721*side,-.16),.163,.173,GILT)
+		if land.map_id==Layout.CANYON:
+			pier.box(_edge(i,.792*side,.096),Vector3(.141,.376,.144),COCOA)
+			pier.box(_edge(i,.792*side,.274),Vector3(.153,.068,.154),GILT)
+			pier.box(_edge(i,.611*side,-1.46),Vector3(.24,2.71,.24),COCOA)
+			pier.beam(_edge(i,.611*side,-2.17),_edge(i,-.611*side,-.22),.14,.14,BRASS)
+		elif land.map_id==Layout.LOTUS:
+			pier.box(_edge(i,.787*side,.176),Vector3(.161,.337,.164),stone)
+			pier.box(_edge(i,.787*side,.366),Vector3(.197,.088,.196),GILT)
+			pier.box(_edge(i,.711*side,-.713),Vector3(.211,1.139,.242),stone)
+			pier.box(_edge(i,.711*side,-.99),Vector3(.285,.236,.311),rim)
+			for d: float in [-1.,1.]:
+				pier.beam(_edge(i,.711*side,-.677),_edge(i+.625*d,.711*side,-.211),.164,.163,stone)
+		else:
+			pier.box(_edge(i,.799*side,.099),Vector3(.135,.332,.137),GILT)
+			pier.box(_edge(i,.799*side,.247),Vector3(.167,.12,.169),stone)
 
 func _edge(t: float, across: float, h: float) -> Vector3:
 	var i := mini(int(t), land.path.size() - 2)

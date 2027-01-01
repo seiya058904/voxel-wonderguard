@@ -149,11 +149,27 @@ func _sushi() -> void:
 		Vector3(-14.41, 14.76, 0.73), Vector3(-15.83, 18.27, 0.73),
 		Vector3(-17.47, 20.04, 0.73)], 6.09, 5.87, GLAZE, PORC, 0.46)
 	box(-13.53, 13.43, 0.79, 4.67, 1.43, 5.24, SAPPHIRE, PORC, Vector3(0, 0, 34))
+	for s in [-1, 1]:
+		push(Vector3(10.97 * s, 11.61, 0), Vector3(0, 90 * s, 0))
+		for j in [-1, 1]:
+			motif(["..#..", ".#.#.", "#...#", "#####"], Vector3(j * 3.16, 1.83, .11), .67, .52, SAPPHIRE, PORC)
+			box(j * 3.11, -2.31, .24, 5.76, .71, .61, SAPPHIRE, PORC)
+		pop()
 	push(Vector3(-17.44, 20.07, 0.67), Vector3(-47, -90, 0))
 	ring(0, 0, 0, 1.74, 0.83, 1.16, GOLD, BR)
 	box(0, 0, 0.17, 2.43, 2.47, 0.49, INDIGO)
 	pop()
 	slab(0, 19.69, 0, 15.41, 2.43, 15.41, 3.19, SAPPHIRE, PORC)
+	box(-10.37, 16.44, 5.67, 4.11, .77, 1.26, GOLD, BR, Vector3(0, 21, 0))
+	push(Vector3(-12.16, 16.46, 6.31))
+	joint(J.BELL)
+	ring(0, -1.29, 0, 1.14, .54, .73, GOLD, BR)
+	box(0, -2.86, 0, .49, 2.63, .61, WOOD)
+	box(0, -3.89, 0, 1.91, 1.84, 1.86, GOLD, BR)
+	for i in [-1, 0, 1]:
+		box(.73 * i, -6.55, .1, .84, 4.11, 1.67, WINE if i == 0 else DRAGON,
+			PLUSH, Vector3(0, 0, 8 * i))
+	pop()
 	_chef()
 	_chefs_tools()
 
@@ -179,6 +195,7 @@ func _chef() -> void:
 		motif(DAISY, Vector3((i - 1) * 3.41, 0, 8.31), 0.56, 0.42, SAPPHIRE)
 	for s: int in [-1, 1]:
 		box(s * 8.87, 0, 0, 0.47, 1.91, 2.07, SAPPHIRE, PLUSH, Vector3(45, 0, 0))
+		motif(DAISY, Vector3(s * 3.41, 0, -8.29), .51, .39, SAPPHIRE, PLUSH)
 		mask(9.21 + s * 1.91, 1.67, 3.71, 4.09, 3.31, 3.46, 0.83, GLAZE, PLUSH)
 		box(9.41 + s * 2.19, 2.53, 4.69, 4.39, 2.11, 1.51, CLOUD, PLUSH, Vector3(0, 0, 33))
 	mask(9.01, 0.61, 5.16, 3.71, 3.37, 2.31, 0.84, GLAZE)
@@ -212,14 +229,14 @@ func _chefs_tools() -> void:
 		for k in 3:
 			box(s * 13.06, 23.83 + k * 1.41, 5.31, 1.83, 1.24, 1.33, ROSE)
 			box(s * 13.17, 23.81 + k * 1.41, 5.97, 0.94, 0.71, 0.41, WINE)
-		push(Vector3(s * 14.06, 27.11, 5.06), Vector3(-67, s * 21, -s * 19))
+		push(Vector3(s * 14.06, 27.11, 5.06), Vector3(-61, s * 21, -s * 19))
 		for j in [-1, 1]:
-			push(Vector3(0, 0, j * 0.39), Vector3(0, j * 6.31, 0))
-			box(0, 0, 0.63, 0.84, 0.84, 14.66, COCOA)
-			box(0, 0, 5.87, 0.77, 0.77, 6.27, WOOD)
-			box(0, 0, 9.49, 0.66, 0.66, 1.87, HONEY, BR)
+			push(Vector3(j * .31, 0, j * .11), Vector3(0, j * 7.71, 0))
+			box(0, 0, .63, 1.13, 1.14, 14.66, COCOA)
+			box(0, 0, 5.87, .97, .97, 6.27, WOOD)
+			box(0, 0, 9.49, .84, .84, 1.87, HONEY, BR)
 			for k in 3:
-				box(0, 0, -5.91 + k * 0.96, 0.94, 0.94, 0.47,
+				box(0, 0, -5.91 + k * .96, 1.37, 1.37, .51,
 					[GLAZE, RED, GOLD][k], BR)
 			pop()
 		if path == 2:
@@ -232,9 +249,21 @@ func _chefs_tools() -> void:
 				mask(0, 0.17, z, 4.39, 5.56, 1.17, 1.09, INDIGO)
 			mask(0, 0, 15.14, 3.16, 3.33, 2.39, 0.71, GOLD, BR)
 			box(0, 0, 16.81, 1.77, 1.74, 2.09, WHEAT, LIT)
+			for k in [-1, 1]:
+				box(k * 1.97, .67, 14.61, 1.33, 1.13, 4.21, ROSE, 0, Vector3(-23, 15 * k, 0))
 			tip(Vector3(0, 0, 17.76))
+		elif s == -1:
+			# One bite ready in the left pair from the start. Use the hand's
+			# joint, so the roll and both chopsticks follow the launch socket.
+			push(Vector3(0, 0, 9.76), Vector3(61, -15, 14))
+			_sushi_star(DRAGON, .62)
+			pop()
+			tip(Vector3(0, 0, 11.07))
 		else:
-			tip(Vector3(0, 0, 10.53))
+			# A jewel of roe held between the tips.
+			box(0, 0, 9.47, 2.31, 2.34, 2.36, DRAGON if s > 0 else PUMPKIN, GEM, Vector3(0, 0, 45))
+			box(-.61, .21, 10.71, .87, .91, .67, WHEAT, Finish.EYE, Vector3(0, 0, 45))
+			tip(Vector3(0, 0, 11.07))
 		pop()
 	if rank >= 2:
 		var n := 3 if path == 1 else 2 if rank == 3 else 1
@@ -280,18 +309,18 @@ func _chefs_tools() -> void:
 		box(0, 33.71, 8.01, 3.79, 3.84, 1.43, HONEY, BR, Vector3(0, 0, 45))
 		box(0, 33.73, 8.86, 2.36, 2.33, 1.13, BERYL if path == 1 else RED, GEM, Vector3(0, 0, 45))
 
-func _sushi_star(filling: Color) -> void:
+func _sushi_star(filling: Color, size := 1.) -> void:
 	for i in 5:
 		push(Vector3.ZERO, Vector3(0, 0, i * 72))
-		box(0, 2.23, 0, 3.87, 4.11, 2.09, TAR)
-		box(0, 4.19, 0, 2.41, 2.66, 1.86, TAR)
-		box(0, 2.31, 0, 2.89, 3.84, 2.47, GLAZE)
-		box(0, 4.16, 0, 1.49, 1.91, 2.16, GLAZE)
-		box(0, 5.81, 0, 1.06, 1.63, 1.21, GOLD, BR)
+		box(0, 2.23 * size, 0, 3.87 * size, 4.11 * size, 2.09 * size, TAR)
+		box(0, 4.19 * size, 0, 2.41 * size, 2.66 * size, 1.86 * size, TAR)
+		box(0, 2.31 * size, 0, 2.89 * size, 3.84 * size, 2.47 * size, GLAZE)
+		box(0, 4.16 * size, 0, 1.49 * size, 1.91 * size, 2.16 * size, GLAZE)
+		box(0, 5.81 * size, 0, 1.06 * size, 1.63 * size, 1.21 * size, GOLD, BR)
 		pop()
-	mask(0, 0, 0, 4.43, 4.54, 3.41, 1.16, filling)
+	mask(0, 0, 0, 4.43 * size, 4.54 * size, 3.41 * size, 1.16 * size, filling)
 	for s in [-1, 1]:
-		box(s * 0.97, 0, 0, 1.41, 2.49, 4.06, ROSE if s == 1 else PEAR, PORC,
+		box(s * 0.97 * size, 0, 0, 1.41 * size, 2.49 * size, 4.06 * size, ROSE if s == 1 else PEAR, PORC,
 			Vector3(0, 0, s * 22))
 
 func _astromancer() -> void:
@@ -327,8 +356,15 @@ func _astromancer() -> void:
 			Vector3(s * reach, 11.14, -7.86), Vector3(s * reach * 1.17, 6.83 + 0.36 * absf(s), -10.11)],
 			w, 1.79, silk if k % 2 == 0 else lining, PLUSH, 1.56)
 		box(s * reach * 1.16, 6.74 + 0.41 * absf(s), -10.08, reach * 1.21, 1.61, 2.91, GOLD, BR)
-		if k % 2 == 0:
+		if k == 0:
+			push(Vector3(0, 11.86, -9.51), Vector3(-23, 180, 0))
+			motif(STAR, Vector3.ZERO, .93, .81, HONEY, BR)
+			box(0, 0, .56, 1.86, 1.87, .81, WHEAT, LIT, Vector3(0, 0, 45))
+			pop()
+		elif k % 2 == 0:
 			box(s * reach, 11.63, -8.91, 1.66, 1.66, 1.31, HONEY, BR, Vector3(0, 0, 45))
+			box(s * reach + 1.27, 13.47, -8.17, .86, .84, .82, SKY, GEM)
+			box(s * reach - .61, 9.84, -9.86, .78, .81, .94, CLOUD, GEM)
 	joint(J.WHEEL, Vector3(1.66, 11.69, 7.43))
 	push(Vector3(1.66, 11.69, 7.43), Vector3(-13, 0, 0))
 	ring(0, 0, 0, 3.39, 0.67, 0.89, GOLD, BR, 12)
@@ -415,12 +451,21 @@ func _cat_head() -> void:
 			box(0, 10.61, 3.44, 3.11, 0.71, 2.79, ICE, GEM, Vector3(-24, 0, 0))
 		if i % 2 == 0:
 			box(0, 10.76, -3.13, 2.91, 0.61, 2.03, AZURE, GEM, Vector3(24, 0, 0))
+		box(0, 9.07, -5.07, 2.93, .73, 3.29, SKY if i % 2 else CLOUD, GEM, Vector3(42, 0, 0))
 		pop()
+	# A constellation engraved across the back of the helmet, under the visor seal.
+	strip([Vector3(-5.36, .71, -6.63), Vector3(-2.71, 2.06, -6.77), Vector3(-.79, .03, -6.79),
+		Vector3(2.91, -.69, -6.79), Vector3(4.81, 1.54, -6.66)], .47, .43, GOLD, BR)
+	for p in [Vector2(-5.36, .71), Vector2(-2.71, 2.06), Vector2(-.79, .03), Vector2(2.91, -.69), Vector2(4.81, 1.54)]:
+		box(p.x, p.y, -6.88, 1.14, 1.14, .77, WHEAT, LIT, Vector3(0, 0, 45))
+	ring(0, -1.01, -7.07, 6.23, .67, .87, AZURE, GEM, 12)
 	for s: int in [-1, 1]:
 		strip([Vector3(s * 10.87, -2.51, 0), Vector3(s * 9.36, -5.03, 0),
 			Vector3(s * 6.71, -6.41, 0)], 1.37, 2.04, GOLD, BR)
 		mask(s * 10.66, -2.24, 0, 2.19, 5.71, 6.13, 0.83, GOLD, BR)
 		box(s * 11.71, -2.11, 0, 1.11, 3.81, 4.66, SAPPHIRE, PORC)
+		box(s * 12.41, -2.11, 0, .65, 2.71, 2.69, GOLD, BR, Vector3(45, 0, 0))
+		box(s * 12.83, -2.11, 0, .43, 1.47, 1.46, SKY, LIT, Vector3(45, 0, 0))
 		motif(STAR, Vector3(s * 8.74, 3.44 - s * 3.16, 3.39), 0.56, 0.61, WHEAT, LIT)
 	pop()
 
@@ -481,7 +526,14 @@ func _planetarium(silk: Color) -> void:
 				strip([Vector3(0, y + 1.14, 0), Vector3(1.73, y + 3.39, 0),
 					Vector3(1.81, y + 5.71, 0)], 2.06, 2.11, VERMILION, LIT, 0.43)
 			pop()
-	tip(Vector3(0, 0, 0.54 * width))
+	for i in 4:
+		push(Vector3.ZERO, Vector3(0, 0, 90 * i))
+		box(0, .29 * width, .57 * width, .87, width * .37, 1.36, GOLD, BR)
+		box(0, .47 * width, .63 * width, 1.03, .97, .89, WHEAT, LIT, Vector3(0, 0, 45))
+		pop()
+	box(0, 0, .59 * width, width * .33, width * .33, 1.37, INDIGO, GEM, Vector3(0, 0, 45))
+	box(0, 0, .67 * width, width * .23, width * .23, 1.34, WHEAT, CORE, Vector3(0, 0, 45))
+	tip(Vector3(0, 0, .67 * width + .71))
 	pop()
 	var hub := centre - Vector3.UP * (7.31 + rank * 0.87)
 	joint(J.SATURN, hub)
@@ -492,7 +544,7 @@ func _planetarium(silk: Color) -> void:
 	if rank >= 3:
 		ring(0, 0, -0.11, radius + 1.67, 0.49, 0.51, SKY if path == 2 else WHEAT, LIT, 16)
 	pop()
-	var count := 1 if rank == 1 else 3 if rank == 2 else 4
+	var count := 2 if rank == 1 else 3 if rank == 2 else 4
 	for i in count:
 		push(Vector3.ZERO, Vector3(0, i * 360.0 / count + 9, 0))
 		var h := 4.11 if i % 2 == 0 else 2.09
@@ -505,6 +557,9 @@ func _planetarium(silk: Color) -> void:
 			mask(1.13, h + 0.66, radius + 2.39, 1.97, 2.11, 0.61, 0.37, LIME)
 			box(-1.17, h - 1.09, radius - 2.34, 2.27, 1.33, 0.94, BERYL)
 			box(-0.46, h + 2.04, radius + 0.61, 1.91, 1.11, 2.77, GRASS)
+		elif i == 1:
+			box(.46, h - .41, radius + 1.49, 2.03, .71, .57, WINE, GEM)
+			box(-.74, h + .49, radius - 1.51, 1.06, .89, .61, PERSIMMON, GEM)
 		pop()
 	pop()
 	if rank >= 3:
@@ -545,6 +600,20 @@ func _scholar() -> void:
 	_volume(Vector3(0, 13.36, -0.31), 11.0, Vector3(21.84, 5.39, 16.29), cover)
 	_volume(Vector3(0.71, 18.23, 0.04), -9.7, Vector3(20.41, 4.47, 14.67), SAPPHIRE)
 	_volume(Vector3(-0.56, 22.04, 0.21), 3.3, Vector3(18.37, 3.66, 14.31), lining)
+	# Field notes in a brass carrier. The forked bookmark hangs clear of the boots.
+	push(Vector3(1.61, 17.74, -8.97), Vector3(6, 180, -9))
+	mask(0, 0, 0, 7.76, 8.14, 1.66, 1.14, cover)
+	for s in [-1, 1]:
+		box(s * 2.63, .27, .66, .91, 8.93, 1.41, GOLD, BR)
+		box(0, s * 3.47, .33, 7.61, 1.03, 1.66, COCOA)
+		box(0, s * 3.47, 1.31, 6.36, .64, .71, HONEY, BR)
+	motif(["..#..", ".#.#.", "#.#.#", ".#.#.", "..#.."], Vector3(0, .09, 1.04), 1.03, .63, WHEAT, BR)
+	joint(J.FLAG, Vector3(0, -3.51, 0))
+	box(0, -5.34, 0, 3.47, 4.16, .87, DRAGON, PLUSH)
+	for s in [-1, 1]:
+		box(s * 1.19, -7.54, 0, 1.43, 1.77, .86, DRAGON, PLUSH, Vector3(0, 0, s * 29))
+	pop()
+	joint(J.SCHOLAR)
 	push(Vector3(-7.49, 17.14, 8.61), Vector3(-11, -13, -14))
 	for i in 4:
 		ring(0.67 * i, 3.01 + 1.26 * i, 0.67 * cos(i), 0.73, 0.49, 0.71, GOLD, BR, 6)
@@ -571,7 +640,16 @@ func _scholar() -> void:
 	box(10.71, 29.74, 4.01, 4.04, 1.31, 4.51, GOLD, BR, Vector3(31, 0, -37))
 	mask(11.89, 31.11, 5.11, 3.73, 3.74, 3.69, 0.74, PEACH, PLUSH)
 	box(13.04, 32.41, 6.47, 1.59, 3.94, 1.61, PEACH, PLUSH, Vector3(26, 0, -31))
-	tip(Vector3(13.79, 33.84, 7.46))
+	# A tiny illuminated initial rises from the reader's fingertip.
+	push(Vector3(14.74, 36.19, 8.14), Vector3(-17, 19, 11))
+	for i in 4:
+		push(Vector3.ZERO, Vector3(0, 0, i * 90))
+		box(0, 1.69, 0, 1.37, 3.01 if i % 2 == 0 else 2.07, 1.21, AZURE, GEM)
+		pop()
+	box(0, 0, .73, 2.44, 2.46, 1.37, GOLD, BR, Vector3(0, 0, 45))
+	box(0, 0, 1.41, 1.71, 1.73, 1.11, ICE, LIT, Vector3(0, 0, 45))
+	tip(Vector3(0, 0, 2.04))
+	pop()
 	push(Vector3(0, 33.54, 0.44), Vector3(-13, 5, 3))
 	slab(0, 0, -1.01, 14.41, 8.44, 12.67, 3.11, COCOA, PLUSH)
 	mask(0, -0.47, 3.61, 12.56, 8.37, 5.96, 2.19, PEACH, PLUSH)
@@ -593,8 +671,15 @@ func _scholar() -> void:
 		ring(0, 0, 1.19, 2.93, 0.83, 1.41, GOLD, BR, 10)
 		pop()
 	box(0, 1.31, 8.39, 1.53, 0.67, 0.91, GOLD, BR)
+	for i in range(-3, 4):
+		var x := i * 1.94
+		box(x, .51, -7.09 + .37 * absf(i), 2.24, 8.57 + (i % 2) * .93, 2.77,
+			WOOD if i % 2 else COCOA, PLUSH, Vector3(-6, 0, 8))
+		box(x + .49, -3.31, -6.41 + .36 * absf(i), 1.99, 2.21, 2.34, COCOA, PLUSH, Vector3(-21, 0, -17))
 	slab(0, 4.97, -0.89, 17.49, 3.11, 14.26, 3.26, ROYAL, PLUSH)
 	slab(0, 6.21, -0.91, 17.77, 1.03, 14.64, 3.61, GOLD, BR)
+	box(0, 4.47, -8.11, 3.23, 3.17, 1.37, GOLD, BR, Vector3(0, 0, 45))
+	box(0, 4.47, -8.96, 2.09, 2.03, .91, lining, GEM, Vector3(0, 0, 45))
 	pop()
 	_folio(Vector3(0, 39.47, -2.31), 11.63, 14.31, 19, cover)
 	if rank >= 3:
@@ -609,7 +694,7 @@ func _scholar() -> void:
 				Vector3(0, 0, 45))
 			pop()
 		pop()
-	_paper_dragon(Vector3(-15.71, 32.41, 1.71), 0, AZURE if path == 1 else DRAGON)
+	_paper_dragon(Vector3(-16.47, 34.81, 2.31), 0, AZURE if path == 1 else DRAGON)
 	if rank >= 2:
 		_paper_dragon(Vector3(14.47, 44.71, -0.61), 1, FUCHSIA if path == 2 else AZURE)
 		push(Vector3(-5.73, 41.01, 0.13), Vector3(-7, 0, 34))
@@ -678,8 +763,12 @@ func _folio(at: Vector3, width: float, depth: float, opening: float, tone: Color
 			box(s * w * 0.5, 0.74 + i * 0.63, 0, w, 0.66, depth - 0.84,
 				FLAX if i % 2 == 0 else PEARL, PLUSH, Vector3(0, 0, i * s * 1.21))
 		for i in 4:
-			box(s * width * 0.49, 3.19, (i - 1.5) * depth * 0.17,
-				width * (0.37 + 0.16 * (i % 2)), 0.21, 0.57, OAK, 0, Vector3(0, 0, s * 4))
+			box(s * width * 0.43, 3.1, (i - 1.5) * depth * 0.17,
+				width * (.31 + .17 * (i % 2)), .23, .53, OAK if i else tone, 0, Vector3(0, 0, s * 4))
+		if width > 10.:
+			box(s * 1.14, 2.89, -1.61, .66, .41, 10.11, GOLD, BR)
+			box(s * (width - 3.57), 3.34, 4.37, 1.93, .34, 1.96, tone, 0, Vector3(0, 45, s * 4))
+			box(s * (width - 3.57), 3.54, 4.37, .97, .31, .94, WHEAT, BR, Vector3(0, 45, s * 4))
 		pop()
 
 func _paper_dragon(at: Vector3, species: int, tone: Color) -> void:
@@ -690,6 +779,10 @@ func _paper_dragon(at: Vector3, species: int, tone: Color) -> void:
 	strip([Vector3(0, 0, -1.51), Vector3(0.71, -1.34, -3.41), Vector3(1.91, -2.31, -5.41),
 		Vector3(1.24, -1.64, -7.66)], 1.79, 1.63, tone, 0, 0.39)
 	box(1.29, -1.53, -7.73, 1.19, 1.19, 1.61, belly, GEM, Vector3(0, 0, 45))
+	for i in 3:
+		box(1.26 - .76 * i, -1.31 + i * .63, -9.51 - i * 1.61, .94, .64, 1.37, belly,
+			LIT, Vector3(21, 23, i * 43))
+		box(0, 1.36, 1.11 - i * 1.19, .89, 1.33, .87, tone.lightened(.21), 0, Vector3(-23, 0, 0))
 	box(0, 1.06, 2.51, 1.94, 3.47, 2.39, tone, 0, Vector3(26, 0, 0))
 	mask(0, 2.54, 3.34, 3.21, 2.56, 3.64, 0.64, tone)
 	box(0, 2.04, 5.33, 2.49, 1.46, 2.31, tone)
@@ -697,15 +790,18 @@ func _paper_dragon(at: Vector3, species: int, tone: Color) -> void:
 	for s: int in [-1, 1]:
 		joint(J.KITE)
 		box(s * 1.03, 3.76, 2.54, 0.94, 2.19, 1.07, tone, 0, Vector3(-31, 0, -s * 27))
+		box(s * 1.59, 4.74, 1.89, .81, .96, .86, belly, GEM)
+		box(s * 1.09, -1.21, .91, .91, 1.67, 1.11, tone, 0, Vector3(27, 0, s * 13))
 		box(s * 1.51, 2.93, 4.23, 0.71, 0.71, 0.83, INK)
 		joint(J.KITE_WING)
 		for i in 4:
-			var x := (1.87 + 1.17 * i) * s
-			var y := i * 0.86 + 0.71
-			var d := 5.31 - i * 0.93
-			box(x, y, -0.46 + 0.36 * i, 1.63, 0.66, d, PEARL if i % 2 else WHEAT,
-				0, Vector3(-6, 0, s * 34))
-			box(x, y + 0.07, 2.01, 1.63, 0.81, 0.73, tone, 0, Vector3(0, 0, s * 34))
+			var x := (1.87 + 1.37 * i) * s
+			var y := i * 1.16 + .69
+			var d := 5.63 - i * .73
+			box(x, y, -.81 + .36 * i, 1.93, .69, d, PEARL if i % 2 else WHEAT,
+				0, Vector3(-16, 0, s * 39))
+			box(x, y + .71, 1.97, 1.93, .83, .77, tone, 0, Vector3(0, 0, s * 39))
+			box(x, y - .51, -.59 + .36 * i - d * .5, 1.96, .74, .66, tone, 0, Vector3(0, 0, s * 39))
 	pop()
 
 func _cloud_ram() -> void:
@@ -729,6 +825,14 @@ func _cloud_ram() -> void:
 	_tuft(Vector3(0, 26.87, -3.64), 7.43, wool.lightened(0.16))
 	_tuft(Vector3(-2.31, 21.66, -12.91), 5.97, GLAZE)
 	for s: int in [-1, 1]:
+		# A brass thunder clasp on each flank breaks up the mass of dark fleece.
+		push(Vector3(s * 12.97, 20.31, -.47), Vector3(0, s * 90, 0))
+		box(0, .31, 0, 4.41, 4.46, 1.69, INDIGO, PLUSH, Vector3(0, 0, 45))
+		motif(["..##", ".##.", "####", ".##.", ".#.."], Vector3(0, .42, 1.06), .94, .86, GOLD, BR)
+		pop()
+		box(s * 5.17, 23.71, -12.01, 1.23, 1.27, 1.09, WHEAT, BR, Vector3(0, 0, 45))
+		box(s * 6.74, 20.66, -11.29, 1.06, 1.09, .91, SKY, GEM, Vector3(0, 0, 45))
+	for s: int in [-1, 1]:
 		for j in [-1, 1]:
 			push(Vector3(s * 6.49, 16.96, j * 5.77), Vector3(0, 0, s * 13))
 			joint(J.HOOF)
@@ -747,11 +851,13 @@ func _cloud_ram() -> void:
 		box(x, y, z, 2.21, 1.34, 1.54, GOLD, BR, Vector3(0, 0, i * 8))
 		box(x, y + 0.31, z + 0.43, 1.26, 0.96, 1.31,
 			HONEY if i % 2 == 0 else COPPER, BR)
-	mask(0, 15.41, 13.34, 4.49, 4.71, 3.83, 1.31, GOLD, BR)
-	slab(0, 14.21, 13.37, 5.31, 1.41, 4.89, 1.19, HONEY, BR)
-	box(0, 13.11, 13.66, 1.71, 1.37, 1.71, COPPER, BR)
-	_rivet(0, 15.77, 15.34, 1.83, COOL if path == 1 else YELLOW)
-	tip(Vector3(0, 15.41, 15.87))
+	mask(0, 15.41, 13.34, 5.43, 5.16, 4.71, 1.31, GOLD, BR)
+	slab(0, 14.21, 13.37, 6.61, 1.41, 5.81, 1.19, HONEY, BR)
+	slab(0, 13.54, 13.37, 5.91, .83, 5.14, 1.41, WINE)
+	box(0, 12.44, 13.66, 2.07, 2.13, 1.97, COPPER, BR, Vector3(0, 0, 45))
+	_rivet(0, 15.77, 16.06, 2.73, INDIGO)
+	box(0, 15.77, 16.91, 1.97, 1.96, 1.07, COOL if path == 1 else YELLOW, LIT, Vector3(0, 0, 45))
+	tip(Vector3(0, 15.77, 17.51))
 	_ram_face()
 	_storm_clouds(wool)
 
@@ -813,6 +919,9 @@ func _storm_clouds(wool: Color) -> void:
 		_tuft(Vector3(s * 15.26, 17.81, -7.31), 4.47, wool.lightened(0.09))
 		_droplet(Vector3(s * 15.61, 14.51, -7.44))
 		_droplet(Vector3(s * 12.63, 13.84, -7.04))
+		_droplet(Vector3(s * 7.79, 13.66, -11.47))
+		if rank == 1:
+			_arc_flash(Vector3(s * 14.53, 18.81 + s * 1.11, -3.21), s, .67)
 		joint(J.FLOAT, Vector3(0, 16, -9.21))
 	if rank >= 2:
 		var h := 34.43 + (rank - 2) * 3.91
@@ -888,6 +997,16 @@ func _sunbird() -> void:
 				box(-1.21, 3.61, 2.69, 1.43, 3.67, 0.94, MOSS)
 				box(-1.71, 2.31, 2.91, 0.77, 1.41, 0.66, GRASS)
 		box(0, 4.63 if s == -1 else 6.86, 0.29, 5.41, 0.91, 5.73, MOSS)
+		for k in 2:
+			box((1.47 - k * 2.96), 1.94, -2.41, 1.27, 3.41 + k * 1.27, .77, MOSS)
+			box((1.47 - k * 2.96), 3.41, -2.81, 1.34, 1.4, .87, GRASS)
+		pop()
+		push(Vector3(s * 7.04, 5.31, 9.84), Vector3(-53, s * 13, 9))
+		for i in 5:
+			push(Vector3.ZERO, Vector3(0, 0, 72 * i))
+			box(0, 1.36, 0, 1.96, 2.51, 1.36, DRAGON if i % 2 else RED, PLUSH, Vector3(21, 0, 0))
+			pop()
+		box(0, 0, .77, 1.81, 1.81, 1.21, HONEY, GEM, Vector3(0, 0, 45))
 		pop()
 	joint(J.HUM)
 	var back := LAGOON if path == 0 else WINE if path == 1 else SAPPHIRE
@@ -900,8 +1019,18 @@ func _sunbird() -> void:
 		for k in 4:
 			box(s * (4.66 - k * 0.26), -2.87 + k * 0.46, 4.73 - k * 2.56,
 				2.47, 4.39, 3.69, [throat, EMERALD, back, BERYL][k], 0, Vector3(-24, 0, s * 13))
+	# Overlapping coverts close the space between the two independently hinged wing pairs.
+	for i in range(-2, 3):
+		var x := i * 1.72
+		box(x, 2.17, -8.01, 1.87, 6.11 - absf(i), 2.46, throat if i % 2 else back,
+			PLUSH, Vector3(-19, 0, i * 9))
+		box(x, .17 + .49 * absf(i), -9.63, 1.81, 1.21, 1.67, GOLD, BR, Vector3(-19, 0, i * 9))
 	pop()
 	joint(J.HUM)
+	strip([Vector3(0, 22.61, -8.41), Vector3(0, 27.37, -6.36), Vector3(0, 32.11, -5.41)],
+		2.31, 2.11, GOLD, BR)
+	box(0, 25.19, -8.83, 3.91, 3.91, 2.41, GOLD, BR, Vector3(-21, 0, 45))
+	box(0, 24.96, -10.04, 2.37, 2.39, 1.54, COOL if path == 2 else DRAGON, GEM, Vector3(-21, 0, 45))
 	slab(0, 25.14, 3.37, 13.87, 2.73, 11.49, 3.21, GOLD, BR)
 	slab(0, 25.31, 3.27, 14.09, 1.17, 11.89, 3.11, HONEY, BR)
 	mask(0, 24.81, 9.71, 4.37, 4.27, 1.61, 0.94, GOLD, BR)
@@ -934,9 +1063,12 @@ func _sunbird() -> void:
 	var reach := 4.06 if path == 1 else 0.0
 	mask(0, 0.47, 7.81, 3.69, 3.43, 5.74, 0.91, WINE)
 	mask(0, 0.97, 10.87, 2.67, 2.41, 6.11, 0.61, PERSIMMON)
-	box(0, 1.31, 14.71 + reach * 0.5, 1.49, 1.47, 5.59 + reach, RED)
-	box(0, 1.43, 18.41 + reach, 0.83, 0.77, 3.04, DRAGON, GEM)
-	box(0, 1.41, 19.91 + reach, 0.59, 0.63, 1.27, LEMON, LIT)
+	box(0, 1.31, 14.71 + reach * .5, 1.84, 1.81, 5.59 + reach, RED)
+	box(0, 2.17, 14.71 + reach * .5, .91, .61, 5.51 + reach, GOLD, BR)
+	box(0, 1.43, 18.41 + reach, 1.31, 1.27, 3.04, DRAGON, GEM)
+	box(0, 1.41, 19.91 + reach, .91, .93, 1.37, LEMON, LIT)
+	for s in [-1, 1]:
+		box(s * 1.27, 1.57, 9.27, 1.34, 1.16, 3.11, WINE, 0, Vector3(11, -s * 14, 0))
 	box(0, -1.11, 8.71, 2.29, 1.24, 4.76, GOLD, BR, Vector3(19, 0, 0))
 	tip(Vector3(0, 1.41, 20.39 + reach))
 	if path == 1:
@@ -964,12 +1096,13 @@ func _sun_feathers(back: Color, throat: Color) -> void:
 	if path == 2: palette = [PLUM, VIOLET, COBALT, AZURE, ICE]
 	for i in range(-3, 4):
 		joint(J.PENNANT, Vector3(i, 19.91, -3.11))
-		var length := 12.73 - 1.34 * absf(i)
+		var length := 15.47 - 1.86 * absf(i)
 		var root := Vector3(i * 1.04, 19.91, -3.11)
 		var target := root + Vector3(i * 1.97, -length * 0.61, -length)
 		along(root, target)
 		mask(0, 0, 0, 2.43, 2.26, root.distance_to(target), 0.64, back if i % 2 else throat)
-		box(0, 0.63, 0, 0.61, 1.17, root.distance_to(target), BERYL if i % 2 else LIME)
+		box(0, 0.63, 0, 0.61, 1.17, root.distance_to(target), palette[3] if i % 2 else palette[4])
+		box(0, .16, root.distance_to(target) * .41, 2.57, 2.21, 1.91, palette[2], GEM)
 		box(0, 0, root.distance_to(target) * 0.5, 1.61, 1.61, 2.56, GOLD, BR)
 		pop()
 	for s: int in [-1, 1]:
@@ -1009,26 +1142,29 @@ func _sun_feathers(back: Color, throat: Color) -> void:
 
 func _sun_disk() -> void:
 	var rad := 4.94 + (rank - 1) * 1.31
-	var p := Vector3(0, 34.37 + (rank - 1) * 2.76, -5.47)
+	var p := Vector3(0, 36.41 + (rank - 1) * 2.16, -5.47)
 	joint(J.HUM)
 	push(p, Vector3(-11, 0, 0))
 	ring(0, 0, 0, rad, 1.23, 1.63, GOLD, BR, 12)
 	ring(0, 0, 0.51, rad - 1.07, 0.77, 1.39, WHEAT, LIT, 12)
-	motif([".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."],
-		Vector3(0, 0, 0.47), rad * 0.207, 2.03, COOL if path == 2 else DRAGON, GEM)
-	box(-rad * 0.34, rad * 0.26, 1.51, 1.51, 0.89, 0.77, GLAZE, EYE)
+	motif([".##...##.", "####.####", "#########", ".#######.", "..#####..", "...###...", "....#...."],
+		Vector3(0, 0, .47), rad * .171, 2.03, COOL if path == 2 else DRAGON, GEM)
+	box(-rad * .34, rad * .26, 1.51, 1.51, .89, .77, GLAZE, EYE)
+	for s in [-1, 1]:
+		box(s * rad * .41, rad * .13, 1.47, rad * .14, rad * .31, .43,
+			AQUA if path == 2 else ROSE, GEM, Vector3(0, 0, -s * 29))
 	pop()
-	if rank >= 2:
-		joint(J.AUREOLE, p)
-		for i in 12:
-			push(p, Vector3(0, 0, i * 30))
-			var length := 3.11 + (i % 2) * 1.41 + rank * 0.36
-			box(0, rad + length * 0.54, 0, 1.94, length, 1.71, GOLD, BR)
-			box(0, rad + length * 0.69, 0.61, 0.91, length * 0.67, 1.24, HONEY, BR)
-			if rank >= 3:
-				box(0, rad + length, 0, 1.56, 2.09, 1.46, COOL if path == 2 else YELLOW,
-					GEM, Vector3(0, 0, 45))
-			pop()
+	joint(J.AUREOLE, p)
+	var rays := 8 if rank == 1 else 12
+	for i in rays:
+		push(p, Vector3(0, 0, i * 360. / rays))
+		var length := 1.93 + .94 * (i % 2) if rank == 1 else 3.11 + (i % 2) * 1.41 + rank * .36
+		box(0, rad + length * .54, 0, 1.94, length, 1.71, GOLD, BR)
+		box(0, rad + length * .69, .61, .91, length * .67, 1.24, HONEY, BR)
+		if rank >= 3:
+			box(0, rad + length, 0, 1.56, 2.09, 1.46, COOL if path == 2 else YELLOW,
+				GEM, Vector3(0, 0, 45))
+		pop()
 	if rank >= 3:
 		# A second pair of solar collectors opens above the flight feathers.
 		for s: int in [-1, 1]:
@@ -1089,6 +1225,8 @@ func _panda() -> void:
 	joint(J.PANDA)
 	slab(0, 18.91, 0, 13.73, 9.61, 10.66, 2.91, silk, PLUSH)
 	slab(0, 21.47, 0, 14.16, 5.34, 10.97, 2.66, trim, PLUSH)
+	box(0, 21.11, -5.61, 5.31, 5.32, .73, silk, PLUSH, Vector3(0, 0, 45))
+	motif(DAISY, Vector3(0, 21.11, -6.03), 1.09, .44, WHEAT, BR)
 	for s: int in [-1, 1]:
 		var angle := -s * 42
 		box(s * 2.54, 20.93, 5.63, 2.23, 10.07, 1.41, GOLD, BR, Vector3(0, 0, angle))
@@ -1099,6 +1237,9 @@ func _panda() -> void:
 		box(s * 4.31, 0, 0, 2.41, 6.31, 7.01, trim, PLUSH)
 		box(s * 5.61, 0, 0, 1.31, 6.61, 7.16, GOLD, BR)
 		box(s * 6.49, 0, 0, 0.63, 6.21, 6.77, WHEAT)
+		for t in [-1, 1]:
+			box(s * 3.31, 0, t * 3.56, 1.54, 1.53, .41, HONEY, BR, Vector3(0, 0, 45))
+			box(s * 1.41, 0, t * 3.29, 1.07, 1.06, .52, WHEAT, BR, Vector3(0, 0, 45))
 		mask(s * 7.71, 0, 0, 3.77, 4.29, 4.53, 0.91, COCOA, PLUSH)
 		for k in 3:
 			box(s * (9.84 - 0.46 * absf(k - 1)), (k - 1) * 1.37, 0.53, 2.44, 1.21, 1.77,
@@ -1131,6 +1272,9 @@ func _panda_face(silk: Color, trim: Color) -> void:
 	slab(0, 1.27, 0.44, 16.37, 8.11, 13.87, 2.87, PUMPKIN, PLUSH)
 	mask(0, -1.84, 5.07, 9.49, 7.13, 7.11, 1.77, GLAZE, PLUSH)
 	for s: int in [-1, 1]:
+		strip([Vector3(s * 8.13, 1.11, .76), Vector3(s * 7.43, .14, -3.61),
+			Vector3(s * 4.21, -.61, -6.17), Vector3(s * 1.39, -1.71, -6.71)],
+			1.93, 1.74, BONE, PLUSH, .61)
 		push(Vector3(s * 7.41, 4.23, 0), Vector3(-13, s * 9, -s * 26))
 		mask(0, 0, 0, 5.71, 6.91, 4.31, 1.49, BONE, PLUSH)
 		mask(0, 0.06, 1.49, 4.81, 5.34, 2.19, 1.23, COCOA, PLUSH)
@@ -1166,10 +1310,10 @@ func _panda_face(silk: Color, trim: Color) -> void:
 func _bamboo_swords() -> void:
 	var tone := EMERALD if path == 0 else LAGOON if path == 1 else WOOD
 	for k in (3 if rank >= 2 else 2):
-		var p := Vector3(-13.73, 29.87, 5.31) if k == 0 else Vector3(14.41, 29.46, 5.03)
+		var p := Vector3(-16.13, 29.87, 5.31) if k == 0 else Vector3(16.11, 29.46, 5.03)
 		if k == 2:
 			p = Vector3(0, 46.87, -0.61)
-		push(p, Vector3(-21, 0, -7 if k == 0 else -24 if k == 1 else -83))
+		push(p, Vector3(-21, 0, -18 if k == 0 else -31 if k == 1 else -83))
 		joint(J.BAMBOO)
 		box(0, -5.91, 0, 1.37, 5.41, 1.41, tone)
 		for i in 3:
@@ -1180,9 +1324,18 @@ func _bamboo_swords() -> void:
 		for i in 3:
 			box(0, -1.76 + i * 3.81, 0, 3.06, 0.69, 2.11, JADE if path != 2 else GOLD)
 			box(-0.89, 0.16 + i * 3.01, 0.97, 0.67, 2.77, 0.51, LIME if path != 2 else WHEAT)
-		box(1.36, 2.23, 0, 0.57, 11.01, 1.34, CITRON if path != 2 else GOLD, GEM)
+		box(1.36, 2.23, 0, .69, 11.01, 1.34, CITRON if path != 2 else GOLD, GEM)
+		box(-1.36, 2.23, 0, .57, 11.01, 1.34, AQUA if path != 2 else HONEY, GEM)
+		box(0, -3.41, 1.94, 1.42, 1.44, .61, LAGOON if path != 2 else DRAGON, GEM, Vector3(0, 0, 45))
 		box(0, 8.31, 0, 1.96, 2.39, 1.51, LIME if path != 2 else YELLOW, GEM)
 		box(0, 9.97, 0, 1.13, 1.69, 1.04, WHEAT, LIT)
+		for side in [-1, 1]:
+			box(side * .94, 8.31, 0, .66, 4.63, 1.11, CITRON if path != 2 else HONEY,
+				GEM, Vector3(0, 0, 19 * side))
+			box(side * 1.83, -9.49, 0, 1.69, 3.11, 1.16, JADE if path != 2 else HONEY,
+				0, Vector3(0, 0, side * 47))
+			box(side * 2.97, -10.41, 0, 1.07, 2.31, .97, LIME if path != 2 else WHEAT,
+				GEM, Vector3(0, 0, side * 66))
 		for s: int in [-1, 1]:
 			box(s * 1.23, -8.61, 0, 1.31, 3.27, 0.71, JADE if s < 0 else GRASS, 0,
 				Vector3(0, 0, s * 41))
@@ -1193,6 +1346,14 @@ func _bamboo_swords() -> void:
 		push(Vector3(-2.71, 5.17 + i * 1.44, 0.17), Vector3(-90, 0, 0))
 		joint(J.ORBIT)
 		ring(0, 0, 0, 6.61 + i * 1.63, 0.66, 0.74, AQUA if path != 2 else GOLD, GEM, 16)
+		pop()
+	joint(J.ORBIT)
+	for i in 8:
+		push(Vector3.ZERO, Vector3(0, 45 * i, 0))
+		box(0, 6.24 + i % 3, 10.34, 5.63, .69, 1.21, BERYL if path != 2 else HONEY, GEM,
+			Vector3(0, 0, 11))
+		box(2.67, 7.13 + i % 3, 10.61, 1.93, .47, 1.31, CITRON if path != 2 else GOLD, GEM,
+			Vector3(-7, 0, 24))
 		pop()
 	if rank >= 3:
 		# A long pair of brocade pennants makes the advanced stance legible.

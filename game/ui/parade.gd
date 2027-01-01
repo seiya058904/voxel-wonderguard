@@ -7,10 +7,10 @@ const CARAVANS:=[
 	[["shell",5],["mite",5],["dash",5],["bloom",3],["wisp",3]]
 ]
 const CAST:=[
-	[Vector2(1.64,2.22),"arc",4,3,0,Vector2(.54,.84)],
+	[Vector2(1.64,2.22),"arc",12,3,0,Vector2(.54,.84)],
 	[Vector2(3.25,-2.07),"arc",1,4,1,Vector2(.34,.94)],
-	[Vector2(8.5,-2.),"mortar",0,3,0,Vector2(-.63,.78)],
-	[Vector2(4.51,2.91),"bolt",4,3,0,Vector2(.61,.79)]
+	[Vector2(8.5,-2.),"mortar",9,3,0,Vector2(-.63,.78)],
+	[Vector2(4.51,2.91),"bolt",8,3,0,Vector2(.61,.79)]
 ]
 const ORDER:=[1,3,2,0]
 const STEP:=3.26
@@ -80,6 +80,7 @@ func advance(scene,seconds:float,dt:float)->void:
 		ally.target=mark.id
 		ally.cooldown=maxf(.0,STEP-moment) if moment>.36 else .39
 	scene.actors.sync(seats,visitors,dt)
+	if scene.light.contacts and scene.light.chosen<2:scene.light.ground_figures(seats,visitors)
 	scene.fx.advance(dt,visitors)
 	if released and not mark.is_empty():_greet(scene,ally,mark,visitors)
 
@@ -105,9 +106,9 @@ func _greet(scene,unit:Dictionary,victim:Dictionary,crowd:Array)->void:
 	elif unit.kind=="mortar":
 		var at:=route.sample_baked(victim.dist+.414*RATE)
 		end=Vector3(at.x,.49,at.y)
-		fx._launch(start,end,.414,false,3,0)
+		fx._launch(start,end,.414,false,3,unit.skin)
 		fx._halo(Vector3(at.x,.068,at.y),1.47,fx.GOLD,.4,0,1.1,.414)
 		fx._sparks(end,fx.GOLD,21,5.4,.94,.414)
 		fx._billow(end,Vector3.UP*.33,Vector3.ONE*.83,fx.WHITE,.32,0,1.09,.418)
 	else:
-		fx._bolt(start,end,{"skin":4,"proc":true},0,1.32)
+		fx.frontier.shot(start,{"skin":unit.skin,"kind":"bolt","to":victim.pos,"points":[victim.pos],"kinds":[victim.kind],"branch":0},1.19)

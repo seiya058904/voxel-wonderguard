@@ -1,4 +1,8 @@
-# Switching islands
+# Historical benchmarks through 1.1.2
+
+See [2.0 benchmarks and reproduction steps](Benchmarks.md) for current results. The older stress harness capped placement at 48. The legal placements on the original two test maps were 18 and 21. The labels in this archive have been corrected accordingly.
+
+## Switching islands
 
 The desktop comparison uses Godot 4.7.2 stable on Windows with a Ryzen 7 9700X and Radeon RX 7900 XT. Both runs use Forward+ at 1600 × 900, high quality, a 60 fps cap, VSync disabled and Dummy audio. These measurements are for the editor executable running the game, with a non-persistent test profile.
 
@@ -86,6 +90,6 @@ When [parallel linking](https://developer.mozilla.org/en-US/docs/Web/API/KHR_par
 
 Paired measurements on Godot 4.8 stable (Windows 10, Ryzen 7 9700X, Radeon RX 7900 XT) compare `ad34207` (1.1.1) against 1.1.2 under identical harnesses. Desktop and browser numbers use different clocks and capture paths and are reported separately.
 
-- **Desktop Forward+ (`frame_bench.gd`, 1920 × 1080, High / Q2, VSync off, 300 frames)** · Normal combat (map 0, wave 18): 339.6 → 378.8 FPS (+11.5%), peak frame 63.54 → 4.77 ms (-92.5%, 1 → 0 frames over 16.67 ms). Synthetic 48-tower wave-35 stress (map 0 / map 7): 254.1 → 300.4 FPS (+18.2%) and 252.4 → 277.9 FPS (+10.1%), simulation work mean 1.462 → 1.176 ms (-19.6%) and 1.464 → 1.230 ms (-16.0%), mid-combat pipeline compilations 1 → 0 on both maps, peak frame on map 0 24.83 → 5.88 ms (-76.3%).
+- **Desktop Forward+ (`frame_bench.gd`, 1920 × 1080, High / Q2, VSync off, 300 frames)** · Normal combat (map 0, wave 18): 339.6 → 378.8 FPS (+11.5%), peak frame 63.54 → 4.77 ms (-92.5%, 1 → 0 frames over 16.67 ms). Synthetic wave-35 stress (map 0 / map 7): 254.1 → 300.4 FPS (+18.2%) and 252.4 → 277.9 FPS (+10.1%), simulation work mean 1.462 → 1.176 ms (-19.6%) and 1.464 → 1.230 ms (-16.0%), mid-combat pipeline compilations 1 → 0 on both maps, peak frame on map 0 24.83 → 5.88 ms (-76.3%).
 - **Desktop navigation & stability (`interaction_bench.gd`, `cache_test.gd`, `switch_bench.gd`)** · Guide open fell from 97.43 to 29.10 ms (-70.1%) and guide demo open from 38.27 to 26.31 ms (-31.3%). Replacing the single in-flight island request slot with a concurrent dictionary removed an intermittent rapid-click eviction race in `cache_test.gd` (3/3 consecutive passes, 175 nodes steady). Eight-island `switch_bench.gd` stayed consistent (cold mean 35.46 ms, hot mean 17.57 ms).
 - **WebGL 2 Compatibility (local Chrome ANGLE D3D11, 1280 × 720, clean profile)** · Skipping redundant `gl.compileShader` / `COMPILE_STATUS` queries for pre-submitted catalogue sources eliminated 7,407 ms of synchronous shader-status stalls (7,407 → 0 ms). Extending the build-time recorder wait windows raised catalogue coverage from 307/317 (10 misses) to 317/317 (0 misses, 326 recorded programs). Worst `requestAnimationFrame` gap across guide, demo, all eight islands, first battle and meteor cast fell from 706.3 to 81.2 ms (-88.5%), with stalls ≥ 100 ms reduced from 7 to 0 and JS heap from 162.63 to 151.09 MiB. Full `browser_check.py` matrix (24 map/difficulty starts + guide + IDBFS reload) and 20-wave + endless campaign passed with 0 issues.

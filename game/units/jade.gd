@@ -67,6 +67,14 @@ func _sword_house() -> void:
 		push(Vector3.ZERO, Vector3(0, i * 90, 0))
 		_cloud(-5.47, 5.22, 10.84, 0.87)
 		_cloud(5.03, 4.52, 10.89, 0.88)
+		if i == 0:
+			for k in 4:
+				box(0, 2.19+k*.86, 13.17-k*.93, 6.66, .97, 2.32, lacquer)
+				box(0, 2.71+k*.86, 13.54-k*.93, 6.93, .37, 1.21, trim, BR)
+		elif i == 2:
+			mask(0,10.41,9.61,4.68,4.51,1.22,1.04,trim,BR)
+			box(0,10.41,10.42,2.49,2.49,.61,lacquer,0,Vector3(0,0,45))
+			box(0,10.41,10.84,1.16,1.16,.41,GLINT,LIT,Vector3(0,0,45))
 		pop()
 	var levels := mini(4, rank + 1)
 	var pitch := 12.43 if rank == 1 else 11.34 if rank == 2 else 10.13
@@ -97,6 +105,10 @@ func _sword_house() -> void:
 			var a := sin(u * 10.47)
 			strand.append(Vector3(s * (8.47 + u * 4.76 + a * 3.68), lerpf(y - 6.31, 5.31, u), -3.11 + cos(u * 8.72) * 7.94))
 		strip(strand, 2.87, 1.92, SCARF if path != 1 else COBALT, Finish.PLUSH, 0.74)
+		var end := strand[-1]
+		for d in [-1,1]:
+			box(end.x,end.y+.41,end.z+d*.88,2.96,.46,.41,trim,BR)
+			box(end.x,end.y+1.58,end.z+d*.96,1.21,1.21,.36,trim,BR,Vector3(0,0,45))
 	pop()
 	var count := rank + 1
 	if path == 1: count = 7
@@ -107,14 +119,14 @@ func _sword_house() -> void:
 		joint(J.SWORD)
 		push(Vector3(0, 0, 16.81), Vector3(-21, 0, -24 if i % 2 == 0 else 24))
 		_sword(1.21 if path == 2 else 1.01, ICE if path == 1 else GLINT, trim)
-		if path != 2: tip(Vector3(0, -6.74, 0))
+		if path != 2: tip(Vector3(0, -8.43, 0))
 		pop()
 		pop()
 	if path == 2:
 		joint(J.RAM)
 		push(Vector3(0, y - 5.16, 11.14), Vector3(26, 0, 180))
 		_sword(1.43, FIRE, GILT)
-		tip(Vector3(0, -10.1, 0))
+		tip(Vector3(0, -11.94, 0))
 		pop()
 
 func _storey(y: float, r: float, h: float, floor_index: int, paint: Color, tile: Color, trim: Color) -> void:
@@ -165,11 +177,20 @@ func _roof(y: float, r: float, tile: Color, trim: Color, fixed: bool) -> void:
 		pop()
 
 func _sword(size: float, edge: Color, handle: Color) -> void:
-	box(0, -2.36 * size, 0, 1.29 * size, 8.51 * size, 1.09 * size, edge, LIT)
-	box(0, -7.21 * size, 0, 0.71 * size, 1.71 * size, 0.69 * size, IVORY, CORE)
-	box(0, 2.4 * size, 0, 4.16 * size, 1.11 * size, 1.44 * size, handle, BR)
+	box(0, -2.36 * size, 0, 2.11 * size, 8.51 * size, 1.09 * size, edge, Finish.VITREOUS)
+	box(0, -7.21 * size, 0, 1.13 * size, 2.14 * size, .88 * size, IVORY, CORE)
+	box(0, 2.4 * size, 0, 5.26 * size, 1.23 * size, 1.44 * size, handle, BR)
+	for s in [-1, 1]:
+		box(0, -2.63 * size, s * .57 * size, .64 * size, 7.63 * size, .39 * size, IVORY, LIT)
+		box(s * 2.44 * size, 1.86 * size, 0, 1.29 * size, 2.41 * size, 1.18 * size, handle, BR,
+			Vector3(0, 0, s * 32))
 	box(0, 4.64 * size, 0, 1.08 * size, 3.69 * size, 1.21 * size, BRONZE, BR)
 	box(0, 6.61 * size, 0, 1.71 * size, 1.06 * size, 1.73 * size, handle, BR)
+	var cord := SCARF if path != 1 else COBALT
+	strip([Vector3(0,6.92,0)*size,Vector3(2.36,7.17,0)*size,Vector3(3.14,5.73,.26)*size],
+		.49,.51,cord,Finish.PLUSH,.12)
+	box(3.16*size,5.68*size,.28,1.,.89,.93,handle,BR)
+	for i in 3:box((3.29+.39*i)*size,(4.88-i*.27)*size,.23, .49,1.72,.77,cord,Finish.PLUSH,Vector3(0,0,19))
 	box(0, 2.46 * size, 0.64 * size, 1.56 * size, 1.53 * size, 0.78 * size, handle, BR, Vector3(0, 0, 45))
 	for i in 3:
 		box(0, (3.63 + i * 1.02) * size, 0, 1.27 * size, 0.41 * size, 1.47 * size, handle, BR)
@@ -191,6 +212,18 @@ func _coiling_dragon() -> void:
 		box(0, 9.33, 6.34, 3.37, 2.27, 1.22, BRONZE, BR)
 		box(0, 9.33, 7.02, 2.07, 1.01, 0.57, GILT, BR)
 		pop()
+	# Two banks of auspicious cloud and the lotus collar of the pillar.
+	for i in 8:
+		push(Vector3.ZERO,Vector3(0,45.*i,0))
+		mask(0,7.41,7.41,4.2,4.12,1.33,1.07,PEARL,Finish.PORCELAIN)
+		box(0,8.72,7.43,2.42,2.4,1.23,STONE,Finish.PORCELAIN,Vector3(0,0,45))
+		pop()
+	for side in [-1,1]:
+		push(Vector3.ZERO,Vector3(0,side*71.,0))
+		joint(J.FLOAT,Vector3(0,19.-5.*side,10.67))
+		_cloud(0,19.-5.*side,10.67,.73)
+		pop()
+	joint(J.BODY)
 	mask(0, 22.04, 5.98, 7.27, 7.31, 1.65, 1.57, GILT, BR)
 	mask(0, 22.04, 6.89, 5.86, 5.91, 0.86, 1.16, scale_color)
 	motif(CLOUD, Vector3(0, 22.05, 7.39), 0.51, 0.39, STONE)
@@ -309,8 +342,10 @@ func _dragon_pearl(energy: Color) -> void:
 		box(0, s * 3.81, 0, 3.81, 0.82, 3.91, ICE, LIT)
 	for i in 4:
 		push(Vector3.ZERO, Vector3(0, i * 90, 0))
-		box(0, 0, 3.93, 3.84, 2.53, 0.47, energy, LIT)
-		box(0, 0, 4.21, 1.97, 1.19, 0.41, ICE, CORE)
+		box(0, 0, 3.93, 3.84, 3.41, .68, DEEP, Finish.CRYSTAL, Vector3(0, 0, 45))
+		box(0, 0, 4.39, 2.94, 2.94, .53, energy, LIT, Vector3(0, 0, 45))
+		box(0, 0, 4.78, 1.56, 1.56, .47, ICE, CORE, Vector3(0, 0, 45))
+		link(Vector3(1.93, -1.84, 3.71), Vector3(3.91, 2.34, 2.04), 1.27, .93, GILT, BR)
 		pop()
 	pop()
 	tip(center)
@@ -408,7 +443,14 @@ func _garden() -> void:
 		box(0, 14.76, 6.53, 10.13, 9.46, 1.09, STONE)
 		mask(0, 14.67, 7.21, 7.89, 7.72, 0.61, 1.59, GILT, BR)
 		mask(0, 14.67, 7.6, 6.65, 6.61, 0.58, 1.37, sap)
-		motif(CLOUD, Vector3(0, 14.79, 8.03), 0.61, 0.43, spark, LIT)
+		if i == 2: _flower(Vector3(0,14.79,8.14),1.24,GLINT,petals)
+		else: motif(CLOUD, Vector3(0, 14.79, 8.03), 0.61, 0.43, spark, LIT)
+		for side in [-1,1]:
+			push(Vector3(7.12*side,9.16,8.21),Vector3(0,side*29,side*12))
+			_flower(Vector3.ZERO,.7,petals,GLINT)
+			box(.42,1.74,-.13,1.76,2.97,1.42,leaves,0,Vector3(0,0,-34))
+			box(-1.01,-1.81,-.41,1.93,3.21,1.22,sap,0,Vector3(0,0,-51))
+			pop()
 		box(7.01, 14.31, 7.01, 2.41, 12.39, 2.41, CINNABAR if path == 0 else INK_WOOD)
 		for h in [10.53, 18.51]:
 			box(7.01, h, 7.01, 2.86, 1.31, 2.86, GILT, BR)
@@ -447,14 +489,21 @@ func _garden() -> void:
 	joint(J.FLOAT, Vector3(0, h, 0))
 	slab(0, h, 0, 10.41, 8.82, 10.41, 2.12, sap)
 	mask(0, h + 0.26, 4.21, 9.92, 7.23, 3.96, 1.67, DEEP)
+	for i in 5:
+		var px := float(i-2)*1.67
+		box(px,h+2.68,6.08,1.81,1.74+absf(px)*.26,1.13,sap,Finish.PORCELAIN)
+	box(0,h-1.43,6.26,1.37,.48,.44,petals,Finish.EYE)
 	for s in [-1, 1]:
 		joint(J.SEED_EYE, Vector3(0, h + 0.27, 0))
-		box(s * 2.28, h + 0.27, 6.35, 1.61, 2.67, 0.62, spark, Finish.EYE)
+		box(s * 2.28, h + .27, 6.35, 1.93, 3.09, .73, spark, Finish.EYE)
+		box(s * 2.28 - .47, h + .97, 6.83, .78, .81, .46, PEARL, Finish.EYE)
 		joint(J.FLOAT, Vector3(0, h, 0))
 		box(s * 3.71, h - 1.33, 6.23, 1.16, 0.74, 0.54, petals, LIT)
 		box(s * 5.36, h - 2.17, 1.88, 3.42, 2.81, 4.31, leaves, 0, Vector3(-24, 0, -s * 31))
-	_flower(Vector3(0, h - 2.11, 6.13), 0.49, GILT, spark)
-	tip(Vector3(0, h - 2.13, 6.91))
+		box(s * 6.63, h - 1.03, 3.41, 2.61, 4.31, 2.47, sap, 0, Vector3(22, 0, -s * 46))
+		box(s * 7.71, h + .07, 4.27, 1.71, 2.16, 1.71, petals, Finish.CRYSTAL, Vector3(0, 0, 45))
+	_flower(Vector3(0, h - 2.36, 6.71), .63, GILT, spark)
+	tip(Vector3(0, h - 2.36, 7.81))
 	for i in 6:
 		push(Vector3(0, h + 2.91, 0), Vector3(0, i * 60 + 30, 0))
 		joint(J.PETAL, Vector3(0, 0.2, 3.41))
@@ -565,6 +614,18 @@ func _fire_lance() -> void:
 	var end := 15.41 + (2.21 if rank >= 3 else 0.0)
 	mask(0, 0, -0.84, bore * 1.92, bore * 1.94, 24.91, bore * 0.44, ore, FE)
 	mask(0, 0, -11.61, bore * 1.54, bore * 1.57, 4.61, bore * 0.29, BRONZE, BR)
+	# Read the loaded breech from the rear, including during recoil.
+	ring(0,0,-14.11,4.36,1.81,2.87,paint,0,12)
+	ring(0,0,-15.43,3.27,.81,1.23,trim,BR,12)
+	mask(0,0,-15.19,6.21,6.21,1.12,1.64,energy,LIT)
+	for i in 4:
+		box(0,0,-15.93,.49,6.16,.49,BRONZE,BR,Vector3(0,0,45*i))
+	box(0,0,-16.04,1.89,1.89,.74,GLINT,CORE,Vector3(0,0,45))
+	for side in [-1,1]:
+		strip([Vector3(side*5.,1.47,-11.),Vector3(side*6.7,.17,-12.),
+			Vector3(side*7.71,-4.,-11.7),Vector3(side*6.37,-7.,-9.54)],.84,1.01,SCARF,Finish.PLUSH,.21)
+		box(side*6.37,-7.31,-9.54,1.79,1.49,1.72,trim,BR)
+		box(side*6.37,-9.74,-9.54,1.19,3.74,1.31,SCARF,Finish.PLUSH)
 	for i in 4:
 		var z := -9.63 + i * 5.96
 		ring(0, 0, z, bore - 0.06, 1.37, 1.38, trim, BR)
@@ -588,13 +649,16 @@ func _fire_lance() -> void:
 	for s: int in [-1, 1]:
 		mask(s * 3.23, bore + 1.41, end - 3.14, 6.18, 5.09, 5.41, 1.31, BRONZE, BR)
 		box(s * 3.58, bore + 1.24, end - 0.61, 4.81, 2.31, 1.56, ore, FE, Vector3(0, 0, s * 23))
-		box(s * 3.57, bore + 1.27, end + 0.27, 2.43, 1.17, 0.81, energy, LIT, Vector3(0, 0, s * 17))
+		box(s * 3.57, bore + 1.27, end + 1.21, 3.11, 1.57, .91, JEWEL if path==0 else energy, LIT, Vector3(0, 0, s * 17))
+		box(s * 3.29, bore + 1.43, end + 1.84, .96, 1.51, .61, INK_WOOD, FE)
+		box(s * 3.04, bore + 1.77, end + 2.17, .56, .59, .39, IVORY, Finish.EYE)
 		box(s * 3.44, bore + 2.61, end - 0.21, 5.29, 1.37, 1.99, trim, BR, Vector3(0, 0, s * 23))
 		strip([Vector3(s * 4.61, bore + 2.04, end - 2.44), Vector3(s * 6.18, bore + 3.57, end - 5.87),
 			Vector3(s * 7.61, bore + 4.51, end - 8.61), Vector3(s * 6.71, bore + 6.18, end - 11.71)],
 			1.87, 1.93, trim, BR, 0.47)
-		strip([Vector3(s * 5.26, -1.31, end + 0.39), Vector3(s * 5.74, -3.71, end + 2.61),
-			Vector3(s * 4.38, -5.41, end + 3.61)], 1.71, 1.74, PEARL, 0, 0.41)
+		strip([Vector3(s * 5.26, -1.31, end + .39), Vector3(s * 5.74, -3.71, end + 2.71),
+			Vector3(s * 4.38, -5.41, end + 4.61), Vector3(s * 3.41, -4.91, end + 5.84)],
+			2.31, 2.27, PEARL, Finish.PORCELAIN, .48)
 		for i in 4:
 			strip([Vector3(s * (bore + 0.37), 4.28 - 2.43 * i, end - 2.46),
 				Vector3(s * (bore + 2.46), 4.61 - 2.31 * i, end - 6.24),
@@ -751,15 +815,31 @@ func _lotus() -> void:
 	joint(J.BODY)
 	box(0, 43.24, 7.04, 3.64, 3.63, 1.71, trim, BR, Vector3(0, 0, 45))
 	box(0, 43.24, 7.91, 2.31, 2.31, 0.91, tips, LIT, Vector3(0, 0, 45))
-	_bell(0, 33.11, 6.23)
+	for side in [-1,1]:
+		_bell(side*1.21,33.11,6.23)
+		joint(J.SASH, Vector3(side*2.61,32.41,-5.2))
+		strip([Vector3(side*2.61,32.41,-5.2), Vector3(side*5.46,28.,-9.76),
+			Vector3(side*4.61,23.,-13.15),Vector3(side*6.34,17.,-13.96)],1.93,1.17,collar,Finish.PLUSH,.42)
+		box(side*6.34,17.27,-13.96,2.12,.83,1.47,trim,BR)
+		_bell(side*6.34,17.,-13.96)
+	joint(J.BODY)
+	for i in 6:
+		push(Vector3(0,43.82,8.61),Vector3(0,0,i*60))
+		box(0,1.94,0,1.47,2.29,.74,tips,Finish.VITREOUS,Vector3(0,0,11))
+		pop()
+	_flower(Vector3(0,43.82,8.96),.64,ICE,JEWEL)
 	var star := Vector3(0, 48.41, 7.47)
 	joint(J.CRYSTAL, star)
 	for i in 6:
 		push(star, Vector3(0, 0, 60 * i))
-		box(0, 2.04, 0, 0.59, 3.97, 0.63, ICE, LIT)
-		box(0, 3.29, 0, 1.26, 1.33, 1.14, tips, CORE, Vector3(0, 0, 45))
+		box(0, 2.44, 0, .97, 5.11, .93, ICE, LIT)
+		box(0, 4.47, 0, 1.74, 1.76, 1.41, tips, CORE, Vector3(0, 0, 45))
+		for s in [-1, 1]:
+			box(s * .91, 2.98, 0, .73, 2.24, .8, WATER, Finish.CRYSTAL, Vector3(0, 0, -s * 43))
 		pop()
-	tip(star)
+	box(0, star.y, star.z + .81, 2.96, 2.96, 1.37, DEEP, 0, Vector3(0, 0, 45))
+	box(0, star.y, star.z + 1.62, 1.88, 1.88, .91, ICE, LIT, Vector3(0, 0, 45))
+	tip(star + Vector3(0, 0, 2.11))
 	if path == 1:
 		joint(J.WHEEL, Vector3(0, 41.17, -6.17))
 		ring(0, 41.17, -6.17, 14.57, 1.16, 1.23, GILT, BR, 12)
@@ -823,7 +903,17 @@ func _mirror() -> void:
 	mask(0, 0, -0.74, 23.37, 23.37, 3.41, 5.77, enamel)
 	ring(0, 0, -2.14, 10.96, 1.33, 1.36, trim, BR, 12)
 	ring(0, 0, -2.87, 8.37, 0.91, 0.86, trim, BR, 12)
-	motif(CLOUD, Vector3(0, 0, -2.49), 1.34, 0.93, GLINT, BR)
+	# Relief seal and four pairs of scrolls on the reverse.
+	mask(0,0,-2.74,15.84,15.84,1.21,3.79,inset)
+	box(0,0,-3.48,8.71,8.71,.69,trim,BR)
+	box(0,0,-3.87,7.38,7.38,.32,BRONZE,BR)
+	for i in 4:
+		push(Vector3.ZERO,Vector3(0,0,i*90))
+		motif(["####","#...","#.#.","#.#."],Vector3(-1.84,1.38,-4.21),.84,.77,GLINT,BR)
+		for d in [-1,1]:
+			box(d*4.61,7.43,-3.32,2.1,2.13,1.61,trim,BR,Vector3(0,0,45))
+			box(d*4.61,7.43,-4.21,1.01,.97,.44,enamel,Finish.CRYSTAL,Vector3(0,0,45))
+		pop()
 	ring(0, 0, 0.33, 11.91, 1.72, 3.53, trim, BR, 12)
 	ring(0, 0, 1.79, 9.19, 4.21, 1.93, inset, 0)
 	ring(0, 0, 2.17, 7.26, 0.83, 1.76, trim, BR)
@@ -849,7 +939,9 @@ func _mirror() -> void:
 		".##..........", "..##.........", "....#........"]
 	motif(day, Vector3(0, 0, 3.04), 1.01, 0.43, GLINT if path != 2 else ICE, LIT)
 	for s in [-1, 1]:
-		box(0, s * 3.43, 3.44, 1.97, 1.97, 0.81, enamel if s > 0 else light, LIT, Vector3(0, 0, 45))
+		box(0, s * 3.43, 3.44, 2.53, 2.53, 1.07, DEEP if s > 0 else GLINT, BR, Vector3(0, 0, 45))
+		box(0, s * 3.43, 4.09, 1.47, 1.47, .71, enamel if s > 0 else light, LIT, Vector3(0, 0, 45))
+		link(Vector3(s * 5.61, .0, 3.31), Vector3(s * 4.41, s * 3.11, 3.31), .91, 1.17, trim, BR)
 	joint(J.RAM)
 	box(0, 0, 3.76, 2.46, 2.44, 1.43, light, LIT, Vector3(0, 0, 45))
 	box(0, 0, 4.69, 1.24, 1.31, 1.11, LEMON, CORE)

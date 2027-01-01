@@ -46,6 +46,7 @@ func _start() -> void:
 		var styles := Cast.FOE_STYLES.size() if subject in Cast.ENEMIES and subject!="bloom" else Cast.TOWER_STYLES.size()
 		theme_index = clampi(args[4].to_int(), 0, styles - 1)
 	cast.set_theme(theme_index)
+	var slots: int = preload("res://sim/arsenal.gd").TRAITS[theme_index].size()
 	if shot.is_empty(): shot = subject + "-" + angle
 	cast.set_quality(3)
 	_lights()
@@ -102,17 +103,17 @@ func _start() -> void:
 			span = 6.21
 			aim_height = 1.89
 	elif subject == "compare":
-		for i in 6:
+		for i in slots:
 			for k in 3:
-				_guard(k * 6 + i + 1, Cast.TOWERS[i], (i - 2.5) * 2.65,
+				_guard(k * 6 + i + 1, Cast.TOWERS[i], (i - (slots - 1)*.5) * 2.65,
 					(k - 1) * 4.76, 0.54, k + 1)
 		span = 10.16
 		aim_height = 1.44
 	elif subject == "catalog":
 		for row in Cast.FORMS:
-			for column in Cast.TOWERS.size():
+			for column in slots:
 				_guard(row * Cast.TOWERS.size() + column + 1, Cast.TOWERS[column],
-					(column - 2.5) * 3.84, (row - 2.) * 6.14, .57, row + 1)
+					(column - (slots - 1)*.5) * 3.84, (row - 2.) * 6.14, .57, row + 1)
 		span = 19.21
 		aim_height = 1.41
 	elif subject == "oddities":
@@ -123,9 +124,10 @@ func _start() -> void:
 		span = 6.11
 		aim_height = 1.36
 	elif subject == "rank" or subject == "mixed":
-		for i in 6:
+		if subject == "mixed": slots = 6
+		for i in slots:
 			var form := clampi(args[3].to_int(), 1, 5) if args.size() > 3 else 1
-			_guard(i + 1, Cast.TOWERS[i], (i % 3 - 1) * 3.5, -2.3 if i < 3 else 2.3, -0.54, form)
+			_guard(i + 1, Cast.TOWERS[i], (i % 3 - .5*(mini(3,slots)-1)) * 3.5, 0. if slots<=3 else -2.3 if i < 3 else 2.3, -0.54, form)
 			if subject == "mixed":
 				towers[-1]["skin"] = [0, 0, 2, 1, 2, 1][i]
 		span = 7.75

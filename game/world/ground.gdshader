@@ -10,7 +10,7 @@ varying float cap;
 void vertex() {
 	world_pos = VERTEX;
 	cap = max(0.0, NORMAL.y);
-	earth = pow((COLOR.rgb + vec3(0.055)) / 1.055, vec3(2.4));
+	earth = OUTPUT_IS_SRGB ? COLOR.rgb : pow((COLOR.rgb + vec3(0.055)) / 1.055, vec3(2.4));
 }
 
 float hash(vec2 v) {
@@ -67,4 +67,32 @@ void fragment() {
 	}
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.24;
+	if (biome == 10 && cap > .9) {
+		// Faded winged postmarks on the three quays. Keep the silhouette
+		// flat so a tower placed over the ink sits flush on the ground.
+		vec2 pt = world_pos.xz;
+		vec2 hub = pt.x < -3.5 ? vec2(-5.92,-.37) : (pt.x>4. ? vec2(8.693,.19) : vec2(.296,-2.514));
+		vec2 offset = pt-hub;
+		offset.x += offset.y*.19;
+		vec2 stamp = abs(offset);
+		float hem = max(stamp.x-.817,stamp.y-.498);
+		float flap = abs(stamp.x*.602-offset.y-.037);
+		float ink = 1.-smoothstep(.021,.074,min(abs(hem),flap+step(.0,hem)));
+		float feather = abs(fract((offset.y-.117*stamp.x)*4.41)-.5);
+		float wings = smoothstep(.877,.96,stamp.x)*(1.-smoothstep(1.464,1.57,stamp.x+offset.y*.619));
+		wings *= 1.-smoothstep(.112,.227,feather);
+		wings *= 1.-smoothstep(.341,.418,abs(offset.y-.137*stamp.x));
+		ALBEDO = mix(ALBEDO,vec3(.91,.991,.79),.222*max(ink,wings));
+	}
+	if (biome == 11 && cap>.9) {
+		// Sparse cobalt quatrefoils on a quiet celadon glaze.
+		vec2 tile = abs(fract(world_pos.xz*.5)-.5);
+		vec2 petal = vec2(min(tile.x,tile.y),max(tile.x,tile.y));
+		float leaf = abs(length(petal-vec2(.044,.099))-.071);
+		float stamp = 1.-smoothstep(.009,.024,leaf);
+		float line = smoothstep(.471,.492,petal.y);
+		ALBEDO *= 1.-.232*stamp-.153*line;
+		EMISSION = earth*.081;
+		ROUGHNESS = .5;
+	}
 }

@@ -99,11 +99,14 @@ func _king_face() -> void:
 	for s: int in [-1, 1]:
 		joint(J.CUSTARD)
 		push(Vector3(s * 6.62, 0.47, -0.77), Vector3(0, s * 12, s * 12))
-		mask(0, 0, 0.24, 7.41, 6.87, 3.17, 1.14, COCOA)
-		mask(0, 0, 1.41, 6.11, 5.47, 1.21, 1.06, MAPLE, SIRUP)
-		mask(-s * 0.21, -0.06, 2.06, 4.61, 4.13, 0.97, 0.64, ORANGE, LIT)
-		box(-s * 0.83, 0.14, 2.63, 2.19, 3.53, 0.46, LEMON, HOT)
-		box(-s * 1.26, 0.71, 2.97, 0.97, 1.34, 0.49, MILK, HOT)
+		# Cobalt glass, with a cool catchlight separate from the warm icing.
+		mask(0, -0.27, 0.24, 8.69, 7.43, 3.17, 1.14, COCOA)
+		mask(0, -0.34, 1.48, 7.86, 6.88, 1.66, 1.06, INK_BLUE)
+		mask(-s * 0.21, -0.31, 2.37, 6.07, 5.59, 0.97, 0.84, PLATE_BLUE, GEM)
+		box(-s * 0.29, -1.96, 2.97, 4.47, 1.44, 0.53, Color("177de0"), Finish.EYE)
+		box(-s * 0.61, 0.12, 3.01, 3.67, 3.58, 0.54, INK_BLUE, GEM)
+		box(-s * 1.61, 0.36, 3.51, 1.88, 1.96, 0.58, MILK, LIT)
+		box(s * 1.31, -1.41, 3.45, 0.97, 0.97, 0.6, CYAN, Finish.EYE)
 		joint(J.BROW)
 		for i in 5:
 			var x := s * (i * 2.16 - 4.26)
@@ -194,7 +197,11 @@ func _arm(s: int) -> void:
 			box(j * w * 0.49, y, z, 1.14, h * 0.61, 2.73, CANDY if i % 3 else ORANGE, SIRUP)
 		if i % 2 == 0:
 			box(0, y + h * 0.81, z + 0.23, w * 0.62, 2.03, 2.36, RIND, SIRUP, Vector3(24, 0, 0))
-	box(0, -8.76, 20.46, 1.54, 1.46, 1.96, RIND, SIRUP, Vector3(14, 0, 0))
+	# Lemon wedges follow the jaws. Their white pith remains legible during a slam.
+	for i in 4:
+		var r := 4.18 - 0.86 * i
+		box(0, -7.34 - 0.51 * i, 15.86 + i * 1.63, r, r, 1.91, RIND, LIT)
+		box(0, -5.42 - 0.94 * i, 16.08 + i * 1.63, r * 0.48, 0.83, 1.98, MILK, GEM)
 	tip(Vector3(0, -9.46, 21.31))
 	pop()
 	joint(J.PINCH, root)
@@ -214,7 +221,13 @@ func _arm(s: int) -> void:
 			box(0, y - h * 0.68, z, w * 0.56, 2.19, 2.63, RIND, SIRUP, Vector3(-21, 0, 0))
 		if i in [2, 3, 6]:
 			box(-1.71, y + h * 0.47, z + 0.73, 1.33, 1.51, 1.79, HONEY, GEM)
-	box(0, 2.17, 22.87, 1.73, 1.87, 2.68, RIND, SIRUP, Vector3(33, 0, 0))
+	for i in 5:
+		var r := 5.07 - 0.78 * i
+		var y := 7.14 - 1.19 * i
+		box(0, y, 16.89 + i * 1.68, r, r, 2.14, RIND, LIT)
+		box(0, y + r * 0.45, 16.99 + i * 1.68, r * 0.49, 0.91, 2.19, MILK, GEM)
+		for j in [-1, 1]:
+			box(j * r * 0.49, y, 16.94 + i * 1.68, 0.62, 0.69, 2.21, HONEY, GEM, Vector3(33, 0, 0))
 	pop()
 
 func _cream_crown() -> void:
@@ -245,6 +258,15 @@ func _cream_crown() -> void:
 		strip([Vector3.ZERO, Vector3(0, 1.78, 2.16), Vector3(0, rise, 4.61)],
 			2.56, 1.19, MINT if i % 2 else LEAF, 0, 0.37)
 		pop()
+	# A little pastry pennant marks the opposite side of the tilted crown.
+	push(Vector3(-11.71, 44.26, 0.73), Vector3(0, 12, 18))
+	joint(J.CROWN)
+	box(0, 7.76, 0, 1.19, 18.97, 1.19, BISCUIT)
+	box(0, 17.13, 0, 2.31, 2.31, 2.31, GOLD, BR, Vector3(0, 0, 45))
+	box(-5.47, 11.84, 0, 10.61, 7.61, 0.87, JAM)
+	box(-6.43, 11.72, 0.37, 8.66, 7.22, 0.63, CHERRY)
+	motif(["#.#.#", "#####", ".###."], Vector3(-5.84, 11.81, 0.84), 1.14, 0.56, MILK)
+	pop()
 	push(Vector3(7.44, 49.17, -1.31), Vector3(-14, -13, -14))
 	joint(J.CROWN)
 	push(Vector3.ZERO, Vector3(-90, 0, 0))

@@ -28,10 +28,15 @@ var _part := Vector2.ZERO
 var _anchor_xz := Vector2.ZERO
 var _tags := PackedVector2Array()
 var _pivots := PackedVector2Array()
-var _tangents := PackedFloat32Array()
-var _face := PackedByteArray()
+var _tangents := PackedVector4Array()
+var _face := PackedInt32Array()
+# Reuse a whole box of identical attributes instead of building it corner by corner.
+var _box_uv := PackedVector2Array()
+var _box_bytes := PackedInt32Array()
+var _detail_start := 0
+var _distant := PackedInt32Array()
 var _breakable := false
-var _centres := PackedByteArray()
+var _centres := PackedInt32Array()
 var _frame := Transform3D.IDENTITY
 var _frames: Array[Transform3D] = []
 var ports := PackedVector3Array()
@@ -75,33 +80,50 @@ func box(x: float, y: float, z: float, w: float, h: float, d: float,
 
 func _cuboid(center: Vector3, extent: Vector3, color: Color, finish: int, rotation: Basis) -> void:
 	color.a = finish / 16.0
+	# A second index stream reuses all vertex and joint data. At board scale
+	# omit only small trim, retaining eyes, lights, cables and anything structural.
 	add(center * STEP, extent * STEP, color, rotation)
-	# Only enemies carry fracture metadata. The centre is constant across all
-	# 24 corners so no additional mesh, physics object or particle is needed.
-	var cx := clampi(roundi(center.x * 2) + 128, 0, 255) if _breakable else 0
-	var cy := clampi(roundi(center.y * 2) + 8, 0, 255) if _breakable else 0
-	var cz := clampi(roundi(center.z * 2) + 128, 0, 255) if _breakable else 0
-	var seed_byte := (roundi(_pos.size() / 24.0) * 113 + 57) & 255
+	var first := _idx.size() - 36
+	var longest := maxf(extent.x, maxf(extent.y, extent.z))
+	if longest <= 1.86 and extent.x * extent.y * extent.z <= 1.6 and finish in [Finish.LACQUER, Finish.BRASS, Finish.IRON, Finish.ARMOUR]:
+		if first > _detail_start:
+			_distant.append_array(_idx.slice(_detail_start, first))
+		_detail_start = _idx.size()
+	elif not _breakable and _part.x <= 2.0 and rotation.y.y > .99999:
+		# The base, bearing and body can yaw but never pitch. At board
+		# distance their -Y faces always face away from the overhead camera.
+		# Blocks.add places these six indices after +X, -X and +Y.
+		_distant.append_array(_idx.slice(_detail_start, first + 18))
+		_detail_start = first + 24
+	if _box_uv.is_empty():
+		_box_uv.resize(24)
+		_box_bytes.resize(24)
+	_box_uv.fill(_part)
+	_tags.append_array(_box_uv)
+	_box_uv.fill(_anchor_xz)
+	_pivots.append_array(_box_uv)
+	# RGBA8 custom channels are stored in little-endian order on Windows and wasm.
+	if _breakable:
+		var cx := clampi(roundi(center.x * 2) + 128, 0, 255)
+		var cy := clampi(roundi(center.y * 2) + 8, 0, 255)
+		var cz := clampi(roundi(center.z * 2) + 128, 0, 255)
+		var seed_byte := (roundi(_pos.size() / 24.0) * 113 + 57) & 255
+		_box_bytes.fill(cx | (cy << 8) | (cz << 16) | (seed_byte << 24))
+		_centres.append_array(_box_bytes)
 	for i in 6:
-		var tangent: Vector3 = rotation * U[i]
+		var axis: Vector3 = rotation * U[i]
+		var tangent := Vector4(axis.x, axis.y, axis.z, 1.)
 		var width := clampi(roundi(absf(extent.dot(U[i])) * 4.0), 1, 255)
 		var height := clampi(roundi(absf(extent.dot(V[i])) * 4.0), 1, 255)
-		for j in 4:
-			_tags.push_back(_part)
-			_pivots.push_back(_anchor_xz)
-			_tangents.push_back(tangent.x)
-			_tangents.push_back(tangent.y)
-			_tangents.push_back(tangent.z)
-			_tangents.push_back(1.0)
-			_face.push_back(255 if j == 1 or j == 2 else 0)
-			_face.push_back(255 if j > 1 else 0)
-			_face.push_back(width)
-			_face.push_back(height)
-			if _breakable:
-				_centres.push_back(cx)
-				_centres.push_back(cy)
-				_centres.push_back(cz)
-				_centres.push_back(seed_byte)
+		var dims := (width << 16) | (height << 24)
+		_tangents.append(tangent)
+		_tangents.append(tangent)
+		_tangents.append(tangent)
+		_tangents.append(tangent)
+		_face.append(dims)
+		_face.append(dims | 0x00ff)
+		_face.append(dims | 0xffff)
+		_face.append(dims | 0xff00)
 
 ## Three box slices for a stepped horizontal plate or upright mask.
 func slab(x: float, y: float, z: float, w: float, h: float, d: float,
@@ -172,12 +194,18 @@ func bake(surface: Material) -> ArrayMesh:
 	geometry[Mesh.ARRAY_INDEX] = _idx
 	geometry[Mesh.ARRAY_TEX_UV] = _tags
 	geometry[Mesh.ARRAY_TEX_UV2] = _pivots
-	geometry[Mesh.ARRAY_TANGENT] = _tangents
-	geometry[Mesh.ARRAY_CUSTOM0] = _face
+	geometry[Mesh.ARRAY_TANGENT] = _tangents.to_byte_array().to_float32_array()
+	geometry[Mesh.ARRAY_CUSTOM0] = _face.to_byte_array()
 	var flags := Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 	if _breakable:
-		geometry[Mesh.ARRAY_CUSTOM1] = _centres
+		geometry[Mesh.ARRAY_CUSTOM1] = _centres.to_byte_array()
 		flags |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
-	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, geometry, [], {}, flags)
+	var lods := {}
+	if _detail_start > 0:
+		var indices := _distant.duplicate()
+		indices.append_array(_idx.slice(_detail_start))
+		if indices.size() < _idx.size() * .97 and indices.size() > _idx.size() * .5:
+			lods[.018] = indices
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, geometry, [], lods, flags)
 	result.surface_set_material(0, surface)
 	return result

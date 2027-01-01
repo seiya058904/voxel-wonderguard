@@ -7,7 +7,7 @@ varying vec3 pigment;
 varying float height;
 
 void vertex() {
-	pigment = pow((COLOR.rgb + vec3(0.055))/1.055,vec3(2.4));
+	pigment = OUTPUT_IS_SRGB ? COLOR.rgb : pow((COLOR.rgb + vec3(0.055))/1.055,vec3(2.4));
 	height = VERTEX.y;
 }
 
@@ -60,6 +60,38 @@ void fragment() {
 			ALBEDO += vec3(0.077,0.039,0.019) * brim;
 			ROUGHNESS = 0.394-0.098*temper;
 			SPECULAR = 0.341;
+		} else if (design >= 8) {
+			float edge = smoothstep(0.56,0.62,border);
+			float aa = min(0.09,max(fwidth(c.x),fwidth(c.y)));
+			float width = 0.013 + 0.53*aa;
+			float line = 1.-smoothstep(0.,width,abs(border-0.603));
+			float joint = 1.-smoothstep(0.,width,abs(border-.242));
+			float x = fract(c.x * .25 + .5)*4.-2.;
+			ALBEDO = pigment * (1.-.14*edge-.115*joint);
+			// Stagger the three courses by half a brick. Fade individual
+			// joints when a slab becomes too small to read at atlas scale.
+			vec2 blocks = vec2(c.x*1.846+.46*floor(c.y*2.+1.5),c.y*2.+1.5);
+			vec2 grout = abs(fract(blocks)-.5);
+			float cut = smoothstep(.464-aa,.491,max(grout.x,grout.y));
+			float tone = fract(dot(floor(blocks),vec2(.631,.314)));
+			ALBEDO *= 1.+(.169*(tone-.5)-.142*cut)*(1.-smoothstep(.036,.103,aa));
+			if (design == 8) {
+				// Honeycomb seals set flush into the garden walk.
+				float hex = max(border,abs(x)*.866+border*.5);
+				float wax = 1.-smoothstep(.018,.018+width,abs(hex-.203));
+				ALBEDO = mix(ALBEDO,vec3(.962,.43,.041),max(line,wax*.57));
+			} else if (design == 9) {
+				float stud = step(.9,fract(c.x*.82))*smoothstep(.46,.53,border);
+				ALBEDO *= 1.-.32*max(stud,line);
+			} else if (design == 10) {
+				float stamp = 1.-smoothstep(.017,.017+width,abs(x+border*.828));
+				ALBEDO = mix(ALBEDO,vec3(.157,.319,.54),max(line,stamp*(1.-smoothstep(.24,.29,border)))*.67);
+			} else {
+				float bud = 1.-smoothstep(.008,.008+width,abs(length(vec2(x,border-.138))-.11));
+				ALBEDO = mix(ALBEDO,vec3(.073,.242,.591),max(line,bud*.62));
+				EMISSION = pigment*.092;
+				ROUGHNESS = .431;
+			}
 		}
 	}
 }
