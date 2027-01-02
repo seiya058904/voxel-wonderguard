@@ -20,8 +20,29 @@ assert 20_000_000 < pack.stat().st_size < 51_000_000, 'Check web audio exclusion
 worlds = gzip.compress(pack.read_bytes(), compresslevel=9, mtime=0)
 assert gzip.decompress(worlds) == pack.read_bytes()
 (site / 'worlds.bin').write_bytes(worlds)
-for file in raw.glob('*.worklet.js'):
-    copy2(file, site / file.name)
+copy2(raw / 'index.audio.position.worklet.js', site)
+# Keep only one PCM refill in flight. A stalled main thread used to receive
+# one request per 128 frames, then send a burst of messages to the worklet.
+# Limit normal batches to four quanta and a quarter of the ring. If the ring
+# is nearly empty, request all free space even on a small device.
+pcm = (raw / 'index.audio.worklet.js').read_text(encoding='utf8')
+refill = """if (!this.refilling) {
+                        const free = this.output.space_left();
+                        const batch = Math.min(4 * chunk, this.output.buffer.length / 4);
+                        if (free >= batch || this.output.data_left() < chunk) {
+                            this.refilling = true;
+                            this.port.postMessage({ cmd: 'read', data: free });
+                        }
+                    }""".replace('    ', '\t')
+for before, after in (
+    ("this.output = new RingBuffer(p_data[0]", "this.refilling = false;\n\t\t\tthis.output = new RingBuffer(p_data[0]"),
+    ("this.output.write(p_data);", "this.output.write(p_data); this.refilling = false;"),
+    ("this.port.postMessage({ 'cmd': 'read', 'data': chunk });", refill),
+):
+    assert pcm.count(before) == 1, f"Recheck Godot PCM driver for {before}"
+    pcm = pcm.replace(before, after)
+(site / 'index.audio.worklet.js').write_text(pcm, encoding='utf8')
+pcm_version = hashlib.sha256(pcm.encode()).hexdigest()[:12]
 copy2(raw / 'index.icon.png', site / 'icon.png')
 copy2(base / 'docs/media/cover.jpg', site)
 copytree(base / 'licenses', site / 'licenses', dirs_exist_ok=True)
@@ -67,6 +88,7 @@ window.wonderFlush=syncWonder;
 # Patch only the pinned Emscripten calls. Fail the build if the template
 # changes. No global WebGL methods are overridden in the shipped game.
 hooks = {
+    '`${loadPath}.audio.worklet.js`': '`${loadPath}.audio.worklet.js?v=' + pcm_version + '`',
     "function _godot_js_os_fs_sync(callback)": sync + "function _godot_js_os_fs_sync(callback)",
     "GodotOS._fs_sync_promise=GodotFS.sync();": "syncWonder();",
     # The decompressor owns this exact-sized ArrayBuffer exclusively. Let

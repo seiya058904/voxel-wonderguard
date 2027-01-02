@@ -83,6 +83,7 @@ jobs:
           done
           python3 tools/package.py
           python3 tools/site.py
+          node tools/audio_test.js
           python3 tools/web_programs.py
           node --expose-gc tools/programs_test.js build/site/programs.bin
           printf '%s\n' "$GITHUB_SHA" > build/site/revision.txt
