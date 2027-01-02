@@ -20,7 +20,15 @@ void vertex(){
 		vec3 velocity=MODEL_MATRIX[0].xyz;
 		float size=MODEL_MATRIX[1].x;
 		center+=velocity*(moment-MODEL_MATRIX[2].z);
-		if(type>19.5){
+		if(type>20.5){
+			float span=size*2.*(.33+.71*smoothstep(.0,.36,t));
+			if(length(velocity)>.01){
+				VERTEX=(VIEW_MATRIX*vec4(center,1.)).xyz+vec3(VERTEX.xy*span,0.);
+			}else{
+				center.xz+=VERTEX.xy*span;
+				VERTEX=(VIEW_MATRIX*vec4(center,1.)).xyz;
+			}
+		} else if(type>19.5){
 			// An expanding wavefront leaves the mouth of the tuba.
 			vec3 normal=normalize(velocity+vec3(.0001,0.,0.));
 			vec3 side=normalize(cross(normal,abs(normal.y)>.96?vec3(0.,0.,1.):vec3(0.,1.,0.)));
@@ -69,6 +77,26 @@ void fragment() {
 		float sector=sin(atan(p.y,p.x)*24.+age*9.);
 		energy=(rim+echo*smoothstep(-.2,.4,sector)*.66+.13*(1.-smoothstep(.64,1.,r)));
 		energy*=type<.5?pow(f,1.2):.84;
+	} else if(type>21.5) {
+		// Folded envelope. A single moving seal lifts clear of the flap.
+		vec2 q=abs(p);
+		float rim=max(q.x-.79,q.y-.49);
+		float seam=abs(p.y-.12+.75*q.x);
+		float aa=clamp(fwidth(rim),.02,.12);
+		float seal=1.-smoothstep(.112,.18+aa,length(p-vec2(0.,.12)));
+		energy=(1.-smoothstep(.026,.064+aa,abs(rim))
+			+step(rim,.0)*(1.-smoothstep(.017,.059+aa,seam))+seal)*sin(PI*age);
+		paint=mix(paint,vec3(1.,.89,.54),seal);
+	} else if(type>20.5) {
+		// Six wax walls lock around the centre as the cell opens.
+		vec2 q=abs(p);
+		float h=max(q.y,dot(q,vec2(.8660254,.5)));
+		float aa=clamp(fwidth(h),.014,.114);
+		float contour=min(abs(h-.76),abs(h-.4));
+		float rib=min(q.y,abs(.8660254*q.x-.5*q.y));
+		float wall=step(.4,h)*step(h,.76)*(1.-smoothstep(.01,.04+aa,rib));
+		energy=(wall+1.-smoothstep(.013,.047+aa,contour))*sin(PI*age);
+		paint+=vec3(.41,.26,.047)*wall;
 	} else if(type>19.5) {
 		float aa=clamp(fwidth(r),.011,.091);
 		float crest=1.-smoothstep(.019,.051+aa,abs(r-.81));

@@ -38,6 +38,7 @@ const FOE_STYLES := [Threats, Yaoguai, Tideborn, Mischief, GroveFoes, AstralFoes
 const BOSS_STYLES := [Threats, Yaoguai, Tideborn, Mischief, GroveFoes, AstralFoes, ToyFoes, AbyssBoss]
 const Workshop := preload("res://units/workshop.gd")
 const Surface := preload("res://units/figurine.gdshader")
+const FoeSurface := preload("res://units/foe.gdshader")
 const Sockets := preload("res://units/sockets.gd")
 const TOWERS := ["bolt", "mortar", "frost", "arc", "sun", "bloom"]
 const TOWER_INDEX := {"bolt": 0, "mortar": 1, "frost": 2, "arc": 3, "sun": 4, "bloom": 5}
@@ -45,8 +46,30 @@ const ENEMIES := ["mite", "dash", "shell", "wisp", "bloom", "ward", "boss"]
 const ENEMY_INDEX := {"mite": 0, "dash": 1, "shell": 2, "wisp": 3, "bloom": 4, "ward": 5, "boss": 6}
 const HEIGHTS := [0.40, 0.85, 0.52, 0.86, 0.65, 0.85, 1.5]
 const STRIDES := [6.5, 5.5, 4.5, 3.0, 5.3, 4.4, 2.5]
+const STAGGER_RATE := [10.4, 9.3, 6.7, 7.2, 6.2, 8.5, 5.1]
 const TURNS := [17.0, 13.5, 13.0, 14.5, 17.0, 12.5]
-const RECOVERY := [0.15, 0.30, 0.21, 0.19, 0.14, 0.18]
+const WINDUP := preload("res://sim/battle.gd").WINDUP
+# Time to return the actual firing joint to rest, in milliseconds.
+# Ordered like TOWER_STYLES × TOWERS. A weighted mallet follows through
+# much longer than a plucked string, even at the same attack interval.
+const RECOVERY_MS := [
+	[119, 357, 216, 168, 126, 226], # Workshop
+	[146, 332, 302, 231, 119, 242], # Jade
+	[168, 395, 285, 264, 133, 276], # Harbor
+	[152, 462, 215, 262, 111, 304], # Oddities
+	[156, 486, 341, 258, 124, 296], # Grove
+	[145, 408, 308, 235, 138, 281], # Expedition
+	[132, 327, 265, 182, 128, 244], # Troupe
+	[117, 441, 268, 172, 139, 211], # Armada
+	[116, 314, 352, 294, 126, 195], # Apiary
+	[149, 472, 234, 242, 109, 238], # Quarry
+	[131, 383, 311, 216, 134, 278], # Airmail
+	[152, 394, 279, 243, 137, 321], # Porcelain
+	[108, 376, 188, 167, 113, 337], # Orchestra
+	[124, 447, 325, 271, 122, 264], # Conjurers
+	[161, 459, 362, 281, 138, 374], # Fleet
+	[138, 493], # Siege
+]
 const BREAK_TIMES := [0.215, 0.238, 0.278, 0.255, 0.275, 0.294, 0.706]
 const BREAK_LIMITS := [8, 20, 42, 72]
 const BREAK_DETAIL := [0.0, 0.34, 0.70, 1.0]
@@ -65,7 +88,9 @@ class Figure:
 		sockets = builder.sockets
 
 class Motion:
-	var key: int
+	var key := -1
+	var windup := 0.
+	var return_rate := 0.
 	var slot := 0
 	var last := 0
 	var position := Vector3.ZERO
@@ -131,7 +156,26 @@ class Batch:
 	func update(actor: Motion) -> void:
 		instances.set_instance_transform(actor.slot, actor.pose())
 		if _use_colors: instances.set_instance_color(actor.slot, Color.WHITE)
-		instances.set_instance_custom_data(actor.slot, actor.data)
+		instances.set_instance_custom_data(actor.slot, portable(actor.data) if _use_colors else actor.data)
+
+	# Compatibility stores four half floats. At 512 seconds the time
+	# quantum would already be half a second. Split the clock in 8 s blocks.
+	# Tower yaw is in the transform, enemies have a fractional hit channel.
+	func portable(d:Color)->Color:
+		if geometry.family!=0 and d.b<0.:
+			# A full 12-bit fracture packet leaves no room for age. Preserve
+			# all causes, eight headings and the last strong stagger on GL.
+			var packed:=int(-d.b)
+			var source:=packed-1
+			var octant:=((source+16)>>5)&7
+			var age:=minf(.9375,-d.b-packed)
+			d.b=-(1+(octant<<3)+(source&7)+age)
+			if source>=2048:d.r=-d.r
+		else:
+			var high:=floorf(d.r*.125)
+			d.r-=high*8.
+			d.b=-1.-high if geometry.family==0 else high+.5*d.b
+		return d
 
 	func _ensure_buf(cap: int) -> void:
 		var want := cap * _stride
@@ -184,7 +228,7 @@ class Batch:
 				buf[base + 8] = -s
 				buf[base + 10] = c
 				buf[base + 11] = p.z
-				var d := a.data
+				var d := portable(a.data) if _use_colors else a.data
 				var off := base + cd_off
 				buf[off] = d.r
 				buf[off + 1] = d.g
@@ -230,7 +274,7 @@ class Batch:
 					buf[base + 9] = by.z
 					buf[base + 10] = bz.z
 					buf[base + 11] = o.z
-				var d := a.data
+				var d := portable(a.data) if _use_colors else a.data
 				var off := base + cd_off
 				buf[off] = d.r
 				buf[off + 1] = d.g
@@ -244,6 +288,7 @@ class Batch:
 var _assets: Dictionary[int, Figure] = {}
 var _materials: Dictionary[int, ShaderMaterial] = {}
 var _layers: Dictionary[int, Batch] = {}
+var _batches: Array[Batch] = []
 var _towers: Dictionary[int, Motion] = {}
 var _enemies: Dictionary[int, Motion] = {}
 var _quality := 2
@@ -277,7 +322,7 @@ func _material(family: int, skin: int) -> ShaderMaterial:
 	var key := skin * 16 + family
 	if not _materials.has(key):
 		var mat := ShaderMaterial.new()
-		mat.shader = Surface
+		mat.shader = Surface if family == 0 else FoeSurface
 		mat.set_shader_parameter("family", family)
 		mat.set_shader_parameter("lineage", skin)
 		mat.set_shader_parameter("bevel", _quality >= 2)
@@ -388,6 +433,7 @@ func _batch(key: int) -> Batch:
 		batch.node.name = "Figure%d" % key
 		add_child(batch.node)
 		_layers[key] = batch
+		_batches.append(batch)
 		_shadows(batch)
 	return _layers[key]
 
@@ -396,9 +442,10 @@ func set_theme(map_id: int) -> void:
 	if value == _theme:
 		return
 	clear()
-	for batch: Batch in _layers.values():
+	for batch in _batches:
 		batch.node.queue_free()
 	_layers.clear()
+	_batches.clear()
 	_theme = value
 
 func _shadows(batch: Batch) -> void:
@@ -410,7 +457,7 @@ func set_quality(q: int) -> void:
 	for mat: ShaderMaterial in _materials.values():
 		mat.set_shader_parameter("bevel", _quality >= 2)
 		mat.set_shader_parameter("fracture_detail", BREAK_DETAIL[_quality])
-	for batch: Batch in _layers.values():
+	for batch in _batches:
 		_shadows(batch)
 
 func set_flash(enabled: bool) -> void:
@@ -493,7 +540,7 @@ func clear() -> void:
 	_towers.clear()
 	_enemies.clear()
 	_remnants.clear()
-	for batch: Batch in _layers.values():
+	for batch in _batches:
 		batch.actors.clear()
 		batch.flush()
 
@@ -511,6 +558,7 @@ func trim_gallery(limit: int = 16) -> void:
 		if _assets.size() <= limit:
 			break
 		if _layers.has(key):
+			_batches.erase(_layers[key])
 			_layers[key].node.queue_free()
 			_layers.erase(key)
 		_assets.erase(key)
@@ -533,7 +581,7 @@ func sync(towers: Array, enemies: Array, dt: float, stable_foes := false) -> voi
 			_threat(enemy, elapsed, stable_foes)
 	if not _remnants.is_empty():
 		_scatter(elapsed)
-	for batch: Batch in _layers.values():
+	for batch in _batches:
 		batch.flush()
 	if _towers.size() > towers.size():
 		for id: int in _towers.keys():
@@ -558,24 +606,40 @@ func _guard(t: Dictionary, dt: float) -> void:
 	actor.last = _frame
 	if actor.key != key:
 		actor.port = -1
-	actor.key = key
+		actor.key = key
+		actor.batch = _batch(key)
+		actor.windup = WINDUP[t.kind]
+		actor.return_rate = [1080., 1020., 969., 1120., 920.][(key & 63) % FORMS] / RECOVERY_MS[key >> 6][index]
 	actor.time += dt
+	if actor.time >= 16384.: actor.time -= 16384.
 	var pos: Vector2 = t.pos
 	actor.position = Vector3(pos.x, 0.0, pos.y)
 	var target: int = t.get("target", 0)
-	if target == 0:
-		angle += sin(actor.time * 0.85) * 0.108
-	actor.yaw = lerp_angle(actor.yaw, angle, _turn_rates[index])
-	if actor.impulse > 0.0:
-		actor.impulse = maxf(0.0, actor.impulse - dt / RECOVERY[index])
-	var strength := actor.impulse * actor.impulse * (-1.0 if actor.port == 1 else 1.0)
 	var charge := 0.0
-	if target != 0:
-		charge = 1.0 - smoothstep(0.0, 0.17, t.get("cooldown", 0.0))
+	if target == 0:
+		# Scan and linger at the end stops. The rest of the model keeps
+		# breathing while the bearing is stationary.
+		var sweep := sin(actor.time * .93 + actor.id_offset)
+		angle += sweep * (.196 - .063 * sweep * sweep)
+	else:
+		charge = 1.0 - smoothstep(0.0, actor.windup, t.get("cooldown", 0.0))
+	if actor.action > 0.:
+		# Newly fitted parts fold in, latch, and extend. A live target
+		# takes precedence over the short assembly gesture.
+		actor.action = maxf(0., actor.action - dt * 2.35) if target == 0 else 0.
+		if actor.action > 0.:
+			charge = .84 * smoothstep(.04,.46,actor.action) * (1. - smoothstep(.59,1.,actor.action))
+	var turn := _turn_rates[index]
+	actor.yaw = lerp_angle(actor.yaw, angle, turn + (1.-turn)*turn*charge)
+	var strength := 0.
+	if actor.impulse > 0.0:
+		actor.impulse = maxf(0.0, actor.impulse - dt * actor.return_rate)
+		# Briefly hold the stop, then ease the return and let the incoming
+		# charge take over. Directly consumed by both the shader and socket.
+		strength = smoothstep(.02, 1., actor.impulse) * (1. - .72 * charge)
+		if actor.port == 1: strength = -strength
 	actor.data = Color(actor.time, strength, actor.yaw, charge + 2.0 * t.get("heat", 0))
-	var batch: Batch = _layers.get(key)
-	if batch == null: batch = _batch(key)
-	batch.actors.append(actor)
+	actor.batch.actors.append(actor)
 
 func _threat(e: Dictionary, dt: float, stable: bool) -> void:
 	var id: int = e.id
@@ -596,7 +660,6 @@ func _threat(e: Dictionary, dt: float, stable: bool) -> void:
 	var index := (key & 63) - FOE_OFFSET
 	var batch := actor.batch
 	actor.last = _frame
-	actor.time += dt
 	var pos: Vector2 = e.pos
 	actor.position = Vector3(pos.x, 0.035, pos.y)
 	if index == 1:
@@ -606,7 +669,7 @@ func _threat(e: Dictionary, dt: float, stable: bool) -> void:
 		if absf(actor.bank) < .0001: actor.bank = 0.0
 	actor.yaw = lerp_angle(actor.yaw, angle, _foe_yaw_rate)
 	if actor.impulse > 0.0:
-		actor.impulse = maxf(0.0, actor.impulse - dt * 11.5)
+		actor.impulse = maxf(0.0, actor.impulse - dt * STAGGER_RATE[index])
 	if actor.impact_lock > 0.0:
 		actor.impact_lock = maxf(0.0, actor.impact_lock - dt)
 	var flags := 0
@@ -639,6 +702,13 @@ func _threat(e: Dictionary, dt: float, stable: bool) -> void:
 	var stride: float = float(e.dist) * STRIDES[index] + actor.id_offset
 	if effort != 0.0 or actor.action != 0.0:
 		actor.action = lerpf(actor.action, effort, _foe_act_rate)
+	# The distance-driven feet still land on their marks. Secondary clocks
+	# (wings, wheels, cloth, lanterns) coast under frost and surge on a dash.
+	var tempo := .16 if flags & 4 else .71 if flags & 1 else 1.
+	if index == 1: tempo += actor.action * .49
+	elif index == 5: tempo += actor.action * .27
+	elif index == 6 and flags & 16: tempo *= 1.18
+	actor.time += dt * tempo
 	var action := actor.action
 	if index == 6:
 		var skin := key >> 6
@@ -658,8 +728,15 @@ func _threat(e: Dictionary, dt: float, stable: bool) -> void:
 			if actor.calls >= 0 and calls > actor.calls: actor.slam = .68
 			actor.calls = calls
 			if actor.slam > .0: flags |= 128
-	actor.data = Color(actor.time, stride, actor.impulse * actor.impulse, flags + action * 0.49)
+	var hit := actor.impulse * actor.impulse * (2. - actor.impulse)
+	actor.data = Color(actor.time, stride, hit, flags + action * 0.49)
 	batch.actors.append(actor)
+
+func assemble(id: int) -> float:
+	var actor: Motion = _towers.get(id)
+	if actor == null: return 0.
+	actor.action = 1.
+	return _layers[actor.key].geometry.mesh.get_aabb().end.y * actor.scale
 
 func fire(id: int, to := Vector2.INF) -> Vector3:
 	var actor: Motion = _towers.get(id)
@@ -670,6 +747,7 @@ func fire(id: int, to := Vector2.INF) -> Vector3:
 		if not delta.is_zero_approx():
 			actor.yaw = atan2(delta.x, delta.y)
 	var batch := _layers[actor.key]
+	actor.action = 0.
 	actor.impulse = 1.0
 	var socket := int(batch.geometry.sockets[0].w) if not batch.geometry.sockets.is_empty() else -1
 	# Rift blades fire together. Port 1 is the mirror of the primary shot.
@@ -721,4 +799,5 @@ func hit(id: int) -> void:
 		actor.impulse = 1.0
 		actor.impact_lock = 0.25 if (actor.key & 63) == FOE_OFFSET + 6 else 0.17
 		actor.data.b = 1.0
-		_layers[actor.key].instances.set_instance_custom_data(actor.slot, actor.data)
+		var batch:=actor.batch
+		batch.instances.set_instance_custom_data(actor.slot, batch.portable(actor.data) if batch._use_colors else actor.data)

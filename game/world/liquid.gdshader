@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode world_vertex_coords, specular_schlick_ggx;
 
-// 0 enchanted ink, 1 melted chocolate, 2 mint syrup
+// 0 enchanted ink, 1 melted chocolate, 2 mint syrup, 3 molten basalt
 uniform int kind = 0;
 uniform float moment = 0.0;
 varying vec3 pos;
@@ -56,6 +56,18 @@ void fragment() {
 		ALBEDO = mix(vec3(0.043,0.008,0.011),vec3(0.204,0.043,0.019),0.31+0.34*shine+0.25*rib*fall);
 		EMISSION = vec3(0.731,0.253,0.097)*(0.11*fall+0.28*streak + glitter*0.26 + 0.25*splash);
 		EMISSION += vec3(0.55,0.28,0.19)*crease*(0.28+shine*0.113);
+	} else if (kind == 3) {
+		float falls = smoothstep(7.27,9.01,p.z);
+		float ore = sin(5.18*b+1.46*roll+cos(v*3.72-t*2.31));
+		ore = mix(ore,sin(19.7*p.x+2.73*p.z+.24*roll+.411*cos(v*2.33-t*4.66)),falls);
+		float white = 1.-smoothstep(.046,.234,abs(ore));
+		float veins = smoothstep(.708,.943,trail)*smoothstep(-.061,.84,roll);
+		float slag = smoothstep(.38,.76,ore)*.69*(1.-falls);
+		float heat = .58+.19*roll+.16*grain+.16*falls-slag;
+		vec3 magma = vec3(1.684,.174,.004)*max(.14,heat);
+		magma += vec3(1.71,.811,.036)*max(white,veins);
+		ALBEDO = magma*.11;
+		EMISSION = magma*mix(.51,1.319,smoothstep(-7.27,-4.41,p.y));
 	} else {
 		ALBEDO = mix(vec3(0.023,0.161,0.136),vec3(0.095,0.718,0.621),shine);
 		EMISSION = vec3(0.419,0.887,0.862)*(0.49*streak + glitter*0.73);

@@ -55,10 +55,46 @@ func _draw(torrent: Material) -> void:
 	_surrounds(torrent)
 	_procession()
 	_garden()
+	_folding_fans()
 	spray_mat.shader = preload("res://world/spray.gdshader")
 	_spray_node = spray.attach(root,"Scented spray",spray_mat,false)
 	_spray_node.extra_cull_margin = 2.47
 	spray = null
+
+func _folding_fans() -> void:
+	# Folded paper caught in alternating light and shadow, with a painted
+	# sun crossing all the pleats. The pivots fasten to the garden rim.
+	for fan: Vector4 in [Vector4(-8.37,7.932,-.23,.876),Vector4(-3.48,8.944,-.11,1.141),
+		Vector4(1.83,9.119,.13,1.014),Vector4(5.524,8.245,.326,.806)]:
+		var face := Basis(Vector3.UP,fan.z)*Basis(Vector3.RIGHT,-.38)
+		blocks.frame = Transform3D(face.scaled(Vector3.ONE*fan.w),Vector3(fan.x,-.224,fan.y))
+		blocks.put(0,.021,-.263,.216,.273,.717,DARK)
+		var color := VERMILION if fan.x<0 else SKY
+		for i in range(-6,7):
+			var rot := Basis(Vector3.BACK,i*.168)
+			var crease := rot*Basis(Vector3.UP,.346 if i%2 else -.346)
+			var tint := color if i%2 else color.lightened(.147)
+			blocks.box(rot*Vector3.UP*.347,Vector3(.048,.751,.064),HONEY,rot)
+			blocks.box(rot*Vector3.UP*.723,Vector3(.177,.394,.061),tint,crease)
+			blocks.box(rot*Vector3.UP*.922,Vector3(.182,.068,.079),GOLD,crease)
+			blocks.box(rot*Vector3.UP*.536,Vector3(.123,.074,.086),IVORY,crease)
+			if absi(i)<=1:
+				var stripe := .286-.096*absi(i)
+				blocks.box(rot*Vector3(0,.741,.039),Vector3(.147,stripe,.044),GLINT,crease)
+		blocks.put(0,0,.053,.193,.197,.126,GOLD,Basis(Vector3.BACK,.785))
+		blocks.put(0,0,.131,.103,.114,.058,CINNABAR)
+		blocks.sway = .027
+		blocks.put(0,-.233,.13,.08,.379,.085,VERMILION)
+		blocks.put(0,-.375,.129,.109,.106,.109,GOLD)
+		for s: float in [-1.,1.]:
+			blocks.beam(Vector3(.042*s,-.4,.104),Vector3(.196*s,-.73,.177),.083,.079,CINNABAR)
+			blocks.put(.196*s,-.761,.177,.094,.143,.109,GLINT)
+			blocks.put(.186*s,-.943,.168,.127,.233,.141,VERMILION,Basis(Vector3.BACK,.123*s))
+		blocks.glow = .81
+		blocks.put(0,-.72,.213,.168,.213,.162,GOLD,Basis(Vector3.BACK,.785))
+		blocks.glow = 0.
+		blocks.sway = 0.
+	blocks.frame = Transform3D.IDENTITY
 
 func begin(host: Node3D, land: Layout, mat: Material) -> void:
 	rng.seed = 217423

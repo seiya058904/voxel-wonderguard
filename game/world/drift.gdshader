@@ -69,6 +69,12 @@ void vertex() {
 		VERTEX.y += 1.63 * sin(u * 3.14159) + 0.316 * cos(turn * 1.764);
 		VERTEX.z += 0.644 * cos(turn);
 		haze = 0.33;
+	} else if (kind == 9) {
+		float u = fract(phase+t*(.464+.327*phase));
+		float s = sin(phase*73.65);
+		VERTEX = center + (VERTEX-center)*sin(3.14159*u);
+		VERTEX += vec3(.471*s*u,-u*(1.626+3.721*u),.231*sin(u*5.91+phase));
+		haze = 1.743;
 	}
 }
 

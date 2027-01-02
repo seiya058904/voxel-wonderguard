@@ -80,13 +80,15 @@ print("Opening programs", opening, "through each island", counts)
 assert 40 <= opening <= len(pairs)
 # New islands share materials. Verify the mounted board itself, even if no
 # GLSL compilation was required for the transition.
-assert visited == list(range(12)), visited
+assert visited == list(range(16)), visited
 assert len(counts)==len(visited) and all(a<=b for a,b in zip(counts,counts[1:]))
 assert 100 < len(pairs) <= 420 and len(lines)<16000
 assert all(len(pair)==2 for pair in pairs)
 packed = gzip.compress(json.dumps([lines,pairs],separators=(",",":")).encode(), compresslevel=9, mtime=0)
 (site / "programs.bin").write_bytes(packed)
 revision = hashlib.sha256(packed).hexdigest()[:12]
+assert html.count("const openingPrograms=0") == 1
+html = html.replace("const openingPrograms=0", f"const openingPrograms={opening}")
 assert html.count('const programURL=""') == 1
 (site / "index.html").write_text(html.replace('const programURL=""', f'const programURL="programs.bin?v={revision}"'), encoding="utf8")
 print("Shader catalogue bytes", len(packed), "programs", len(pairs))

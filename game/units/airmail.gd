@@ -113,6 +113,12 @@ func _rift_seal(height: float) -> void:
 			box(0,.57,8.61,4.47,1.14,2.27,FACET,ENAMEL)
 			box(0,.87,7.61,4.21,.97,.91,edge,LIT)
 			pop()
+		# Broken paired shadows mark the exit of the rift at ground level.
+		for i in range(3+mini(rank,3)):
+			push(Vector3.ZERO,Vector3(0,s*(12.+i*26.),0))
+			box(0,.41,11.41,4.11,.81,1.37,OBSIDIAN,FE)
+			box(0,.86,11.41,2.61,.21,.67,edge,CUT)
+			pop()
 	push(Vector3(0,height,0))
 	joint(J.TURNTABLE)
 	var r := 8.64+rank*.91
@@ -122,6 +128,11 @@ func _rift_seal(height: float) -> void:
 			push(Vector3.ZERO,Vector3(0,s*(27.+i*31.5),0))
 			box(0,0,r,r*.48,2.64,2.67,FACET if i%2 else OBSIDIAN,ENAMEL)
 			box(0,-.73,r-1.23,r*.52,1.06,.84,edge,LIT)
+			box(0,.97,r+1.34,r*.34,1.41,1.21,ARMOUR,FE)
+			box(0,.11,r+1.94,1.44,1.41,.41,edge,LIT,Vector3(0,0,45))
+			if rank>=2 and i in [0,4]:
+				strip([Vector3(0,0,r),Vector3(0,-3.71,r+2.41),
+					Vector3(0,-7.41,r+1.91)],1.74,2.17,GILT,BR,.41)
 			if rank>=2 and i%2==0:
 				box(0,.18,r,1.14,2.97,2.91,GILT,BR)
 			if rank>=3:
@@ -302,13 +313,27 @@ func _balloon() -> void:
 	# A rigid keel runs through tapering bands of red and ivory canvas.
 	for i in range(-6,7):
 		var z := i*3.24
-		var w: float = [24.,23.71,22.77,21.31,18.31,14.11,8.61][absi(i)]
+		var w: float = [24.41,24.11,23.41,21.77,18.77,14.71,9.31][absi(i)]
 		var cloth := MILK if absi(i) in [1,4] else red
 		mask(0,y,z,w,w*.91,3.31,w*.23,cloth,GLAZE)
 		box(0,y+w*.45,z,1.44,1.07,3.41,GILT,BR)
 		if i in [-5,-2,2,5]:
 			ring(0,y,z,w*.47,1.31,1.24,GILT,BR)
+		if absi(i)<=5:
+			for side in SIDES:
+				var x:float=side*w*.37
+				box(x,y+w*.24,z,1.74,1.47,3.37,HONEY,BR)
+				box(x,y+w*.24,z,1.51,1.51,.77,GILT,BR,Vector3(0,0,45))
 	for s in SIDES:
+		# Braided suspension shrouds run between the hoops and the gondola.
+		for z in SIDES:
+			link(Vector3(s*7.91,y-7.31,z*7.37),Vector3(s*6.31,23.,z*5.47),.71,.81,COPPER,BR)
+			box(s*7.91,y-7.31,z*7.37,2.11,2.41,2.11,GILT,BR)
+		push(Vector3(s*1.11,y,-17.71),Vector3(0,0,s*17.))
+		for i in range(3+mini(rank,3)):
+			box(s*(3.11+i*1.91),0,-2.41-i*1.24,2.21,2.41,11.41-i*1.11,tail,ENAMEL)
+			box(s*(3.11+i*1.91),1.21,3.31-i*1.71,2.31,.94,1.71,GILT,BR)
+		pop()
 		mask(0,y,s*20.77,7.74,7.74,3.71,1.84,COPPER,BR)
 		mask(0,y,s*22.47,5.71,5.71,2.71,1.31,GILT,BR)
 		box(0,y,s*23.91,2.77,2.77,1.31,BUTTER,BR,Vector3(0,0,45))
@@ -356,6 +381,12 @@ func _balloon() -> void:
 	_stud(0,8.41,5.47,3.41,POST)
 	for s in SIDES:
 		joint(J.HULL)
+		if rank>=2:
+			_wing(s,Vector3(s*8.61,22.41,-5.71),8.11+rank*1.71,tail)
+			joint(J.HULL)
+		if rank>=3:
+			for j in 3:
+				box(s*(9.61+j*1.61),22.17,2.31-j,.91,2.11,5.41,POST,ENAMEL)
 		mask(s*9.71,20.,-2.61,4.71,4.71,8.31,1.14,KEEL,FE)
 		ring(s*9.71,20.,1.74,2.11,.91,1.77,GILT,BR)
 		push(Vector3(s*9.71,20.,3.11))
@@ -391,6 +422,10 @@ func _fan() -> void:
 		box(-.71,h*.61,11.91,2.77,h*.81,4.17,color,CUT)
 		box(-.46,h,11.34,3.17,1.67,4.,ICE,GLAZE)
 		box(.41,h+1.31,10.14,2.11,2.31,2.61,MILK,GLAZE)
+		if i%2==1:
+			strip([Vector3(-2.,1.31,12.),Vector3(.0,h*.47,14.11),Vector3(.91,h*.91,14.47),
+				Vector3(.41,h+3.11,14.11)],2.11,2.77,ICE,CUT,.37)
+			box(.17,h*.51,15.17,1.31,3.74,1.47,MILK,GLAZE,Vector3(.0,0,-13))
 		if i%3==1: _cloud_scroll(Vector3(0,4.17,12.),.83)
 		pop()
 	joint(J.BODY)
@@ -478,6 +513,23 @@ func _fan() -> void:
 		for i in 5:
 			box(4.67+i*1.77,y+19.17-i*.27,-3.,1.87,2.71-i*.21,1.71,MILK if i%2 else AZURE)
 		box(3.77,y+17.71,-3.,.91,6.11,.91,GILT,BR)
+	# Streamers twist in opposite directions around the outer rim.
+	for s in SIDES:
+		for j in mini(3,rank):
+			var sweep:Array[Vector3]=[]
+			for i in 8:
+				var angle:float=s*(.14*i+.47+1.31*j)
+				var radius:=15.14+sin(.41*i)*(2.41+j*.71)
+				sweep.append(Vector3(sin(angle)*radius,y+cos(angle)*radius,-5.71+i*2.41))
+			strip(sweep,2.37,2.11,MILK if j==0 else ICE,GLAZE,.27)
+			_gem(sweep[-1],1.39,color)
+		if rank>=2:
+			link(Vector3(s*14.11,y,-1.41),Vector3(s*18.31,y-3.71,-2.41),2.51,4.61,ARMOUR,FE)
+			push(Vector3(s*17.41,y-1.91,-2.41),Vector3(0,0,s*17))
+			for j in range(2+mini(3,rank)):
+				box(s*2.71*j,-2.14,-1.41,2.91,1.67,9.71-j,AZURE,ENAMEL)
+				box(s*2.71*j,-2.14,3.41-j*.5,2.91,1.71,1.14,GILT,BR)
+			pop()
 	# Five curved, tapering vanes sweep air across the nose of the housing.
 	joint(J.FAN_BLADE,Vector3(0,y,4.))
 	for i in 5:
@@ -640,6 +692,12 @@ func _eagle_vane(h: float, paint: Color, spark: Color) -> void:
 	box(0,6.97,14.47,2.77,1.74,3.11,BUTTER,BR)
 	box(0,6.11,15.91,1.84,1.64,1.31,GILT,BR)
 	for s in SIDES:
+		# Fan of flight feathers, pinned to the weather vane itself.
+		for j in range(3+mini(rank,3)):
+			var a:=Vector3(s*1.41,5.11,9.41-j*1.27)
+			var b:=a+Vector3(s*(6.11+rank*1.77-j*.87),3.91-j*.81,-6.31)
+			link(a,b,2.21,1.41,paint if j%2==0 else RUBY,ENAMEL)
+			link(b,b+Vector3(s*1.94,.91,-2.74),1.47,1.21,GILT,BR)
 		box(s*2.14,6.67,12.14,.81,1.61,3.41,KEEL,FE,Vector3(14,0,0))
 		box(s*2.51,6.71,12.14,.81,.91,2.47,spark,LIT,Vector3(14,0,0))
 		for i in 3:
@@ -663,28 +721,28 @@ func _whale() -> void:
 	joint(J.HULL)
 	# Cross sections form a ribbed white belly and a round cobalt brow.
 	for i in 9:
-		var w: float = [12.,18.,23.,27.,29.,29.,27.,23.,16.][i]
+		var w: float = [13.,19.,24.,28.,30.,30.,28.,24.,17.][i]
 		var z := (i-4)*3.67
 		var y := 24. + maxf(2.-i,0.)*1.74
 		mask(0,y,z,w,.91*w,3.81,.21*w,blue,ENAMEL)
-		mask(0,y-.179*w,z,w+.11,.57*w,3.91,.161*w,MILK,GLAZE)
+		mask(0,y-.213*w,z,w+.41,.59*w,3.91,.161*w,MILK,GLAZE)
 		box(0,y-.436*w,z,w*.54,.074*w,2.97,BONE,GLAZE)
 		if i<7:
 			box(0,y+.157*w,z,w+.41,.154*w,3.74,enamel,ENAMEL)
 		if i in [2,6]:
 			box(0,y+.144*w,z,w+.91,.28*w,1.07,GILT,BR)
 	# The corners of the smile and the bright cheeks stay with the hull.
-	box(0,21.77,16.97,5.41,1.36,1.26,SOOT)
-	box(0,21.,17.11,3.31,1.07,1.17,RUBY)
+	box(0,21.44,16.91,5.91,1.41,1.51,SOOT)
+	box(0,21.,17.41,3.71,.87,1.17,RUBY)
 	for s in SIDES:
 		joint(J.HULL)
 		box(s*3.14,22.41,16.87,1.44,1.66,1.27,SOOT)
 		box(s*3.77,23.11,16.67,.84,1.11,.84,SOOT)
 		push(Vector3(7.41*s,25.71,14.14),Vector3(0,31.*s,0))
 		mask(0,.91,.31,7.31,8.31,4.14,1.44,blue,ENAMEL)
-		box(2.14*s,-2.11,2.41,3.14,1.71,1.11,BLUSH)
+		mask(2.14*s,-2.51,2.41,3.81,2.47,1.41,.71,BLUSH,GLAZE)
 		joint(J.HULL_BLINK)
-		_bead_eye(0,.41,2.71,4.47,KEEL)
+		_bead_eye(0,.41,2.71,5.31,KEEL)
 		pop()
 		joint(J.HULL)
 		for i in 3:
@@ -696,8 +754,8 @@ func _whale() -> void:
 		# Gold-edged paddle fins and a working propeller at the shoulder.
 		joint(J.AIRFOIL,Vector3(s*12.71,22.11,4.71))
 		push(Vector3(s*12.71,22.11,4.71),Vector3(0,14.*s,-28.*s))
-		for i in 4:
-			var d := 8.47-i*1.11
+		for i in range(4+mini(rank,3)):
+			var d := 9.21-i*1.11
 			box((i*2.17+1.11)*s,-.31*i,-i*.91,2.31,2.47,d,enamel,ENAMEL)
 			box((i*2.17+1.11)*s,-.31*i,d*.5-i*.91,2.37,2.47,1.17,GILT,BR)
 		pop()
@@ -720,13 +778,21 @@ func _whale() -> void:
 	strip([Vector3(0,27.,-13.),Vector3(0,31.41,-18.),Vector3(0,38.71,-21.)],7.41,6.11,blue,ENAMEL,.61)
 	for s in SIDES:
 		for i in 5:
-			var h := 8.17-absf(i-2)*1.77
-			var y := 38.+i*1.67
+			var h := 10.31-absf(i-2)*1.71
+			var y := 38.+i*2.41
 			box(s*(1.11+2.17*i),y,-21.-.64*i,2.31,h,4.31,blue,ENAMEL)
 			box(s*(1.11+2.17*i),y+h*.41,-21.-.64*i,2.34,2.44,4.44,enamel,ENAMEL)
 			box(s*(1.11+2.17*i),y+h*.41+1.24,-21.-.64*i,2.34,.74,4.47,GILT,BR)
 	joint(J.HULL)
 	for s in SIDES:
+		# Ribbed baleen under the smile and a bell hung below each fin.
+		for i in 3:
+			strip([Vector3(s*(2.71+1.91*i),19.17,16.44),Vector3(s*(2.91+2.17*i),15.41,12.41),
+				Vector3(s*(3.11+2.14*i),12.71,8.71)],.64,.74,Color("d6b790"),GLAZE,.57)
+		if rank>=2:
+			link(Vector3(s*13.11,20.,3.41),Vector3(s*14.71,14.,2.61),.77,.74,GILT,BR)
+			mask(s*14.71,13.71,2.61,3.61,3.47,3.47,.97,GILT,BR)
+			box(s*14.71,12.41,2.61,4.71,.91,4.71,BUTTER,BR)
 		strip([Vector3(13.*s,21.,2.),Vector3(10.*s,16.,7.),Vector3(6.*s,14.,10.),
 			Vector3(0,13.14,10.77)],1.41,1.41,GILT,BR)
 	slab(0,11.47,10.71,3.14,2.71,3.11,.77,GILT,BR)
@@ -810,6 +876,11 @@ func _bridge(blue: Color, stripe: Color, ray: Color) -> void:
 		_mail(Vector3(5.17,41.,5.71),3.91)
 	if rank>=3:
 		for s in SIDES:
+			strip([Vector3(-5.71,39.,.31),Vector3(-9.,46.,.31),
+				Vector3(-11.41+s*1.71,51.71,1.71),Vector3(-14.31+s*5.41,49.71,3.67)],
+				2.41,2.11,GEL,CUT,.54)
+			box(-14.31+s*5.41,49.71,3.67,2.71,2.31,2.37,ICE,GLAZE)
+			box(-15.31+s*5.41,46.47,3.67,1.31,1.91,1.47,GEL,CUT)
 			strip([Vector3(5.71,39.,3.31),Vector3(8.71,44.,5.41),
 				Vector3(10.77+s*1.77,47.,7.11),Vector3(10.91+s*4.,46.31,7.47)],1.84,1.74,GEL,CUT,.67)
 			box(10.91+s*4.,46.31,7.47,2.11,2.14,2.17,ICE,GLAZE)
@@ -894,6 +965,13 @@ func _inkwell() -> void:
 	_stud(5.74,35.67,.71,2.47)
 	_sky_quill(Vector3(-4.11,39.11,1.),-1.,1.,ink,lustre)
 	_scroll(Vector3(14.47,31.41,-4.),1.,12.)
+	joint(J.BODY)
+	# Suspended droplets describe the nib's curve.
+	for j in range(2+mini(rank,3)):
+		var p:=Vector3(-12.11-j*1.71,34.11+j*2.41,5.17-j*1.71)
+		joint(J.FIREFLY,p)
+		box(p.x,p.y,p.z,1.91,2.47,1.71,ink,CUT,Vector3(0,0,31))
+		box(p.x-.41,p.y+.77,p.z+.81,.71,.71,.71,lustre,LIT)
 	if rank>=2: _sky_quill(Vector3(1.17,36.,-2.71),1.,.69,ink,lustre)
 	if rank>=3: _scroll(Vector3(-15.,28.71,-5.),-1.,-11.)
 	if path==1:
@@ -932,12 +1010,15 @@ func _sky_quill(at: Vector3, s: float, r: float, ink: Color, lustre: Color) -> v
 		var t := i/10.
 		var x := -s*4.17*t*t*t
 		var y := 4.41+i*2.41
-		var width := 2.14+sin(t*PI)*5.91
+		var width := 1.77+sin(t*PI)*6.31
 		for side in SIDES:
 			var w: float = width*(1.17 if side*s<0. else .83)
 			var tip := Vector3(x+side*w,y+1.47+3.11*sin(t*PI),-.91)*r
 			var root := Vector3(x,y,0)*r
 			link(root,tip,1.74*r,2.61*r,KEEL,ENAMEL)
+			if i%2==0:
+				strip([tip,tip+Vector3(0,1.61,-.47)*r,tip+Vector3(-side*1.11,2.47,-.71)*r],
+					1.31*r,1.17*r,lustre,CUT,.44)
 			var barb := root.lerp(tip,.57)
 			link(barb,tip,2.27*r,2.34*r,ink if i%3 else lustre,CUT)
 			link(root+Vector3.BACK*.91*r,barb+Vector3.BACK*.91*r,.97*r,1.91*r,

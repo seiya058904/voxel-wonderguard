@@ -20,6 +20,51 @@ var ship: Node3D
 var cargo: Node3D
 var ibex_head: Node3D
 var grazing := Transform3D.IDENTITY
+var tram: Node3D
+const WEST := Vector3(-7.83,3.21,-9.68)
+const EAST := Vector3(5.97,2.17,-9.67)
+
+func _portal(base: Vector3,yaw: float) -> void:
+	# An icebound boathouse. Dark ribs, bright vents and long hanging icicles
+	# remain distinct against the inlet's blue snow.
+	blocks.frame = Transform3D(Basis(Vector3.UP,yaw-.193),base)
+	blocks.put(0,-.136,0,2.73,.319,1.561,MARINE)
+	blocks.put(0,.804,-.469,2.017,1.621,.216,TAR)
+	for i in range(-5,6):
+		blocks.put(i*.177,.767,-.349,.138,1.546,.099,MARINE)
+		blocks.glow = 1.747
+		blocks.put(i*.177,.778,-.28,.046,1.463,.063,CINNABAR)
+		blocks.glow = 0.
+	for s: float in [-1.,1.]:
+		var x := s*1.079
+		blocks.put(x,.616,0,.391,1.291,1.293,MARINE)
+		blocks.put(x,.193,0,.548,.429,1.422,BRICK)
+		blocks.put(x,.463,0,.533,.141,1.419,SNOW)
+		blocks.put(x,.841,0,.503,.124,1.351,CINNABAR)
+		blocks.put(x,1.126,0,.528,.268,1.463,SNOW_SHADOW)
+		blocks.put(.853*s,1.482,0,.404,.951,1.307,MARINE,Basis(Vector3.BACK,.723*s))
+		blocks.put(1.046*s,1.592,0,.207,.979,1.451,SNOW,Basis(Vector3.BACK,.723*s))
+		blocks.put(.874*s,1.511,.653,.141,.891,.09,TIMBER,Basis(Vector3.BACK,.723*s))
+		lantern(Vector3(x,.53,.729),.947,true)
+		for k in 12:
+			var a := Basis(Vector3.RIGHT,k*TAU/12.)
+			var buoy := Vector3(1.361*s,.741,.017)+a*Vector3.UP*.296
+			blocks.box(buoy,Vector3(.133,.129,.173),SNOW if k%3==1 else CINNABAR,a)
+		for j in 6:
+			var h := .211+.189*sin(j*2.334+s)
+			blocks.put(1.297*s,1.229-h*.5,.52-j*.207,.116,h,.119,Color("92def5"))
+			blocks.put(1.296*s,1.167-h,.52-j*.207,.068,.146,.078,SNOW)
+	blocks.put(0,1.797,0,1.429,.394,1.407,BRICK)
+	blocks.put(0,2.007,0,1.659,.242,1.544,SNOW_SHADOW)
+	blocks.put(0,2.136,0,1.297,.102,1.438,SNOW)
+	blocks.put(.469,2.442,-.478,.089,.951,.087,TAR)
+	for k in 5:
+		blocks.sway = .018*k
+		blocks.put(.469,2.789-.042*sin(k*1.671),-.529-.121*k,.079,.342-.047*k,.137,CINNABAR if k!=1 else SNOW)
+	blocks.sway = 0.
+	for j in 3:
+		blocks.put(0,1.839,.756,.073,.596,.104,SNOW,Basis(Vector3.BACK,j*PI/3.))
+	blocks.frame = Transform3D.IDENTITY
 
 func _draw(_torrent: Material) -> void:
 	sector = Node3D.new()
@@ -29,8 +74,54 @@ func _draw(_torrent: Material) -> void:
 	_vessel()
 	_polar_fishing()
 	_ridge()
+	_cableway()
+
+func _track(t: float) -> Vector3:
+	return WEST.lerp(EAST,t)-Vector3.UP*(2.54*t*(1.-t))
+
+func _cableway() -> void:
+	# A small working cable car links the cabins on high pylons. The wire
+	# and rolling carriage share one sag curve above the far edge of the ice.
+	for p: Vector3 in [WEST,EAST]:
+		var height := p.y-Layout.SEA
+		blocks.frame = Transform3D(Basis.IDENTITY,p)
+		for s: float in [-1.,1.]:
+			blocks.put(.254*s,-height*.5,0,.141,height+.1,.266,SPRUCE)
+			blocks.put(.254*s,-height+.256,0,.351,.516,.496,MARINE)
+			blocks.put(.254*s,-height+.517,0,.382,.142,.532,SNOW)
+			for j in 3:
+				var y := -height+.62+j*(height-.8)/3.
+				blocks.beam(Vector3(.237*s,y,0),Vector3(-.237*s,y+(height-.8)/3.,0),.079,.087,TIMBER)
+		blocks.put(0,-.106,0,.988,.211,.351,TIMBER)
+		blocks.put(0,.016,0,1.056,.089,.376,SNOW)
+		lantern(Vector3(0,-.724,.112),1.08)
+	blocks.frame = Transform3D.IDENTITY
+	for i in 24:
+		blocks.beam(_track(i/24.),_track((i+1)/24.),.042,.046,MARINE)
+	var cab := Voxels.new()
+	cab.put(0,-.216,0,.084,.494,.085,SPRUCE)
+	cab.put(0,-.018,0,.407,.123,.177,TAR)
+	cab.put(0,-.487,0,1.417,.14,.97,BRICK)
+	cab.put(0,-.39,0,1.38,.084,.944,SNOW)
+	cab.put(0,-.341,0,1.146,.057,.796,SNOW_SHADOW)
+	cab.glow = 1.53
+	cab.put(0,-.78,0,1.16,.501,.783,WINDOWS)
+	cab.glow = 0.
+	cab.put(0,-1.13,0,1.246,.354,.884,CINNABAR)
+	cab.put(0,-1.244,0,1.249,.064,.905,SNOW)
+	cab.put(0,-1.33,0,1.181,.106,.851,TAR)
+	for k in [-.577,-.196,.196,.577]:
+		cab.put(k,-.767,0,.086,.472,.816,BRICK)
+	for s: float in [-1.,1.]:
+		cab.put(s*.129,0,0,.171,.172,.191,GOLD,Basis(Vector3.BACK,.784))
+		cab.put(s*.579,-.771,0,.071,.447,.064,BRICK)
+	tram = cab.attach(root,"Harbour cable car",material)
 
 func animate(t: float) -> void:
+	if tram:
+		var phase := t*.261
+		tram.transform = Transform3D(Basis(Vector3.BACK,sin(phase*5.)*.053),
+			_track(.5-.409*cos(phase)))
 	sector.rotation.y = t * 0.445 - 2.468
 	if ship:
 		ship.position = Vector3(11.866 + 0.079 * sin(t * 0.912), Layout.SEA + 0.074 * sin(t * 1.57), 8.017 + 0.072 * cos(t * 1.321))

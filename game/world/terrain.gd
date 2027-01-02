@@ -37,7 +37,11 @@ func build(host: Node3D, layout: Layout, mat: Material, ground: Material) -> Pac
 			var centre := Vector3(p.x, h, p.y)
 			var grass := _turf(p)
 			if h == 0 and land.map_id == 1 and _plaza(p):
-				grass = Color("ae8071").lerp(Color("d9ab89"), rng.randf_range(0.17, 0.77))
+				var tile := Color("966759").lerp(Color("db9b72"),rng.randf_range(.17,.77))
+				var patch := .56+.21*sin(.83*p.x-.56*p.y)+.129*cos(1.2*p.y+.76*p.x)
+				var moss := Color("65702d").lerp(Color("c6b74f"),patch)
+				var d := land.road2_at(ix,iz)
+				grass = tile.lerp(moss,smoothstep(.63,1.42,d)*(.81+.147*sin(p.y*1.71+p.x)))
 			var channel := h == Layout.BED or land.headwater(p) > 0.0
 			var shadow := 0.0
 			for d: Vector2i in SIDES:
@@ -49,6 +53,9 @@ func build(host: Node3D, layout: Layout, mat: Material, ground: Material) -> Pac
 			var face := grass.darkened(shadow)
 			if channel:
 				face = Color("175274").lerp(Color("359a9b"), rng.randf())
+			if land.map_id == 1:
+				# Contact shade follows the real foot of the elevated causeway.
+				face = face.darkened(.31*(1.-smoothstep(.56,1.46,land.road2_at(ix,iz))))
 			if not channel and land.map_id==0:
 				var verge := 1.0-smoothstep(0.85,1.813,land.road2_at(ix,iz))
 				face = face.lerp(Color("416027"),verge*0.253)
@@ -268,18 +275,18 @@ func _ivy(tip: Vector3, span: Vector3, n: Vector3, grass: Color) -> void:
 				var leaf := p + n * 0.025 + span * (0.399 if j % 4 == 0 else -0.419)
 				if land.map_id==0:
 					leaf = p.lerp(leaf,.727)
-				vine.box(leaf, Vector3(w * 1.14, w, w), grass.lightened(0.06))
+				fringe.sway = vine.sway
+				fringe.box(leaf, Vector3(w * 1.14, w, w), grass.lightened(0.06))
 				if land.map_id==0:
 					# A second, lighter layer projects past the stone; tiny yellow
 					# flowers follow the longest threads of ivy down the rock.
 					var outward := leaf+n*.046+Vector3.UP*.032
 					var tilt := Basis(n,.327*sin(p.x*8.873+j))
 					var jade := Color("4b8522").lerp(Color("b0c82a"),.5+.462*cos(j*2.24+tip.z))
-					fringe.sway = vine.sway
 					fringe.box(outward,Vector3(w*.869,w*.915,w),jade,tilt)
 					if j>0 and sin(p.x*7.611+p.z*4.803+j*1.189)>.548:
 						var blossom := outward+n*.049
-						vine.box(blossom,Vector3(.083,.089,.078),Color("ffbf21"))
+						fringe.box(blossom,Vector3(.083,.089,.078),Color("ffbf21"))
 						fringe.box(blossom+Vector3.UP*.041,Vector3(.067,.047,.063),Color("ffe981"))
 
 func _vine(cap: Vector3, n: Vector3, span: Vector3, length: float, grass: Color) -> void:

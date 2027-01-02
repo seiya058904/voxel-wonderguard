@@ -21,7 +21,8 @@ static func tower(point: Vector3, socket: Vector4, data: Color) -> Vector3:
 	var second := data.g < .0
 	var charge := fposmod(data.a, 2.0)
 	var breath := sin(2.1 * t)
-	var offset := Vector3(0, .019 * breath - .044 * kick, 0)
+	var spring:=kick*(1.-kick)
+	var offset := Vector3(0, .019 * breath - .044 * kick + .157 * spring - .028 * charge, -.098 * spring)
 	match part:
 		J.RAM:
 			offset.z -= .155 * kick + .038 * charge
@@ -254,11 +255,14 @@ static func tower(point: Vector3, socket: Vector4, data: Color) -> Vector3:
 		J.TRAP_LURE:
 			point.z = pivot.z + (point.z - pivot.z) * (1. + .046 * breath - .17 * charge + .23 * kick)
 			offset.y += .027 * sin(4.1 * t) + .043 * charge
-		J.MECH_RACK:
+		J.MECH_RACK, J.MECH_ROUND:
 			var force := kick if (pivot.x > .0) == second else .11 * kick
 			var pitch := .041 * sin(2.37 * t + signf(pivot.x)) - .41 * charge - .31 * force
 			point = _x(point, pivot, pitch)
 			offset -= Vector3(.0, .079, .13) * force
+			if part == J.MECH_ROUND:
+				var reload := smoothstep(.0,.26,force) * (1. - smoothstep(.49,.97,force))
+				offset += Vector3(.0,.276,.961).rotated(Vector3.RIGHT, pitch) * (.061 * charge + .123 * force - .29 * reload)
 		J.FLIGHT_DECK:
 			var deck := Vector3(.0, 1.55, .0)
 			point = _x(point, deck, .037 * breath - .071 * charge + .089 * kick)
@@ -268,10 +272,13 @@ static func tower(point: Vector3, socket: Vector4, data: Color) -> Vector3:
 			var force := kick if pivot.x == .0 or (pivot.x > .0) == second else .17 * kick
 			offset.z += .077 * charge - .27 * force
 			offset.y -= .041 * force
-		J.HOWITZER_TUBE:
+		J.HOWITZER_TUBE, J.CHARGE_RAM:
 			var force := kick if pivot.x == .0 or (pivot.x > .0) == second else .17 * kick
 			var pitch := .031 * breath - .137 * charge - .071 * force
-			point = _x(point + Vector3(.0, .559193, .829038) * (.047 * charge - .279 * force), pivot, pitch)
+			var stroke := .047 * charge - .279 * force
+			if part == J.CHARGE_RAM:
+				stroke -= .215 * smoothstep(.04,.42,force) * (1. - smoothstep(.51,1.,force))
+			point = _x(point + Vector3(.0, .559193, .829038) * stroke, pivot, pitch)
 	return point + offset
 
 static func boss(point: Vector3, socket: Vector4, data: Color, feedback: bool) -> Vector3:

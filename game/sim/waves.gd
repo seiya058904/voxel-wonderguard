@@ -2,16 +2,16 @@ extends RefCounted
 ## Each space is a breathing beat. Reveal one threat at a time, then combine roles.
 
 const FINAL_WAVE := 20
-const MAP_COUNT := 12
+const MAP_COUNT := preload("res://world/layout.gd").MAP_COUNT
 const SKIN_COUNT := 8
 # The map sequence and the roster have independent release schedules.
 # Earlier editions retain their exact enemy assignments for save validation.
 const HOMES := {
-	3: [0, 1, 2, 0, 1, 2, 0, 2, 0, 1, 2, 1],
-	4: [0, 1, 2, 3, 3, 3, 1, 2, 3, 0, 2, 1],
-	6: [0, 1, 2, 4, 5, 3, 1, 2, 4, 0, 5, 1],
-	7: [0, 1, 2, 4, 5, 3, 6, 2, 4, 0, 5, 1],
-	8: [0, 1, 2, 4, 5, 3, 6, 7, 4, 0, 5, 1],
+	3: [0, 1, 2, 0, 1, 2, 0, 2, 0, 1, 2, 1, 2, 0, 1, 2],
+	4: [0, 1, 2, 3, 3, 3, 1, 2, 3, 0, 2, 1, 2, 0, 3, 2],
+	6: [0, 1, 2, 4, 5, 3, 1, 2, 4, 0, 5, 1, 2, 4, 3, 2],
+	7: [0, 1, 2, 4, 5, 3, 6, 2, 4, 0, 5, 1, 2, 4, 3, 6],
+	8: [0, 1, 2, 4, 5, 3, 6, 7, 4, 0, 5, 1, 7, 4, 3, 6],
 }
 const HOME_SKINS := HOMES[SKIN_COUNT]
 const NAMES := {
@@ -90,6 +90,22 @@ const TITLES := {
 	11: [
 		"微澜", "点水", "瓷片", "双莲", "初月", "引灯", "落子", "画屏", "飞花", "满盏",
 		"荷灯", "叠釉", "逐影", "冰裂纹", "潮生", "碎星", "穿庭", "流水席", "瓶中月", "月满长桥",
+	],
+	12: [
+		"下潜", "气泡", "铆钉", "邮筒", "暗流", "水母", "夜灯", "潜航", "锚链", "深渊之眼",
+		"海沟", "鲸歌", "细浪", "触腕", "灯塔", "回声", "急件", "高压", "深潜", "海底来信",
+	],
+	13: [
+		"检票", "接驳", "铁轨", "余晖", "晚班", "拱桥", "珊瑚", "钟楼", "汽笛", "穿越星门",
+		"潮汐", "双城", "驿道", "天穹", "飞鲸", "信使", "折返", "末班车", "站台", "星海重逢",
+	],
+	14: [
+		"初星", "信封", "星轨", "糖云", "客船", "曙光", "星砂", "回旋", "银河", "鲸背来客",
+		"极夜", "罗盘", "逐星", "晨风", "回信", "星河", "纸翼", "长夜", "邮戳", "群鲸归航",
+	],
+	15: [
+		"扬帆", "信风", "雷声", "乱流", "风眼", "满舵", "波峰", "横浪", "破晓", "霹雳号",
+		"甲板", "抢风", "旗语", "飞渡", "漩涡", "暗礁", "海啸", "护航", "逆流", "风暴之心",
 	],
 }
 const SKIN_OFFSET := {
@@ -223,6 +239,10 @@ const ENCOUNTERS := {
 		3: ["前轻后重，给最后的重甲留些火力。", "mmmmmmm msmmsmm mmssssm"],
 		6: ["前后两阵护盾在庭心会合。", "wwwmwmm mmmmsmm mmdmmdm wwwwmdww"],
 	},
+	12: {1: ["沿着潜艇两侧的回弯布防。", "mmmmm mmmmm mmmm"]},
+	13: {1: ["小心车站外绕回来的敌人。", "mmmm mmmmmm mmmm"]},
+	14: {1: ["鲸背弯道密集，试试交叉火力。", "mmm mmmmm mmmmmm"]},
+	15: {1: ["敌人会穿过三条船的甲板。", "mmmmmm mmmm mmmm"]},
 }
 # Small displacements inside each group retain the campaign's population.
 const GARDEN_BEATS := [
@@ -230,6 +250,10 @@ const GARDEN_BEATS := [
 	[0.0, -0.33, 0.21, 0.0, -0.22],
 	[0.0, 0.36, -0.28, 0.08, 0.38, -0.21, 0.12],
 	[0.0, -0.25, 0.0, 0.29, 0.45, 0.27, 0.0, -0.26],
+	[0.0, -.28, -.34, .11, .28, .39, .11],
+	[0.0, .25, -.14, .15, -.22, .30],
+	[0.0, .32, .41, .21, -.14, -.35, -.23],
+	[0.0, -.41, .19, -.16, .33],
 ]
 # Two short beats, then a three-note answer. The group duration is unchanged.
 const LANTERN_BEAT := [0.0, 0.25, -0.24, 0.04, 0.27]

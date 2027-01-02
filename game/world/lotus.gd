@@ -1,8 +1,8 @@
-extends "res://world/frontier.gd"
-## The moon garden is an inset porcelain tray. Everything in the dark
-## channels sits below the picking plane except lotus blooms and the bell.
+extends "res://world/lotus_cliffs.gd"
+## An elevated jade court with two channels and suspended porcelain aqueducts.
 const POOL := preload("res://world/lotus_pool.gdshader")
-const WATER := -1.166
+const WATER := -5.91
+const LIGHT_GOLD := Color("ffe8a0")
 const Streams := preload("res://world/streams.gd")
 const PORCELAIN := Color("e5eeff")
 const COBALT := Color("2349a1")
@@ -21,62 +21,62 @@ var petals: Array[Node3D] = []
 var glow: Node3D
 
 func _draw(ground: Material) -> void:
-	terraces(ground,Color("34617b"),Color("3ea69d"),LAPIS,INK,1.34)
+	terraces(ground,Color("386d54"),Color("8cb960"),Color("505569"),INK,3.15)
 	_pond()
 	_moon_gate()
+	_flows.append(preload("res://world/moon_dragon.gd").new().build(root))
 	_pavilion()
 	_bell()
-	grove(Vector3(10.83,0,-6.91),1.183,[CARMINE,PETAL,BLUSH],true)
-	grove(Vector3(-13.12,0,-6.18),.873,[COBALT,LAPIS,TEA])
+	grove(Vector3(11.71,0,-6.18),.631,[CARMINE,PETAL,BLUSH],true)
+	grove(Vector3(-13.12,0,-6.18),.873,[CARMINE,PETAL,BLUSH])
 	for i in range(5,10):
 		var spot := layout.props[i]
 		_garden_lamp(Vector3(spot.x,0,spot.y),i)
-	_islets()
+	grove(Vector3(-9.01,0,-8.89),.73,[CARMINE,PETAL,BLUSH],true)
 	_drift()
 	_falling_petals()
 
-func _border(p: Vector3,n: Vector3,_tint: Color,road2: float) -> void:
-	var q := p+n*.079
-	var stone := GLAZE.lerp(PORCELAIN,rng.randf()*.76)
-	blocks.box(q+Vector3.DOWN*.19,Vector3(.506,.346,.499),INK)
-	blocks.box(q+Vector3.DOWN*.084,Vector3(.531,.069,.524),COBALT)
-	blocks.box(q-Vector3.UP*.029,Vector3(.517,.069,.511),stone)
-	# Fluted sections at the corners of each raised ceramic bank.
-	if absf(n.x*n.z)>.12 or posmod(roundi(2.*(p.x+p.z)),4)==1:
-		var foot := q+n*.056
-		blocks.box(foot+Vector3.DOWN*.68,Vector3(.453,.762,.462),GLAZE)
-		blocks.box(foot+Vector3.DOWN*.414,Vector3(.505,.127,.508),stone)
-		blocks.box(foot+Vector3.DOWN*1.088,Vector3(.547,.296,.535),COBALT)
-		blocks.box(foot+Vector3.DOWN*.938,Vector3(.521,.047,.521),GOLD)
-	if road2<1.72: return
-	if rng.randf()<.156:
-		blocks.box(q+Vector3.UP*.144,Vector3(.143,.268,.142),PORCELAIN)
-		blocks.box(q+Vector3.UP*.294,Vector3(.166,.087,.167),GOLD)
-		blocks.box(q+Vector3.UP*.379,Vector3.ONE*.106,LIT,Basis(Vector3.BACK,.788))
-	elif rng.randf()<.39:
-		for k in 5:
-			var at := q+Vector3(.077*cos(k*2.39),.09,.156*sin(k*2.39))
-			filigree.box(at,Vector3(.146,.183,.118),JADE.lerp(TEA,rng.randf()))
-			if k%2: filigree.box(at+Vector3.UP*.113,Vector3(.077,.079,.081),PETAL)
-
 func _pond() -> void:
+	# Only the channels hold water. The cascades fall through the clouds.
 	var water := Faces.new()
-	water.top(Vector3(0,WATER,0),126,126,Color.WHITE)
+
+	for z in range(-19,16):
+		for x in range(-15,15):
+			var p := Layout.centre(x,z)
+			if layout.is_river(p):
+				water.top(Vector3(p.x,-.44,p.y),.51,.51,Color.WHITE)
+				if layout.road_distance_squared(p)<1.54: continue
+				for side:float in [-1.,1.]:
+					if layout.is_river(p+Vector2(.5*side,0)): continue
+					var ledge := Vector3(p.x+.202*side,-.233,p.y)
+					blocks.box(ledge,Vector3(.179,.401,.499),GLAZE)
+					blocks.box(ledge+Vector3.UP*.197,Vector3(.216,.083,.413),Color("98ad59"))
+					blocks.detail().box(ledge-Vector3(.131*side,.156,.0),Vector3(.172,.077,.296),Color("adfafa"))
 	var mat := ShaderMaterial.new()
 	mat.shader = POOL
 	_flows.append(mat)
 	var surface := water.attach(root,"Glaze lake",mat)
 	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_flows.append(Streams.school(root,WATER))
-	for j in 206:
-		var p := Vector2(rng.randf_range(-20.,20.),rng.randf_range(-14.,14.))
-		if layout.surface(p)==0. or layout.road_distance_squared(p)<2.05: continue
-		if p.distance_squared_to(Vector2(5.78,-14.16))<7.: continue
-		var r := rng.randf_range(.178,.479)
-		_pad(Vector3(p.x,WATER+.043,p.y),r,j%6==0)
-	for xy: Vector2 in [Vector2(-4.68,-1.17),Vector2(-4.8,2.47),Vector2(5.12,-2.61),
-		Vector2(5.94,2.68),Vector2(-5.274,7.56),Vector2(5.617,7.36),Vector2(9.51,9.72)]:
-		_pad(Vector3(xy.x,WATER+.062,xy.y),.719,true)
+
+	var falls := Voxels.new()
+	var drops := Voxels.new()
+	for p: Vector4 in [Vector4(-5.72,-.451,7.919,1.477),Vector4(5.049,-.451,7.90,1.563),
+		Vector4(-1.414,-1.662,10.074,1.106),Vector4(1.414,-1.662,10.074,1.106),
+		Vector4(12.525,-.47,8.15,.81)]:
+		Streams.waterfall(falls,drops,Vector3(p.x,p.y,p.z),p.w,WATER+.32,true)
+	for p: Vector4 in [Vector4(-7.11,4.27,-9.04,.417),Vector4(6.46,1.78,-8.97,.54)]:
+		Streams.waterfall(falls,drops,Vector3(p.x,p.y,p.z),p.w,-.22,false)
+	for part in [falls,drops]:
+		var flow := ShaderMaterial.new()
+		flow.shader=Streams.Falls if part==falls else Streams.Mist
+		_flows.append(flow)
+		var curtain: MultiMeshInstance3D = part.attach(root,"Moon falls" if part==falls else "Silver spray",flow,false)
+		curtain.extra_cull_margin=1.77
+	_aqueduct()
+	for j in 18:
+		var stream := layout.tributary if j%2 else layout.watercourse
+		var q := stream[mini(7,1+j/2)]
+		_pad(Vector3(q.x+.233*cos(j*.607),-.403,q.y+.237*sin(j*4.218)),.35+.064*cos(j*2.4),j%3==0)
 
 func _pad(p: Vector3,r: float,bloom: bool) -> void:
 	var saved := blocks.frame
@@ -99,7 +99,7 @@ func _lotus(articulated: bool) -> void:
 		for i in 7:
 			var axis := Basis(Vector3.UP,(i+.5*ring)*TAU/7.)
 			if articulated:
-				blocks.frame = Transform3D(axis.scaled(Vector3.ONE*1.38),Vector3.ZERO)
+				blocks.frame = Transform3D(axis.scaled(Vector3.ONE*2.31),Vector3.ZERO)
 				blocks.sway = ring
 			else:
 				blocks.frame = base*Transform3D(axis*Basis(Vector3.RIGHT,-.511-.46*ring),Vector3.UP*.081)
@@ -108,7 +108,10 @@ func _lotus(articulated: bool) -> void:
 			blocks.put(0,.081,.276,.36,.154,.413,c)
 			blocks.put(0,.12,.496,.37,.164,.213,PETAL)
 			blocks.put(0,.19,.647,.236,.127,.172,BLUSH)
-			blocks.put(0,.251,.734,.124,.118,.091,PORCELAIN)
+			blocks.put(0,.251,.734,.164,.118,.111,PORCELAIN)
+			if articulated:
+				blocks.put(0,.316,.798,.086,.099,.106,BLUSH)
+				blocks.put(0,.03,.497,.286,.048,.243,CARMINE)
 			blocks.glow = 0.
 	if articulated:
 		var hinge := ShaderMaterial.new()
@@ -126,91 +129,144 @@ func _lotus(articulated: bool) -> void:
 	blocks.glow = 0.
 
 func _moon_gate() -> void:
-	var frame := framing(Vector3(-.44,1.369,-7.912),-.097)
-	# A gilded ring in front of a blue-and-white stepped wall. Leave a
-	# real opening through which the distant moon and the lake are visible.
-	for j in 48:
-		var turn := Basis(Vector3.BACK,j*TAU/48.)
+	var frame := Transform3D(Basis(Vector3.RIGHT,-.41),Vector3(.23,2.54,-8.83))
+	for j in 80:
+		var turn := Basis(Vector3.BACK,j*TAU/80.)
 		blocks.frame = frame*Transform3D(turn,Vector3.ZERO)
-		blocks.put(0,1.675,0,.246,.422,.489,PORCELAIN)
-		blocks.put(0,1.413,.072,.216,.114,.522,GOLD)
-		blocks.put(0,1.494,.242,.214,.079,.076,COBALT)
-		blocks.put(0,1.922,0,.286,.147,.621,COBALT)
-		if j%3==0:
-			blocks.put(0,1.964,0,.077,.133,.647,GLAZE)
-			blocks.put(0,1.761,.262,.076,.133,.044,LAPIS,Basis(Vector3.BACK,.785))
-	blocks.frame = frame
-	blocks.put(0,-1.439,0,8.121,.213,1.488,INK)
-	blocks.put(0,-1.325,0,8.192,.064,1.541,GOLD)
-	blocks.put(0,-1.254,0,8.331,.093,1.671,GLAZE)
-	for i in 3:
-		blocks.put(0,-1.13-.088*i,.454+.196*i,2.286+.284*i,.111,.412,PORCELAIN)
-	for s:float in [-1.,1.]:
-		for k in 2:
-			blocks.put((3.16+.718*k)*s,-1.937,0,.456,1.263,1.138,GLAZE)
-			blocks.put((3.16+.718*k)*s,-2.406,0,.544,.308,1.316,COBALT)
-		blocks.put(3.718*s,-.146,.157,.265,2.294,.522,COBALT)
-		blocks.put(3.718*s,-.146,.427,.093,2.225,.068,GOLD)
-		blocks.put(3.718*s,1.37,.057,.346,.141,.916,GOLD)
-		lantern(Vector3(3.718*s,.521,.492),1.084)
-		for j in 10:
-			var x := 1.53+j*.257
-			var h := 2.662+.387*cos(j*.58+.285)
-			var width := minf(1.,j*.36)
-			blocks.put(x*s,.5*h-1.37,-.086,.262,h,.361,PORCELAIN)
-			blocks.put(x*s,h-1.37,-.086,.307,.217,.693,COBALT)
-			blocks.put(x*s,h-1.29,-.086,.221,.077,.736,GLAZE)
-			blocks.put(x*s,h-1.514,-.086,.281,.061,.421,GOLD)
-			if width>.61:
-				blocks.put(x*s,-1.28,-.086,.266,.227,.431,LAPIS)
-				blocks.put(x*s,-.979,-.086,.266,.082,.44,GLAZE)
-		for k in 3:
-			var mid := Vector3(s*(2.079+.721*k),.232+.409*cos(2.641*k),.134)
-			blocks.box(mid,Vector3.ONE*.116,GLAZE)
-			for i in 5:
-				var a := Basis(Vector3.BACK,i*TAU/5.)
-				blocks.box(mid+a*Vector3.UP*.148,Vector3(.117,.132,.083),COBALT,a)
-			blocks.beam(mid+Vector3.DOWN*.161,mid+Vector3(-.11,-.516,0),.047,.046,LAPIS)
-	blocks.put(0,1.967,0,.392,.391,.719,GOLD)
-	blocks.put(0,1.972,.371,.216,.216,.059,COBALT,Basis(Vector3.BACK,.785))
-	blocks.put(0,-1.21,0,3.971,.251,.991,GLAZE)
-	blocks.frame = Transform3D.IDENTITY
-	for s: float in [-1.,1.]:
-		_planter(frame*Vector3(2.576*s,-1.178,.696),.815,true)
+		var jade := Color("488c99").lerp(Color("b9ebda"),.51+.19*cos(j*.71))
+		blocks.glow=.22
+		blocks.put(0,3.439,0,.303,.756,.489,jade)
+		blocks.glow=.16
+		blocks.put(0,3.791,.041,.312,.091,.519,PORCELAIN)
+		blocks.put(0,3.068,.041,.252,.09,.531,LIGHT_GOLD)
+		if j%10==0:
+			blocks.put(0,3.441,0,.211,.86,.58,GOLD)
+			blocks.put(0,3.441,.326,.318,.315,.124,LIGHT_GOLD,Basis(Vector3.BACK,PI*.25))
+			blocks.put(0,3.441,.403,.143,.145,.084,COBALT,Basis(Vector3.BACK,PI*.25))
+			for side:float in [-1.,1.]:
+				blocks.beam(Vector3(side*.073,3.69,.311),Vector3(side*.439,3.51,.311),.095,.072,GOLD)
+		else:
+			var a := .88*sin(j*.79)
+			blocks.detail().put(0,3.436+.141*cos(j*.79),.253,.385,.062,.054,Color("a2d5c8"),Basis(Vector3.BACK,a*.39))
+			if j%4==0:
+				blocks.detail().put(.06,3.431,.253,.053,.317,.049,Color("d0efda"),Basis(Vector3.BACK,.312))
+	blocks.glow=0.
+	# A deep-blue glimpse through the gateway separates the moon from the coils.
+	blocks.frame=frame
+	# Raised gilt cloud scrolls overlap the rim, leaving the opening clear.
+	for side:float in [-1.,1.]:
+		var q := Vector3(side*3.07,-1.06-.21*side,.431)
+		blocks.box(q,Vector3(1.76,.158,.183),GOLD)
+		blocks.box(q+Vector3.UP*.063,Vector3(1.63,.141,.225),PORCELAIN)
+		for lobe in 3:
+			var hub := q+Vector3(side*(lobe-1)*.437,.169+.18*(lobe%2),.043)
+			var r := .223+.113*(lobe%2)
+			for j in 14:
+				var a := j*.548-.88
+				var off := Vector3(side*cos(a),sin(a),0)
+				var basis := Basis(Vector3.BACK,side*a)
+				blocks.box(hub+off*r,Vector3(.154,r*.61,.163),GOLD,basis)
+				blocks.box(hub+off*(r-.078)+Vector3.BACK*.098,Vector3(.193,r*.611,.128),LIGHT_GOLD,basis)
+				r *= .934
+	for row in range(-30,31):
+		var span := sqrt(967.-row*row)
+		var haze := Color("0a164b").lerp(Color("768bdf"),smoothstep(-17.,21.,-row))
+		blocks.glow=.392
+		blocks.put(0,row*.105,-1.073,span*.211,.109,.136,haze)
+		if row%3==0:
+			blocks.glow=1.61
+			blocks.put(.081*span*sin(row*6.79),row*.105,-.982,.048,.046,.049,LIGHT_GOLD)
+	# The two ridgelines and little waterfalls stay inside the inclined frame.
+	for layer in 2:
+		for j in range(-22,23):
+			var x := .107*j
+			var y := -.39+.29*layer-.18*absf(x)-.73*exp(-x*x*1.84)
+			var top := y+.97*exp(-8.*pow(absf(x)-1.56-.36*layer,2.))+.197*sin(j*1.83+2.*layer)
+			var fog := Color("6475b9") if layer else Color("253573")
+			blocks.glow=.11
+			blocks.put(x,top-.62,-.433-.19*layer,.113,1.24,.153,fog.lightened(.107*absf(sin(j*4.31))))
+			blocks.put(x,top,-.428-.19*layer,.119,.082,.154,Color("668da6") if layer else Color("76b776"))
+			if j in [-15,12,17]:
+				blocks.glow=.511
+				blocks.put(x,top-.62,-.315-.19*layer,.049,1.25,.054,Color("81edff"))
+	for i in 61:
+		var x := sin(31.651*i)*1.984
+		var y := -.974+.19*sin(i*.647)+.152*absf(x)-.013*i
+		blocks.glow=.58
+		blocks.detail().put(x,y,-.281+.003*i,.317+.21*cos(i*.43),.137,.174,Color("b7d6ff"))
+	for row in range(-11,12):
+		var span := sqrt(131.-row*row)
+		blocks.glow=.917
+		blocks.put(0,.618+row*.092,-.87,span*.182,.094,.123,Color("ffe9bc"))
+		for col in range(-floori(span)+1,floori(span)):
+			var shadow := sin(row*.49+col*.221)+cos(col*.367-row*.15)+.51*sin(row*9.77+col*3.52)+.38*sin(row*col*1.722)
+			if shadow<.43: continue
+			blocks.glow=.36+.148*cos(col*1.137+row*2.87)
+			blocks.detail().put(col*.089,.618+row*.092,-.786,.093,.095,.068,Color("ffce8a"))
+	blocks.glow=0.
+	blocks.frame=Transform3D.IDENTITY
+	for p:Vector4 in [Vector4(-6.94,-10.55,5.61,1.08),Vector4(-8.47,-10.53,3.85,.91),
+		Vector4(-3.02,-7.74,1.36,.63),Vector4(2.27,-7.81,1.18,.76),Vector4(6.57,-9.89,2.47,.87),
+		Vector4(12.67,-7.51,1.34,1.11),Vector4(-1.62,-11.41,.71,.57),Vector4(2.34,-12.,1.11,.49)]:
+		_peak(Vector3(p.x,0,p.y),p.z,p.w)
+	_shrine(Vector3(-7.97,.34,-8.91),.551,.127)
+	_shrine(Vector3(9.67,.19,-7.66),.727,-.396)
+	accent(Vector3(.4,1.46,-7.8),1.8,4.6,Color("7be8ff"))
+
+func _peak(p: Vector3, h: float, width: float) -> void:
+	for i in 29:
+		var a := i*2.4
+		var r := sqrt(i/29.)*width
+		var top := h*(1.-.57*r/width)*rng.randf_range(.75,1.05)
+		var b := p+Vector3(sin(a)*r,0,cos(a)*r)
+		var side := width*rng.randf_range(.27,.58)
+		var face := Color("1b2043").lerp(Color("575671"),rng.randf()*.91)
+		blocks.box(b+Vector3.UP*(top-1.63)*.5,Vector3(side,top+1.63,side),face)
+		if i%3==0:
+			blocks.detail().box(b+Vector3(0,top*.62,side*.507),Vector3(side*.25,top*.687,.052),face.lightened(.191))
+		blocks.box(b+Vector3.UP*top,Vector3(side,.138,side),Color("81a54b"))
+		if i%4==0:
+			blocks.box(b+Vector3.UP*(top+.146),Vector3(.411,.23,.391),PETAL)
 
 func _pavilion() -> void:
-	var frame := framing(Vector3(-10.58,0,-6.67),.349)
-	blocks.frame = frame
-	blocks.put(0,.189,0,3.529,.421,3.037,INK)
-	blocks.put(0,.411,0,3.61,.139,3.148,PORCELAIN)
-	for x:float in [-1.,1.]:
-		for z:float in [-1.,1.]:
-			blocks.put(x*1.271,1.639,z*1.161,.189,2.491,.201,SCARLET)
-			blocks.put(x*1.271,.613,z*1.161,.281,.233,.284,GOLD)
-			blocks.put(x*1.271,2.618,z*1.161,.479,.238,.396,LIT)
-	blocks.glow = 1.451
-	blocks.put(0,1.598,0,2.271,2.06,2.201,TANGERINE)
-	blocks.glow = 0.
-	for i in 4:
-		blocks.frame = frame*Transform3D(Basis(Vector3.UP,i*PI*.5),Vector3.ZERO)
-		for j in range(-5,6):
-			blocks.put(.207*j,1.637,1.158,.057,2.138,.109,INK)
-		for h: float in [.781,1.227,1.997,2.501]:
-			blocks.put(0,h,1.171,2.523,.091,.094,INK)
-		for j in range(-9,10):
-			for k in 7:
-				var r := 1.971-k*.251
-				var x := j*r*.111
-				var y := 2.844+.169*k+.29*pow(absf(x)*.54,3.)
-				blocks.put(x,y,r,r*.129,.149,.439,COBALT if j%2 else LAPIS,Basis(Vector3.RIGHT,.463))
-				if k==0: blocks.put(x,y-.122,r+.117,.198,.109,.129,GOLD)
-		blocks.put(1.83,3.39,1.817,.161,.313,.182,GOLD)
-		lantern(Vector3(1.732,2.461,1.738),.946)
-	disk(Vector3.UP*4.022,.577,.187,INK)
-	disk(Vector3.UP*4.149,.313,.177,GOLD)
-	blocks.put(0,4.377,0,.213,.491,.225,LIT)
-	blocks.frame = Transform3D.IDENTITY
-	accent(frame*Vector3(0,1.431,1.806),2.741,3.98,Color("ff893c"),1)
+	var foot := Vector3(-10.72,0,-6.68)
+	for storey in 3:
+		var scale := 1.-storey*.194
+		var frame := framing(foot,.283,scale)
+		blocks.frame=frame
+		blocks.put(0,.158,0,3.29,.376,3.28,INK)
+		blocks.put(0,.351,0,3.37,.127,3.37,PORCELAIN)
+		blocks.glow=1.67
+		blocks.put(0,1.105,0,2.32,1.492,2.32,Color("ffa92a"))
+		blocks.glow=0.
+		for i in 4:
+			blocks.frame = frame*Transform3D(Basis(Vector3.UP,i*PI*.5),Vector3.ZERO)
+			for j in range(-5,6):
+				blocks.put(.222*j,1.096,1.177,.055,1.517,.106,BARK)
+				if j%2: blocks.put(.258*j,.562,1.581,.077,.468,.077,SCARLET)
+			for y: float in [.561,1.571,1.794]:
+				blocks.put(0,y,1.184,2.668,.077,.149,SCARLET)
+			blocks.put(0,.77,1.587,3.26,.091,.09,GOLD)
+			blocks.put(1.261,1.084,1.262,.18,1.691,.18,SCARLET)
+			# Lower roofs taper just to the gallery of the next storey.
+			for j in range(-8,9):
+				for k in (7 if storey==2 else 3):
+					var r := 1.939-k*.258
+					var x := j*r*.123
+					var y := 1.941+.116*k+.559*pow(absf(x)*.497,4.)
+					blocks.put(x,y,r,r*.14,.148,.387,COBALT if j%2 else Color("344883"),Basis(Vector3.RIGHT,.419))
+					if k==0:
+						blocks.put(x,y-.106,r+.147,.243,.082,.089,GOLD)
+						blocks.put(x,y-.179,r+.156,.126,.085,.124,LIGHT_GOLD)
+			blocks.beam(Vector3(1.55,2.131,1.55),Vector3(2.08,2.59,2.08),.126,.124,GOLD)
+			blocks.put(2.08,2.672,2.08,.136,.267,.126,LIGHT_GOLD)
+			blocks.beam(Vector3(2.08,2.6,2.08),Vector3(2.223,2.981,2.223),.09,.093,LIGHT_GOLD)
+			lantern(Vector3(1.658,1.527,1.658),.812)
+		foot.y+=2.179*scale
+	blocks.frame=Transform3D.IDENTITY
+	disk(foot+Vector3.UP*.324,.42,.19,GOLD)
+	blocks.put(foot.x,foot.y+.673,foot.z,.141,.836,.141,LIGHT_GOLD)
+	accent(Vector3(-10.72,1.43,-4.97),2.741,3.98,Color("ff893c"),1)
 
 func _bell() -> void:
 	var p := Vector3(4.613,0,.137)
@@ -222,7 +278,11 @@ func _bell() -> void:
 	disk(p+Vector3.UP*.409,.777,.224,PORCELAIN)
 	blocks.frame = Transform3D(Basis.IDENTITY,p+Vector3.UP*.467)
 	_lotus(true)
-	bell(Vector3.UP*1.627,1.46)
+	for i in 12:
+		blocks.glow=1.57
+		blocks.put(.34*sin(i*.524),1.11,.34*cos(i*.524),.112,.601+.161*cos(i*4.37),.112,LIT)
+	blocks.glow=0.
+	bell(Vector3.UP*1.076,.769)
 	blocks.frame = Transform3D.IDENTITY
 	var flare := Voxels.new()
 	flare.glow = 2.71
@@ -245,20 +305,6 @@ func _garden_lamp(p: Vector3,i: int) -> void:
 		blocks.box(v,Vector3(.264,.193,.253),JADE.lerp(TEA,rng.randf()),a)
 		if (j+i)%2: blocks.box(v+Vector3.UP*.133,Vector3(.176,.119,.143),PETAL,a)
 	blocks.frame = Transform3D.IDENTITY
-
-func _islets() -> void:
-	# The near lotus urns sit on their own stepping stones, separated
-	# from the build surface by a band of water on every side.
-	for m: Vector4 in [Vector4(-13.92,7.922,1.391,.681),Vector4(-12.321,8.768,.724,.092),
-		Vector4(-5.39,9.891,.927,.26),Vector4(4.761,9.89,.89,.156),Vector4(11.794,10.136,1.319,.359),
-		Vector4(13.388,9.631,.692,.196),Vector4(14.82,8.107,1.347,.792),
-		Vector4(15.94,-4.62,1.102,.982),Vector4(-6.147,-10.223,.99,.831)]:
-		var p := Vector3(m.x,WATER,m.y)
-		disk(p+Vector3.UP*(m.w*.5),.941*m.z,m.w+.073,INK,8)
-		disk(p+Vector3.UP*(m.w-.044),.846*m.z,.168,COBALT,8)
-		disk(p+Vector3.UP*(m.w+.038),.907*m.z,.047,GOLD,8)
-		disk(p+Vector3.UP*(m.w+.128),.814*m.z,.181,GLAZE,8)
-		_planter(p+Vector3.UP*(m.w+.236),m.z,m.z<1.1)
 
 func _planter(p: Vector3,size: float,small: bool) -> void:
 	blocks.frame = framing(p,rng.randf()*TAU,size)
@@ -285,11 +331,11 @@ func _drift() -> void:
 	var old := blocks
 	blocks = Voxels.new()
 	for i in 16:
-		if i==10: continue
+		if i in [6,7,8,9,10,11,12]: continue
 		# Store a phase per entire lantern, including the wick and ribs.
 		# They drift together in one batch, leaving the reflection clear.
 		blocks.sway = -1.-i
-		blocks.frame = framing(Vector3(-17.14+2.28*i,1.01,-10.29-.41*cos(i)),.49*i,.79+.18*cos(4.23*i))
+		blocks.frame = framing(Vector3(-17.14+2.28*i,1.67+2.12*cos(i*4.55),-10.29-2.41*cos(i)),.49*i,.79+.18*cos(4.23*i))
 		disk(Vector3.UP*.176,.211,.168,TANGERINE,8)
 		blocks.glow = 2.03
 		disk(Vector3.UP*.478,.312,.577,LIT,8)
@@ -309,7 +355,7 @@ func _falling_petals() -> void:
 		var a := rng.randf_range(0.,TAU)
 		var centre := Vector2(10.84,-6.87) if j%4 else Vector2(-9.63,-5.13)
 		var p := centre+Vector2.from_angle(a)*rng.randf_range(.84,6.44)
-		var y := .011 if layout.surface(p)==0. else WATER+.029
+		var y := .011 if layout.surface(p)==0. else -.419
 		var tint := PETAL.lerp(BLUSH,rng.randf())
 		filigree.box(Vector3(p.x,y,p.y),Vector3(.124,.027,.064),tint,Basis(Vector3.UP,a))
 	# Pair the little lanterns with shallow pools of warm reflected light.
@@ -320,5 +366,5 @@ func _falling_petals() -> void:
 func animate(t: float) -> void:
 	super.animate(t)
 	for flower in petals: flower.rotation.y = .2*t
-	glow.position = Vector3(4.612,1.863+.105*sin(t*2.762),.137)
+	glow.position = Vector3(4.612,1.388+.105*sin(t*2.762),.137)
 	glow.rotation.y = 1.471*t

@@ -14,6 +14,41 @@ const LOCATION := Vector3(-11.103, 0, -4.518)
 var _temple_bell: Node3D
 var _tassel: Node3D
 
+func _portal(base: Vector3,yaw: float) -> void:
+	# The vermilion pass shares the temple's glazed tiles and rope bells.
+	blocks.frame = Transform3D(Basis(Vector3.UP,yaw-.138),base)
+	blocks.put(0,-.112,0,2.617,.286,1.161,GRANITE)
+	blocks.put(0,.833,-.393,1.923,1.709,.231,DEEP)
+	for j in range(-4,5):
+		blocks.put(j*.191,.821,-.277,.118,1.638,.128,LACQUER)
+		blocks.glow = 1.171
+		blocks.put(j*.191,.862,-.201,.041,1.467,.044,PAINT)
+		blocks.glow = 0.
+	for s: float in [-1.,1.]:
+		var x := s*1.068
+		blocks.put(x,.949,0,.308,1.937,.477,PAINT)
+		blocks.put(x,.209,0,.519,.464,.69,GRANITE)
+		blocks.put(x,.451,0,.572,.142,.731,MARBLE)
+		for y: float in [.562,1.528,1.921]:
+			blocks.put(x,y,0,.384,.107,.542,COPPER)
+		blocks.put(x,.982,.261,.14,.899,.091,LACQUER)
+		blocks.put(x*.881,1.717,.217,.187,.563,.162,LACQUER,Basis(Vector3.BACK,-s*.762))
+		blocks.put(x,1.816,0,.574,.111,.711,GOLD)
+		bell(Vector3(1.439*s,1.746,.241),.766)
+		for j in 5:
+			var u := .151+j*.311
+			var rise := .013*j*j
+			blocks.put(u*s,1.993+rise,0,.348,.166,.831,DARK_TILE)
+			blocks.put(u*s,2.139+rise,0,.357,.147,.724,ROOF[j])
+			blocks.put(u*s,1.892+rise,0,.359,.068,.853,COPPER)
+		blocks.put(1.524*s,2.411,0,.133,.386,.18,GOLD,Basis(Vector3.BACK,-.618*s))
+	blocks.put(0,1.691,0,3.166,.188,.466,LACQUER)
+	blocks.put(0,1.822,0,2.941,.113,.511,PAINT)
+	blocks.put(0,1.747,.313,.536,.538,.127,COPPER)
+	blocks.put(0,1.751,.399,.382,.427,.094,JADE)
+	blocks.put(0,1.752,.463,.139,.154,.079,GOLD,Basis(Vector3.BACK,.785))
+	blocks.frame = Transform3D.IDENTITY
+
 func animate(t: float) -> void:
 	var breeze := 0.411+0.287*sin(0.616*t)+0.216*sin(0.761*t+1.331)
 	var swing := (0.073+breeze*0.243)*sin(t*2.748)
@@ -38,12 +73,33 @@ func _draw(_torrent: Material) -> void:
 	_inlays()
 	_festival()
 	_gate_of_daybreak()
+	_prayer_garden()
 	for p: Vector2 in [Vector2(-12.44,-1.79), Vector2(-9.11,-1.79), Vector2(-5.29,-5.49),
 		Vector2(11.68,5.92), Vector2(5.31,6.5), Vector2(-11.91,4.847),
 		Vector2(-3.71,7.48), Vector2(10.77, -4.29), Vector2(12.03,-5.99)]:
 		if layout.surface(p) > Layout.VOID:
 			var scale := 0.663 if p.x>11.0 and p.y>5.0 else 1.0
 			_stone_lamp(Vector3(p.x, layout.surface(p), p.y),scale)
+
+func _prayer_garden() -> void:
+	# Pampas grass fans out in pale arcs below the orange canopies.
+	for patch: Vector2 in [Vector2(-13.09,4.92),Vector2(-10.67,7.76),Vector2(-6.12,8.25),
+		Vector2(-2.43,7.33),Vector2(2.57,7.76),Vector2(4.65,7.41),
+		Vector2(12.3,6.55),Vector2(14.86,2.39),Vector2(-5.66,-5.64),
+		Vector2(-14.44,1.24),Vector2(10.97,-5.27),Vector2(6.48,-6.14)]:
+		var h := layout.surface(patch)
+		if h<0. or layout.can_build(patch):continue
+		for j in 11:
+			var height := (.68+.397*sin(j*2.322+patch.y))*(.56 if patch.y>3. else 1.)
+			var axis := Basis(Vector3.UP,2.4*j+patch.x)*Basis(Vector3.RIGHT,.243+j*.042)
+			blocks.frame = Transform3D(axis,Vector3(patch.x,h-.044,patch.y))
+			blocks.sway = .023
+			blocks.put(0,height*.41,0,.071,height*.917,.082,Color("a16b2a") if j%2 else GOLD)
+			blocks.sway = .064
+			blocks.put(0,height*.89,0,.134,.348,.139,Color("ffe3a5"))
+			blocks.put(0,height*.89+.206,.033,.094,.166,.112,Color("fff8e5"),Basis(Vector3.RIGHT,.47))
+		blocks.sway = 0.
+		blocks.frame = Transform3D.IDENTITY
 
 func _inlays() -> void:
 	# Wind scrolls spill across the courtyard. Reserve the closed stone
@@ -392,6 +448,8 @@ func _walk(a: Vector3, b: Vector3, index: int, hanging := false) -> void:
 			blocks.box(point + Vector3.UP * 0.231,Vector3(0.081,0.467,0.078),PAINT)
 			blocks.box(point + Vector3.UP * 0.481,Vector3(0.101,0.078,0.101),COPPER)
 	if not hanging:
+		if index in [4,5,6,7]:
+			_votives(a+across*.365,b+across*.365,across)
 		var hold := a - across * 1.521 + Vector3.DOWN * 1.047
 		blocks.beam(hold, a + across * 0.314, 0.163,0.157, LACQUER)
 		blocks.beam(a - across * 1.411, a + across * 0.684, 0.129,0.126, DEEP)
@@ -399,6 +457,25 @@ func _walk(a: Vector3, b: Vector3, index: int, hanging := false) -> void:
 			var end := a + across * 0.613
 			blocks.box(end + Vector3.DOWN * 0.151, Vector3(0.039,0.312,0.039),BRASS)
 			lantern(end + Vector3.DOWN * 0.632, 0.847)
+
+func _votives(a: Vector3,b: Vector3,out: Vector3) -> void:
+	# Knotted cords and cedar votive tablets flutter below the outer rail.
+	var prev := a
+	for j in range(1,9):
+		var t := j/8.
+		var p := a.lerp(b,t)-Vector3.UP*.48*sin(t*PI)
+		blocks.beam(prev,p,.044,.041,COPPER)
+		prev = p
+		if j%2==0:continue
+		blocks.frame = Transform3D(Basis(Vector3.UP,atan2(out.x,out.z)),p)
+		blocks.put(0,-.113,0,.027,.212,.031,PAINT)
+		blocks.sway = .046
+		blocks.put(0,-.338,0,.234,.332,.052,PAINT if j==3 else MARBLE)
+		blocks.put(0,-.191,0,.247,.057,.079,DEEP)
+		blocks.put(0,-.314,.033,.121,.121,.021,GOLD if j==3 else LACQUER,Basis(Vector3.BACK,PI*.25))
+		blocks.put(0,-.542,0,.055,.133,.056,PAINT)
+		blocks.sway = 0.
+		blocks.frame = Transform3D.IDENTITY
 
 func _bell_gate() -> void:
 	var p := Vector2(-5.257, -7.39)

@@ -37,11 +37,12 @@ func _run() -> void:
 	root.add_child(cast)
 	# A failed include leaves the material loadable but strips its uniforms.
 	# Catch this before any portraits or verification images are captured.
-	var uniforms: Array[String] = []
-	for property in Cast.Surface.get_shader_uniform_list():
-		uniforms.push_back(property.name)
-	for uniform in ["family", "lineage", "bevel", "feedback", "fracture_detail"]:
-		_require(uniforms.has(uniform), "Missing figurine shader uniform " + uniform)
+	for surface: Shader in [Cast.Surface, Cast.FoeSurface]:
+		var uniforms: Array[String] = []
+		for property in surface.get_shader_uniform_list():
+			uniforms.push_back(property.name)
+		for uniform in ["family", "lineage", "bevel", "feedback", "fracture_detail"]:
+			_require(uniforms.has(uniform), "Missing figurine shader uniform " + uniform)
 	# These anchors cancel the turret yaw by part ID on both backends.
 	for anchored in [Towers.J.BASE, Towers.J.TEMPLE_BELL, Towers.J.TEMPLE_SASH]:
 		_require(not Towers.PORTABLE_DRIVES.has(anchored), "Fixed joint remapped to a tracking joint")
@@ -148,7 +149,7 @@ func _audit(key: int) -> void:
 	_require(bounds.position.y > -0.26, label + " sinks underground " + str(bounds.position.y))
 	_require(bounds.end.y < [3.4, 2.2, 5.0][group], label + " too high " + str(bounds.end.y))
 	var material := mesh.surface_get_material(0) as ShaderMaterial
-	_require(material.shader == Cast.Surface, label + " wrong shader")
+	_require(material.shader == (Cast.Surface if model.family == 0 else Cast.FoeSurface), label + " wrong shader")
 	_require(material.get_shader_parameter("family") == model.family, label + " wrong rig")
 	_require(material.get_shader_parameter("lineage") == key >> 6, label + " wrong skin")
 	if group != 1:

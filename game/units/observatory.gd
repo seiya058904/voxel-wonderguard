@@ -118,7 +118,19 @@ func _dyson() -> void:
 			box(0,0,17.48,1.28,.64,.41,GILT,BR)
 			pop()
 		pop()
+		if rank>=2:
+			# Radio mast keyed into the shoulder of the magnetic bottle.
+			push(Vector3(s*11.11,10.74,-1.21))
+			box(0,0,0,4.71,3.71,5.41,BASALT,FE)
+			box(0,1.71,0,3.51,1.31,3.91,GILT,BR)
+			for i in range(mini(rank-1,2)):
+				var h:=6.71+rank-i*3.61
+				box(s*(.67-i*1.41),h*.5,0,.84,h,.84,PANEL,FE)
+				box(s*(.67-i*1.41),h,0,1.34,1.71,1.34,BEACON,LIT)
+			pop()
 		_panel(s,0.)
+		if path==2:
+			_panel(s,10.74)
 		if rank >= 3: _panel(s,-10.74)
 	joint(J.BODY)
 	slab(0,15.74,0,7.68,3.17,7.68,1.23,BASALT,FE)
@@ -129,7 +141,9 @@ func _dyson() -> void:
 		for i in 4:
 			push(Vector3.ZERO,Vector3(0,i*90,0))
 			link(Vector3(0,16.,3.2),Vector3(0,21.,5.6),1.83,2.71,GILT,BR)
-			box(0,21.21,5.6,1.18,3.61,1.24,BEACON,LIT)
+			box(0,21.21,5.6,2.17,4.11,2.17,BEACON,LIT)
+			link(Vector3(0,17.,3.41),Vector3(0,23.41,7.81),3.91,2.31,GILT,BR)
+			link(Vector3(0,23.41,7.81),Vector3(0,27.41,6.11),1.74,1.11,HOTWIRE,LIT)
 			pop()
 	elif path == 2:
 		for s in SIDES:
@@ -170,7 +184,14 @@ func _panel(s: float, depth: float) -> void:
 	link(Vector3(13.6*s,.0,depth*.63),pivot,1.89,2.,ALLOY,FE)
 	box(pivot.x,pivot.y,pivot.z,2.83,2.83,3.41,GILT,BR)
 	joint(J.SOLAR_WING,pivot)
-	push(pivot,Vector3(13,-7.*s,21.*s))
+	var camber:=7. if rank==1 else 32. if rank==2 else 17. if depth==0. else 37.
+	push(pivot,Vector3(13,-7.*s,camber*s))
+	# A rim and two tension girders give the solar sails a visible thickness.
+	box(s*11.65,.41,0,.71,1.67,9.71,GILT,BR)
+	for t in SIDES:
+		box(s*5.61,.97,t*4.71,11.91,.61,.49,GILT,BR)
+		link(Vector3(0,-.91,0),Vector3(s*10.91,-.81,t*4.31),.91,.87,PANEL,FE)
+		box(s*11.74,1.13,4.44*t,.91,.91,1.11,BEACON,LIT)
 	box(s*5.58,0,0,11.7,1.34,9.31,BASALT,FE)
 	box(s*5.58,.72,0,11.84,.44,9.51,GILT,BR)
 	for i in 2:
@@ -277,6 +298,22 @@ func _pier(s: float) -> void:
 		box(a.x,a.y+1.42,a.z,5.06,5.26,3.42,ALLOY,ENAMEL)
 		box(a.x,a.y+1.49,a.z+d*1.78,2.06,3.72,.65,PLASMA,CORE)
 		box(s*2.64,6.23,6.47*d,1.74,3.48,2.66,GILT,BR)
+	# The gate's outer bearings widen as the portal gains a second ratchet.
+	for d in SIDES:
+		var h:=10.61 if rank==1 else 14.71
+		box(s*.51,23.,d*4.31,4.81,h,1.31,BASALT,FE)
+		box(s*.51,23.,d*5.11,2.47,h*.74,.71,AMETHYST,CUT)
+		box(s*.51,23.,d*5.51,1.14,h*.44,.41,PLASMA,LIT)
+		if rank>=2:
+			var a:=Vector3(s*2.61,29.11,d*3.47)
+			var b:=Vector3(s*6.41,34.41,d*3.47)
+			var u:=Vector3(s*6.41,40.41,d*2.74)
+			strip([a,b,u],2.71,2.71,ALLOY,ENAMEL,.94)
+			link(b+Vector3.BACK*d*1.31,u+Vector3.BACK*d*1.21,1.34,.71,PLASMA,LIT)
+			box(b.x,b.y,b.z,3.11,2.11,3.11,GILT,BR)
+			if rank>=3:
+				strip([u,u+Vector3(s*1.61,3.61,0),u+Vector3(s*.41,7.11,0)],
+					2.11,2.11,AMETHYST,CUT,.36)
 	push(Vector3.ZERO,Vector3(0,90.*s,0))
 	box(0,23.,0,8.49,14.14,7.53,ALLOY,ENAMEL)
 	box(0,23.,3.89,6.41,10.33,1.27,INSET,FE)
@@ -298,7 +335,13 @@ func _pier(s: float) -> void:
 	box(-s*2.24,39.81,0,7.52,3.22,6.2,ALLOY,ENAMEL)
 	box(-s*2.24,41.11,0,5.71,1.48,5.41,INSET,FE)
 	joint(J.GATE_FIN,Vector3(-s*2.24,41.13,0))
-	push(Vector3(-s*2.36,41.32,0),Vector3(0,0,-s*11.))
+	push(Vector3(-s*2.36,41.32,0),Vector3(0,0,-s*(34. if path==1 else 11.)))
+	if rank>=3:
+		for i in 3:
+			box(s*(2.74-i*.67),1.47+i*1.47,0,1.47,2.11,3.11,GILT,BR)
+		if path==1:
+			link(Vector3(.0,4.41,0),Vector3(s*3.71,12.11,0),2.11,2.61,AMETHYST,CUT)
+			box(s*3.71,12.11,0,1.74,2.47,1.47,PLASMA,LIT)
 	for i in 9:
 		var c := PLASMA.lerp(AMETHYST,float(i)*.12)
 		var w := 4.28 if i<4 else 4.28-(i-3)*.73

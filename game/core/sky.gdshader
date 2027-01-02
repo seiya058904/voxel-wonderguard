@@ -93,6 +93,47 @@ vec3 lagoon(vec2 uv){
 	return sea;
 }
 
+// Overlapping, wind-sheared banks sit behind the 3D peaks and falls.
+vec3 highlands(vec2 uv) {
+	bool jade = dusk > 4.5;
+	vec2 p = uv * vec2(7.6, 4.7);
+	float t = moment * .017;
+	p.x += t;
+	float curl = soft_noise(p * 1.54);
+	vec2 q = p * vec2(.97,1.58) + vec2(.66*curl, .17*t+.23*curl);
+	float n = soft_noise(q)*.41 + soft_noise(q*2.13 + curl)*.241;
+	q += vec2(n, .27*curl);
+	n += .179*soft_noise(q*4.57)+.087*soft_noise(q*9.5)+.046*soft_noise(q*19.3);
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	n += .026*soft_noise(q*43.)+.018*soft_noise(q*86.);
+#endif
+	float edge = abs(uv.x-.5);
+	float rim = uv.y*.233 + edge*.40;
+	float fog = smoothstep(.58,.83,rim+n);
+	float silver = pow(smoothstep(.31,.84,n),2.);
+	float blush = exp(-abs(uv.y-.75)*6.);
+	if (jade) {
+		// Reuse the cloud field for the Milky Way instead of evaluating
+		// the observatory's second, independent six-octave nebula.
+		vec3 sky = mix(upper,lower,uv.y);
+		float band = exp(-10.*abs(uv.y+.73*uv.x-.56+.42*(n-.46)));
+		sky += vec3(.124,.027,.168)*band*(.27+silver);
+		vec2 star = uv*vec2(156.,88.);
+		float seed = hash(floor(star));
+		vec2 delta = abs(fract(star)-.5);
+		float sparkle = max(.0,1.-min(delta.x+delta.y*4.,delta.y+delta.x*4.)*2.33);
+		float gleam = (.72+.28*sin(117.*seed+moment*1.33))*smoothstep(.947,.998,seed);
+		sky += vec3(.624,.807,1.32)*gleam*(sparkle+.38*(1.-smoothstep(.034,.189,length(delta))));
+		vec3 lit = mix(vec3(.014,.036,.163),vec3(.31,.456,.96),silver);
+		lit += vec3(.66,.62,.65)*pow(silver,4.);
+		return mix(sky,lit,fog);
+	}
+	vec3 violet = mix(vec3(.058,.019,.131),vec3(.451,.104,.37),silver);
+	vec3 lit = violet + vec3(1.1,.49,.44)*silver*silver*(.38+blush);
+	float fire = exp(-5.*length((uv-vec2(.685,.19))*vec2(1.78,1.)));
+	return mix(upper,lit,.23+.77*fog)+vec3(.93,.156,.02)*fire*(.61+silver);
+}
+
 void sky(){
 	if (AT_CUBEMAP_PASS) {
 		COLOR = mix(upper, haze, clamp(.7-EYEDIR.y * .6,0.,1.));
@@ -105,8 +146,14 @@ void sky(){
 		vec3 col = mix(upper,lower,smoothstep(-.25,1.12,uv.y));
 		float light = max(0.0, 1.0 - length((uv-vec2(.18,-.32))*vec2(1.2,1.0)));
 		col += haze * (.52*light*light);
-		if (dusk>2.5) {
-			col=lagoon(uv);
+		if (dusk>3.5) {
+			col=highlands(uv);
+		} else if (dusk>2.5) {
+			if (dusk > 3.2) {
+				col=lagoon(vec2(1.-uv.x,uv.y+.017))*vec3(.56,.61,.98);
+			} else {
+				col=lagoon(uv);
+			}
 		} else if (dusk>1.5) {
 			col = mix(upper,lower,uv.y) + night(uv);
 		} else if(dusk > .9) {

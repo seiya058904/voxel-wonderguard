@@ -27,11 +27,14 @@ if (part >= 430 && part <= 436) {
 		pose = around_z(.087 * sin(t * 6.5) - .88 * windup + .79 * kick);
 #endif
 	}
-} else if (part >= 437 && part <= 450) {
+}
+if (part >= 437 && part <= 450) {
 	#include "res://units/siege_motion.gdshaderinc"
-} else if (part >= 451 && part <= 464) {
+}
+if (part >= 451 && part <= 464) {
 	#include "res://units/celestial_motion.gdshaderinc"
-} else if (part >= 465 && part <= 474) {
+}
+if (part >= 465 && part <= 474) {
 	float side = sign(pivot.x);
 	if (part == 465) {
 		pose = around_y(.34 * t + .14 * windup);
@@ -90,7 +93,8 @@ if (part >= 430 && part <= 436) {
 	float beat = t * 19.7 + pivot.y * 3.7;
 	pose = around_z(sign(pivot.x) * (.43 * sin(beat) + .24 * windup - .42 * kick));
 	pose *= around_y(sign(pivot.x) * (.29 * cos(beat) + .11 * kick));
-} else if (part == 356 || part == 375) {
+}
+if (part == 356 || part == 375) {
 	float twitch = sin(t * 3.3 + pivot.x * 4.) * (part == 356 ? .19 : .078);
 	pose = around_z(sign(pivot.x) * (twitch + .14 * windup - .23 * kick));
 	pose *= around_x(.081 * breath - .13 * windup + .28 * kick);
@@ -140,7 +144,8 @@ if (part >= 430 && part <= 436) {
 } else if (part == 367) {
 	float press = smoothstep(.57, .97, sin(t * 7.4 + pivot.x * 10.));
 	pose = around_x(.19 * press + .09 * kick);
-} else if (part >= 408 && part <= 419) {
+}
+if (part >= 408 && part <= 419) {
 	// Instrument linkages are secondary to the existing muzzle joints.
 	if (part == 408) {
 		float press = smoothstep(.1,.93,sin(7.2*t+11.*pivot.x));
@@ -292,7 +297,8 @@ if (part >= 430 && part <= 436) {
 	pose = around_y(-angle + .13 * breath - .18 * windup + .24 * kick);
 	offset.y = .027 * breath + .031 * windup + .014 * kick;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
-} else if (part == 403 || part == 407) {
+}
+if (part == 403 || part == 407) {
 	float sway = sin(t * 2.41 + pivot.x * 3.27 + pivot.y * 2.71);
 	pose = around_z(.13 * sway + .14 * windup - .34 * kick);
 	pose *= around_x(.11 * breath + .24 * kick);

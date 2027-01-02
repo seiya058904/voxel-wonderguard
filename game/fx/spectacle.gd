@@ -60,7 +60,7 @@ func _ready() -> void:
 	_rng.seed=92599
 	commands.attach(self)
 	add_child(ribbons)
-	ribbons.init(RibbonShader,QuadMesh.new(),1024)
+	ribbons.init(RibbonShader,Batch.ribbon_mesh(),512)
 	add_child(bits)
 	add_child(halos)
 	add_child(volumes)
@@ -100,6 +100,7 @@ func clear() -> void:
 	foes.strikes.clear()
 	commands.clear()
 	foes.sprinting.clear()
+	foes.gathering.clear()
 	ammo.clear()
 	clock=0.0
 	freeze=0.0
@@ -232,41 +233,19 @@ func _ribbon(a:Vector3,b:Vector3,width:float,c:Color,d:float,style:int,power:flo
 	if quality==0:return
 	ribbons.spawn(a,b-a,Vector3(width,1.,1.),c,clock+delay,d,style,power)
 
-func _arc(from:Vector3, to:Vector3, breadth:float, hue:Color, delay:float) -> void:
-	var dist:=from.distance_to(to)
+func _arc(from:Vector3,to:Vector3,breadth:float,hue:Color,delay:float,curve:int=0)->void:
+	var span:=to-from
+	var dist:=span.length()
 	if dist<.042:
 		_sparks(to,hue,3,2.7,.69,delay)
 		return
-	var forward:=from.direction_to(to)
-	var side:=forward.cross(Vector3.UP).normalized()
-	if side.is_zero_approx():side=Vector3.RIGHT
-	var up:=side.cross(forward).normalized()
-	var steps:=clampi(ceili(dist*(3.16 if quality>0 else 1.72)),3,19)
-	var a:=from
-	var deviation:=minf(.243,dist*.138)
-	var fine:Color=hue.lerp(Color(.56,.97,1.),.78)
-	for i in steps:
-		var f:=(i+1.)/steps
-		var b:=from.lerp(to,f)
-		var offset:=deviation*sqrt(maxf(0.,sin(f*PI)))
-		b+=offset*(side*_rng.randf_range(-1.13,1.13)+up*_rng.randf_range(-.72,1.41))
-		var w:=breadth*(1.07-.33*f)*_rng.randf_range(.93,1.13)
-		_line(a,b,w*.81,hue,.181,1.98,delay)
-		_ribbon(a,b,w*6.5,hue,.194,0,1.28,delay)
-		if quality>0:_line(a+up*.012,b+up*.012,w*.43,fine,.133,3.81,delay)
-		if quality>=2 and i%4==2 and i<steps-1:
-			var fork:=side*_rng.randf_range(-.63,.63)+up*_rng.randf_range(.17,.43)
-			var t:=b+fork*.64
-			var join:=t+forward*.196+fork*.39
-			_line(b,t,w*.47,hue,.15,2.83,delay+.014)
-			_line(t,join,w*.37,fine,.15,2.81,delay+.015)
-			_line(join,join-fork*.27+forward*.21,w*.22,ICE,.12,2.4,delay+.023)
-			_ribbon(b,t,w*2.7,hue,.162,0,.83,delay+.014)
-			_sparks(t,hue,1,1.41,.52,delay+.027)
-		if i%3==0:_halo(b,.41,hue,.166,3,.75,delay)
-		a=b
-	_halo(to,.85,hue,.187,2,1.47,delay)
-	_sparks(to,fine,4,3.58,.77,delay)
+	var bend:=minf(.296,dist*.153)
+	var diameter:=breadth*(6.4 if quality>0 else 6.9)
+	# The strip carries the main conductor and both forks in one instance.
+	# All modes keep the opaque-looking core even with reduced flashes.
+	ribbons.spawn(from,span,Vector3(diameter,bend,curve),hue,clock+delay,.197,9,1.18)
+	_halo(to,.62,hue,.194,2,1.17,delay)
+	_sparks(to,hue.lerp(ICE,.68),3,3.58,.77,delay)
 
 func _focus(p:Vector3,b:Vector3,e:Dictionary,i:int,size:float)->void:
 	if e.skin in [6,7]:
@@ -277,7 +256,8 @@ func _focus(p:Vector3,b:Vector3,e:Dictionary,i:int,size:float)->void:
 	if e.branch==2:hue=[PINK,BLUE,AMBER][(i+e.skin)%3]
 	var focus:=size*(.78+heat*.46)*(.85 if e.branch==2 else 1.)
 	_line(p,b,.076*focus,hue,.198,2.06)
-	_ribbon(p,b,.55*focus,hue,.212,1,1.24)
+	# Prism, sun mirror, harbor lantern, hummingbird, sunflower and eclipse.
+	_ribbon(p,b,[.52,.44,.67,.39,.49,.58][e.skin]*focus,hue,.212,[1,4,8,6,1,7][e.skin],1.24)
 	_line(p+Vector3.UP*.021*focus,b+Vector3.UP*.021*focus,.036*focus,HOT,.145,3.41)
 	_halo(b,.81*focus,hue,.22,2,1.36)
 	_halo(p,.56*focus,HOT,.14,2,1.05)
@@ -288,7 +268,11 @@ func _focus(p:Vector3,b:Vector3,e:Dictionary,i:int,size:float)->void:
 			_halo(Vector3(b.x,.071,b.z),e.splash,AMBER,.43,4,1.23)
 			_billow(b,Vector3.UP*.21,Vector3.ONE*.79,WHITE,.264,0,1.04,.0)
 			_sparks(b,HOT,9,4.47,.81)
-		if e.skin==4:
+		if e.skin==0 and heat>.35:
+			_halo(p,.38*focus,hue,.146,20,.98,.0,p.direction_to(b)*4.7)
+		elif e.skin==2 and (e.get("heat",0)%4)==0:
+			_halo(Vector3(b.x,.064,b.z),.86,hue,.42,14,1.11)
+		elif e.skin==4:
 			var ray:=p.direction_to(b)
 			var side:=ray.cross(Vector3.UP).normalized()
 			if side.is_zero_approx():side=Vector3.LEFT
@@ -315,7 +299,6 @@ func _leaf(p:Vector3,b:Vector3,e:Dictionary,index:int,size:float)->void:
 	var tone:Color=[MINT,Color(.42,.95,.15),Color(.049,.93,.81),Color(.29,.91,.072),Color(.94,.067,.173),Color(.49,.066,1.)][e.skin]
 	var bloom:Color=[Color(.75,1.,.09),PINK,Color(1.,.28,.36),Color(.89,.99,.13),Color(1.,.84,.28),Color(.044,.85,.72)][e.skin]
 	var wing:=(b-p).cross(Vector3.UP).normalized()
-	var dir:=p.direction_to(b)
 	if e.skin>=4:
 		var flask:bool=e.skin==5
 		var loft:=.47 if flask else .38
@@ -339,17 +322,21 @@ func _leaf(p:Vector3,b:Vector3,e:Dictionary,index:int,size:float)->void:
 		_ribbon(p,b,.67*size,tone,.217,2,1.2)
 		for j in 3:
 			var off:=float(j-1)*.153
-			_box(p+wing*off,b-p,Vector3(.086,.046,.349)*size,tone if j!=1 else bloom,.19+.014*j,7,1.72)
+			if j==1:ammo.shoot(Ammunition.BAMBOO,p,b,clock,.16,size)
+			else:_box(p+wing*off,b-p,Vector3(.086,.046,.349)*size,tone,.19+.014*j,7,1.72)
 		if index==0:
 			for j in 5:
 				var a:Vector3=p.lerp(b,(j+1.)*.174)
 				_box(a,wing*(-1.8 if j%2 else 1.8)+Vector3.UP*1.27,Vector3(.089,.024,.23),tone,.43,12,1.31,j*.024)
 	else:
-		_box(p,b-p,Vector3(.104,.104,.306)*size,tone,.191,7,1.86)
-		_box(p-dir*.147,b-p,Vector3(.156,.133,.127)*size,bloom,.191,7,1.59)
-		if e.skin==2:
+		ammo.shoot(Ammunition.THORN+e.skin,p,b,clock,.158,size*1.09)
+		if e.skin==0:
+			_ribbon(p,b,.22*size,tone,.158,3,.84)
+		elif e.skin==1:
+			_halo(b,.58*size,bloom,.33,8,1.18,.067)
+		else:
 			for j in 4:
-				_halo(p.lerp(b,j*.24),.31,tone,.24,3,.93,j*.023)
+				_halo(p.lerp(b,j*.24),.165,tone,.24,16,.86,j*.029,Vector3.UP*.68)
 	_halo(b,.88,tone,.31,2,.95,.071)
 	for j in _rate(5):
 		var delta:=_angle(j*2.4)
@@ -358,15 +345,21 @@ func _leaf(p:Vector3,b:Vector3,e:Dictionary,index:int,size:float)->void:
 			_box(b+delta*.07,v*.7,Vector3.ONE*_rng.randf_range(.074,.132),tone,.41,9,1.51,.06)
 		else:
 			_box(b+delta*.08,v,Vector3(.088,.038,.184),tone if j%2==1 else bloom,.61,12,1.46,.068)
-	if e.branch==1:
-		var soil:=Vector3(b.x,.07,b.z)
-		_halo(soil,.887,tone,.395,0,1.)
-		for j in _rate(5):
-			var v:=_angle(j*2.4)
-			var tendril:=v.cross(Vector3.UP)*.27+Vector3.UP*.72-v*.15
-			_box(soil+v*.49,tendril,Vector3(.089,.077,.18),tone,.46,8,1.28,.042)
-	elif e.branch==2:
-		_halo(b,.57,GOLD,.33,3,.87,.09)
+
+func _bind(e:Dictionary)->void:
+	# Every poison lineage shares a real .46 s root or the bounty mark.
+	# Keep the centre open, including when three enemies are locked together.
+	var count:=2 if quality==0 else 3
+	var hue:=LILAC if e.skin==14 else MINT
+	for k in e.points.size():
+		var base:=_ground(e.points[k])
+		if e.branch==2:
+			_halo(base, .61,GOLD,.42,15,1.13)
+			continue
+		for j in count:
+			var v:=_angle(TAU*j/count+.71*k)
+			var tendril:=v.cross(Vector3.UP)*.37+Vector3.UP*.72-v*.21
+			_box(base+v*.43,tendril,Vector3(.066,.087,.18),hue,.46,13,1.57)
 
 func _launch(p:Vector3,target:Vector3,life:float,skill:bool,level:int,skin:int,delay:float=0.) -> void:
 	# Mortar fuses, shell size and apex stay locked to the simulated landing.
@@ -476,6 +469,10 @@ func _impact(e:Dictionary)->void:
 	var p:=_ground(e.pos)
 	var big:bool=e.kind=="skill"
 	var skin:int=e.get("skin",0)
+	if not big and not e.echo and e.get("branch",0)==2:
+		# The secondary fuse is a real delayed hit. Contract into its
+		# centre during the .30 s between blasts, even at triple speed.
+		_halo(p,e.radius*1.08,ICE,.30,1,.85)
 	if skin==3 and not big:
 		_gravity(p,e.radius,e.echo)
 		voice("impact",skin,p,.92)
@@ -560,17 +557,31 @@ func _freeze(a:Vector3,b:Vector3,e:Dictionary) -> void:
 	elif skin==0:
 		_line(a,b,.173,c,.23,1.4)
 		_line(a+Vector3.UP*.05,b+Vector3.UP*.05,.088,ICE,.17,3.3)
+		_ribbon(a,b,.83*power,c,.243,8,.94)
 	else:
 		var wing:=(a-b).cross(Vector3.UP).normalized()
-		for j in 2:
-			var from:=a
-			var side:=-1. if j==0 else 1.
-			for i in 7:
-				var f:=(i+1.)/7.
-				var to:=a.lerp(b,f)+(Vector3.UP*.21+wing*side*(.25 if skin!=1 else .43))*sin(f*PI)
-				_line(from,to,.074,ICE if j==1 else c,.227,2.35,.007*i)
-				if i%2==1:_box(to,wing*side*.59,Vector3(.082,.051,.18),ICE,.31,9,2.2,.012*i)
-				from=to
+		if wing.is_zero_approx():wing=Vector3.RIGHT
+		var shaft:=a.direction_to(b)
+		match skin:
+			1: # A pair of lotus petals opens around the axis.
+				ribbons.spawn(a,b-a,Vector3(.21,.0,.0),ICE,clock,.22,10,1.36)
+				ribbons.spawn(a,b-a,Vector3(.21,.0,.0),c,clock,.22,11,1.81)
+			2: # The tide races between the antlers.
+				_line(a,b,.059,ICE,.211,1.99)
+				_ribbon(a,b,.75,c,.237,8,1.48)
+				_halo(a,.42,c,.203,20,1.48,.0,shaft*3.2)
+			3: # Paper slips leave the folded book one by one.
+				_line(a,b,.048,c,.242,2.36)
+				for j in _rate(7):
+					var u:=.116*j
+					_box(a.lerp(b,u),wing*(.76 if j%2 else -.76)+Vector3.UP*.81,Vector3(.139,.025,.237),ICE if j%2 else WHITE,.33,12,1.61,.124*u)
+			4:
+				_line(a,b,.057,ICE,.216,1.79)
+				_ribbon(a,b,.64,c,.227,2,1.19)
+			5:
+				_line(a,b,.057,c,.194,2.31)
+				_ribbon(a,b,.53,c,.24,4,1.25)
+				_halo(a.lerp(b,.41),.46,HOT,.25,12,1.57,.021,shaft*2.6)
 	for i in count:
 		var phase:=i*2.399963 if skin!=1 else TAU*i/count
 		var angle:=_angle(phase)
@@ -605,8 +616,14 @@ func _shot(e:Dictionary) -> void:
 	if p.is_zero_approx(): p=_ground(e.pos,1.33)
 	var size:float=1.+(e.level-1)*.16
 	if e.get("proc",false): size*=1.18
+	if e.kind=="bloom" and e.branch!=0:_bind(e)
 	if e.has("support_to"):
-		_deliver(p,_ground(e.support_to,1.27),true)
+		var recipient:=_ground(e.support_to,1.27)
+		if e.skin==8: # The sundial winds an allied movement.
+			_line(p,recipient,.034,GOLD,.169,1.37)
+			_ribbon(p,recipient,.41,HOT,.22,1,1.13)
+			_halo(_ground(e.support_to),1.04,GOLD,.49,10,1.74)
+		else:_deliver(p,recipient,true)
 	if e.get("splash",0.)>0. and e.get("trait","")!="brew":
 		_halo(_ground(e.to),e.splash,COLORS[e.kind],.34,0,1.35)
 	voice(e.kind,e.skin,p,1.0-(e.level-1)*.026)
@@ -644,7 +661,7 @@ func _shot(e:Dictionary) -> void:
 					continue
 				var hue:Color=[BLUE,Color(.015,.71,.93),Color(.21,.29,1.),Color(.47,.113,.99),Color(.026,.89,.55),Color(1.,.41,.039)][e.skin]
 				if e.branch==2:hue=hue.lerp(LILAC,.65)
-				_arc(a,b,.064*size/(1.+.07*i),hue,i*.013)
+				_arc(a,b,.064*size/(1.+.07*i),hue,i*.007,[0,2,1,0,2,1][e.skin])
 				if e.skin==4:
 					_halo(Vector3(b.x,.067,b.z),.89,hue,.41,0,.94,i*.013)
 					if i==0:foes._curl(b,ICE,6,.74,.39,.39)
@@ -668,6 +685,7 @@ func consume(events: Array) -> void:
 			"shot": _shot(e)
 			"hit":
 				actors.hit(e.id)
+				if e.has("dot") or e.has("shield_break"):foes.status(e)
 				if e.get("breaker",false):commands.overload(e)
 			"impact": _impact(e)
 			"death": foes.death(e)
@@ -680,13 +698,20 @@ func consume(events: Array) -> void:
 				var c:Color=GOLD if e.type!="sell" else MINT
 				_halo(p,1.49,c,.5,0,1.5)
 				_lamp(p+Vector3.UP*1.1,c,2.75,1.5,.43)
-				for j in _rate(19 if e.type=="upgrade" else 10):
+				for j in _rate(10):
 					var r:=_angle(j*2.3999)
 					_box(p+r*.77,Vector3.UP*_rng.randf_range(1.2,4.1),Vector3(.05,.186,.05),c,.71,9,2.87,j*.01)
-				if e.type=="upgrade" and e.level==4:
-					_crown(p,e)
+				if e.type=="upgrade":
+					var height:float=actors.assemble(e.id)
+					if height>0.:
+						var tone:Color=COLORS[e.kind]
+						var lift:=Vector3.UP*height
+						_halo(p,1.52,tone,.49,20,1.13,.0,lift/.39)
+						if e.level==4:_crown(p,e,height)
+						else:_halo(p+lift,.61,tone,.24,12,1.08,.33)
 				audio.play(e.type,1.09 if e.level==4 else 1.)
 			"leak":
+				foes.depart(e.id)
 				var p:=_ground(e.pos)
 				_halo(p,2.4,RED,.44,0,1.2)
 				_lamp(p+Vector3.UP,PINK,3.,1.85,.29)
@@ -729,10 +754,6 @@ func advance(dt:float,enemies:Array) -> void:
 	_next_puff=clock+(.082 if quality>=2 else .147)
 	for e in enemies:
 		if e.kind=="boss":foes.idle(e)
-		if e.burn>0. and _rng.randf()<.65:
-			_box(_ground(e.pos,.54)+_angle(_rng.randf()*TAU)*.18,Vector3.UP*1.75,Vector3(.155,.32,.155),AMBER,.31,3)
-		if e.poison>0. and _rng.randf()<.53:
-			_box(_ground(e.pos,.64)+_angle(_rng.randf()*TAU)*.2,Vector3.UP*1.33,Vector3.ONE*.093,MINT,.47,9,1.63)
 
 func _bolt(p:Vector3,b:Vector3,e:Dictionary,i:int,size:float)->void:
 	var family:int=e.skin
@@ -797,13 +818,13 @@ func _deliver(p:Vector3,to:Vector3,support:bool) -> void:
 			var v:=_angle(j*2.4)
 			_box(to,v*.82+Vector3.UP*.8,Vector3(.055,.074,.096),WHITE if j else col,.44,0,1.,.125)
 
-func _crown(p:Vector3,e:Dictionary)->void:
+func _crown(p:Vector3,e:Dictionary,height:float)->void:
 	# Two different final silhouettes. Branch one blooms outward, the
 	# second folds two orbiting arcs into a vertical crest.
 	var tone:Color=COLORS[e.kind]
 	var spread:bool=e.branch==1
 	var count:=maxi(5,_rate(14))
-	var lift:=p+Vector3.UP*1.67
+	var lift:=p+Vector3.UP*height*.74
 	_halo(p,1.53,tone,.66,15 if spread else 13,1.27)
 	for i in count:
 		var f:=float(i)/count
@@ -814,7 +835,7 @@ func _crown(p:Vector3,e:Dictionary)->void:
 			_box(lift+v*.58,v*2.+Vector3.UP*1.32,Vector3(.105,.05,.27),GOLD,.51,12,1.47,delay+.18)
 		else:
 			var radial:=_angle(f*TAU*1.25)
-			var at:=p+radial*(1.05-.6*f)+Vector3.UP*(.31+f*1.89)
+			var at:=p+radial*(1.05-.6*f)+Vector3.UP*height*(.14+f*.86)
 			_box(at,Vector3.UP*1.6-radial,Vector3.ONE*.114,tone,.42,9,1.83,f*.34)
 			_box(at-radial*(2.1-1.2*f),Vector3.UP*1.6+radial,Vector3.ONE*.104,GOLD,.42,9,1.65,f*.34)
-	_halo(lift+Vector3.UP*.73,.71,tone,.43,12 if spread else 17,1.47,.32,Vector3.UP*.87)
+	_halo(p+Vector3.UP*height,.71,tone,.43,12 if spread else 17,1.47,.32,Vector3.UP*.87)

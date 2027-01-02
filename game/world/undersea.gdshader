@@ -96,9 +96,11 @@ void fragment() {
 	if (substrate == 1) {
 		float ripples = .5+.5*sin(2.612*p.y+1.728*sin(2.3*p.x-.6*p.y));
 		float sand = salt(floor(p*19.273)).x;
-		base *= (.803 + .076*ripples + .071*(sand-.5));
+		float ribbon = smoothstep(.62,.96,ripples+.08*sand);
+		base *= (.791 + .096*ripples + .081*(sand-.5));
+		base = mix(base,vec3(.139,.446,.394),.24*ribbon);
 		glow += base*.061;
-		light *= 1.629;
+		light *= 1.177;
 	} else if (substrate == 2 && at.y>.026) {
 		// Fan-shaped shell mosaics follow arc-length UVs around every turn.
 		float x = (fract(UV.x*.741)-.5)*1.35;

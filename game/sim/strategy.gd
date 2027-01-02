@@ -23,6 +23,10 @@ const ANCHORS := [
 	[Vector2(4, -1), Vector2(-9, 1), Vector2(-2, -2), Vector2(9, 1), Vector2(6, -2.5), Vector2(-2, 3.8)],
 	[Vector2(-7, 2), Vector2(8, -1), Vector2(-5.7, -2), Vector2(.4, -2), Vector2(.3, 3.7), Vector2(9, 2)],
 	[Vector2(-9.5, 1.5), Vector2(0, -2.5), Vector2(1, 2.5), Vector2(8.5, -1), Vector2(8, 2), Vector2(-2.5, 2.5)],
+	[Vector2(-7,2),Vector2(-3,0),Vector2(2,-1.5),Vector2(7,2.5),Vector2(3,2),Vector2(-8,-3)],
+	[Vector2(-6.5,1.5),Vector2(0,-2),Vector2(4,0),Vector2(9,1.5),Vector2(4,3),Vector2(-9.5,3)],
+	[Vector2(-7,-1),Vector2(-2.5,-2),Vector2(2,2),Vector2(6.5,-1),Vector2(7,3),Vector2(-4,4.5)],
+	[Vector2(-9.5,2),Vector2(-4,0),Vector2(0,1),Vector2(9,-1),Vector2(5,1.5),Vector2(-11,-3.5)],
 ]
 # Showcase sustained pressure along the whole road. Cover the rear first.
 const PANORAMA_WAVES := {

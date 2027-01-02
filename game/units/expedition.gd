@@ -285,6 +285,11 @@ func _rabbit_head(rise:float,cloth:Color,border:Color) -> void:
 	mask(.0,-1.64,7.81,13.36,7.81,3.11,1.81,FUR,PELT)
 	for s:int in [-1,1]:
 		joint(J.HARE)
+		# Three fine tufts rise above a pink cheek, clear of the bowstring.
+		for j in 3:
+			strip([Vector3(s*6.41,-1.71-j,6.11), Vector3(s*9.11,-1.41-j,5.71),
+				Vector3(s*(11.41-j*.74),-.71-j*1.71,5.11)],1.71,1.41,FUR,PELT,.41)
+		box(s*7.41,-1.91,7.47,2.47,1.47,1.11,Color("f49798"),PELT)
 		push(Vector3(s*8.91,.31,-1.41),Vector3(.0,s*90,0))
 		mask(.0,.0,.0,6.71,4.71,1.17,1.31,FUR,PELT)
 		strip([Vector3(.0,-1.11,.0),Vector3(s*3.16,-1.69,.26),
@@ -505,6 +510,15 @@ func _gun(plate:Color,polish:Color,energy:Color) -> void:
 	var n:=12 if rank>=2 else 10
 	var length:=14.61+1.16*rank
 	joint(J.HOWITZER)
+	for s:int in [-1,1]:
+		var a:=Vector3(s*bore,.0,2.41)
+		var b:=Vector3(s*(bore+1.74),1.71,length*.71)
+		strip([a,a+Vector3(s*1.91,1.71,1.71),b,b+Vector3(-s*1.74,0,2.11)],
+			1.47,1.74,polish,BR)
+		for j in range(1+mini(rank,3)):
+			var p:=a.lerp(b,.31+j*.21)
+			box(b.x,b.y,p.z,1.91,2.74,1.47,plate,FE)
+			box(b.x+s*1.11,b.y,p.z,.47,1.31,.74,energy,LIT)
 	ring(0,0,length*.51,bore,1.47,length,SMOKE,FE,n)
 	ring(0,0,length*.74,bore-.44,1.61,length*.71,TAR,FE,n)
 	ring(0,0,length,bore-.36,1.93,3.11,CHESTNUT,BR,n)
@@ -805,6 +819,12 @@ func _witch_hat(cloth:Color,braid:Color,silk:Color,snap:Color,rise:float) -> voi
 			_star(Vector3(.0,h-5.61,r),2.11,AMBER)
 			joint(J.BRIM)
 		pop()
+	# A feathered clasp follows the brim, separate from the swaying pendants.
+	joint(J.BRIM)
+	for j in range(1+mini(rank,3)):
+		var q:=Vector3(9.11,3.11,6.11)
+		_quill(q,q+Vector3(5.41+j*1.71,7.11-j*1.31,-2.41-j),2.37,silk,snap)
+	_star(Vector3(9.61,3.11,7.41),2.11,HONEY)
 	var hood:Array[Vector3]=[Vector3(.0,1.41,.0),Vector3(-.17,6.61,.0),Vector3(-1.67,10.47,-.84),
 		Vector3(-4.71,13.41,-1.77),Vector3(-8.31,14.44,-2.34),Vector3(-12.61,13.77,-3.37),
 		Vector3(-15.61,11.31,-3.44),Vector3(-16.11,8.37,-3.01)]
@@ -1089,6 +1109,12 @@ func _owl_head(shadow:Color,mantle:Color,plume:Color,feather:Color,h:float) -> v
 	slab(.0,.0,.0,21.73,13.71,17.61,4.11,shadow,PELT)
 	slab(.0,4.31,-.11,21.17,9.34,17.44,3.71,mantle,PELT)
 	slab(.0,8.11,-.31,16.44,3.73,14.41,3.47,plume)
+	for s:int in [-1,1]:
+		for i in range(2+mini(rank,3)):
+			var p:=Vector3(8.71*s,3.74-i*1.47,4.71)
+			var q:=p+Vector3(s*(4.11+i*.71),2.47-i*.91,-1.41)
+			_quill(p,q,2.47,mantle,feather)
+			link(p+Vector3.BACK,q+Vector3.BACK,.61,.71,AMBER,BR)
 	slab(.0,8.97,-.31,11.31,3.87,11.43,2.61,AMBER,BR)
 	for i in range(-3,4):
 		var p:=Vector3(i*2.47,7.47,-4.74+absf(i)*.44)
@@ -1376,6 +1402,13 @@ func _telescope(p:Vector3,r:float,paint:Color,metal:Color,glass:Color,core:Color
 	var d:=16.01 if main else 10.44
 	var w:=r*.79
 	joint(J.FOCUSER)
+	for s:int in [-1,1]:
+		# Rack-and-pinion slide, luminous calibration teeth on the large telescope.
+		box(s*w*.71,w*.71,d*.11,1.11,1.61,d*.97,metal,BR)
+		if main:
+			for j in range(2+mini(rank,3)):
+				box(s*w*.81,w*.87,-3.11+j*3.41,2.21,1.71,1.77,paint)
+				box(s*w*.81,w*.87+.91,-3.11+j*3.41,1.41,.61,1.11,core,LIT)
 	mask(.0,.0,d*.26,w*1.94,w*1.91,d*1.44,w*.41,PEARL)
 	for i in 4:
 		var z:=d*(i*.39-.39)
@@ -1458,6 +1491,15 @@ func _clipper(navy:Color,dye:Color) -> void:
 			pop()
 		strip([Vector3(s*9.61,6.41,11.74),Vector3(s*7.14,7.61,14.94),Vector3(.0,11.61,19.41)],
 			1.33,1.47,GOLD,BR)
+		# A raised stern with a carved scroll above the rail.
+		var mast:=Vector3(s*8.41,10.71,-11.71)
+		var h:=8.31+rank*2.41
+		link(mast,mast+Vector3.UP*h,1.41,1.41,CHESTNUT)
+		box(mast.x,mast.y+h,mast.z,2.14,2.47,2.11,AMBER,BR)
+		for i in range(2+mini(rank,3)):
+			box(mast.x+s*(1.71+2.11*i),mast.y+h-2.11+sin(i*1.71)*.77,mast.z-i*.71,
+				2.31,4.41-.41*i,1.31,dye if i!=1 else HONEY)
+		link(mast+Vector3.UP*h,Vector3(s*11.41,11.71,4.71),.61,.67,HONEY,BR)
 		var aft:=Vector3(s*8.16,11.41,-11.67)
 		slab(aft.x,12.41,aft.z,5.67,4.71,5.71,1.01,CHESTNUT)
 		mask(aft.x,15.31,aft.z,4.06,4.33,4.17,1.21,HONEY,GEM)

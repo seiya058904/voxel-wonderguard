@@ -35,6 +35,7 @@ func _draw(_torrent: Material) -> void:
 	disk_faces.attach(root,"Gilded compass roses",shell)
 	_rim()
 	_verge()
+	_counterweights()
 	_sundial()
 	_observatory()
 	_armillary_globe()
@@ -202,6 +203,34 @@ func _verge() -> void:
 	_pendulum.position = Vector3(0.98,-0.619,7.521)
 	blocks = previous
 	accent(Vector3(0.99,-2.75,7.541),2.511,4.212,BERRY,2)
+
+func _counterweights() -> void:
+	# Four stepped balance weights hang beneath the clock rim, each with
+	# two chains and a light well cut through the dark metal casing.
+	for mount: float in [.531,1.063,2.041,2.673]:
+		var h := -1.503+.68*cos(mount+.66)-.756*pow(sin(mount),7)
+		var p := Vector3(16.23*cos(mount),h,10.026*sin(mount)-.459)
+		var n := Vector3(.618*cos(mount),0,sin(mount)).normalized()
+		var drop := 1.376+.439*cos(mount*8.)
+		blocks.frame = Transform3D(Basis.looking_at(-n),p+n*.311)
+		for s: float in [-1.,1.]:
+			blocks.put(.39*s,-.308,0,.198,.626,.371,COPPER)
+			for i in 6:
+				var y := -.401-(i+.5)*(drop-.4)/6.
+				blocks.put(.39*s,y,0,.081 if i%2 else .149,(drop-.4)/6.+.035,.094,CHAMPAGNE)
+			blocks.put(.394*s,-drop-.474,0,.148,.871,.414,GOLD)
+		for k in 4:
+			var y := -drop-.16*k
+			var r := .52-.041*k
+			blocks.put(0,y,0,r*2.,.151,r*1.52,COPPER if k==0 else NAVY)
+		blocks.put(0,-drop-.63,0,.938,.164,.663,BRASS)
+		blocks.put(0,-drop-.749,0,.956,.077,.671,CHAMPAGNE)
+		blocks.put(0,-drop-.966,0,.516,.357,.556,TEAL)
+		blocks.put(0,-drop-1.18,0,.411,.109,.438,GOLD)
+		blocks.glow = 1.672
+		flat_star(Vector3(0,-drop-.331,.421),.502,AZURE if mount<1.5 else BERRY)
+		blocks.glow = 0.
+	blocks.frame = Transform3D.IDENTITY
 
 func _portal(base: Vector3, yaw: float) -> void:
 	var turn := Basis(Vector3.UP,yaw-0.942)*Basis(Vector3.RIGHT,0.126)

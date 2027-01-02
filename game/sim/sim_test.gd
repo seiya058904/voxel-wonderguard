@@ -15,6 +15,7 @@ func _init() -> void:
 	_editions()
 	_formations()
 	_actions()
+	_hit_feedback()
 	_roles()
 	_rally_cues()
 	_summons()
@@ -34,6 +35,29 @@ func _check(condition: bool, label: String) -> void:
 	if not condition:
 		failures += 1
 		push_error(label)
+
+
+func _hit_feedback() -> void:
+	var battle := Battle.new()
+	battle.setup(route)
+	battle.start_wave()
+	battle._spawn("wisp")
+	var target: Dictionary = battle.enemies.back()
+	target.shield = 2.0
+	battle.take_events()
+	battle._hit(target, 1.0, "mortar", 0, true)
+	target.burn = 0.2
+	target.burn_rate = 5.0
+	target.poison = 0.2
+	target.poison_rate = 5.0
+	target.dot_tick = Battle.TICK
+	battle._tick_damage(target)
+	var hits := battle.take_events()
+	_check(hits.size() == 3, "one hit per damage source")
+	if hits.size() == 3:
+		_check(not hits[0].has("dot") and not hits[0].has("shield_break"), "partial shield absorbs direct hit")
+		_check(hits[1].get("dot", false) and hits[1].get("shield_break", false), "burn breaks shield")
+		_check(hits[2].get("dot", false) and not hits[2].has("shield_break"), "poison does not repeat break")
 
 
 func _catalog() -> void:
@@ -123,7 +147,7 @@ func _editions() -> void:
 			_check(label != kind and not enemies.has(label), "distinct enemy " + label)
 			enemies[label] = true
 	_check(names.size() == 92 and enemies.size() == 56, "complete catalogue")
-	var last := ["熔炉巨螯", "披甲巨将", "风暴巨兽", "王冠蘑菇王", "星轨时龙", "焦糖布丁蟹王", "街机巨猩", "鮟鱇母港", "王冠蘑菇王", "熔炉巨螯", "星轨时龙", "披甲巨将"]
+	var last := ["熔炉巨螯", "披甲巨将", "风暴巨兽", "王冠蘑菇王", "星轨时龙", "焦糖布丁蟹王", "街机巨猩", "鮟鱇母港", "王冠蘑菇王", "熔炉巨螯", "星轨时龙", "披甲巨将", "鮟鱇母港", "王冠蘑菇王", "焦糖布丁蟹王", "街机巨猩"]
 	for map_id in Battle.MAP_COUNT:
 		b._setup(route, 1, map_id, 8)
 		_check(b.enemy_name("boss") == last[map_id], "eight-world home registry")
@@ -268,7 +292,10 @@ func _roles() -> void:
 			t.cooldown = 0.0
 			b._aim(t)
 			var shots := 0
+			var shield_breaks := 0
 			for ev in b.take_events():
+				if ev.type == "hit" and ev.id == e.id and ev.get("shield_break", false):
+					shield_breaks += 1
 				if ev.type == "shot":
 					shots += 1
 					var normal: int = ev.relay if ev.relay > 0 else ev.points.size()
@@ -293,6 +320,7 @@ func _roles() -> void:
 					_check(e.slow > 0.0 and (e.stun > 0.0 if branch == 1 else e.fragile > 0.0), "frost branches")
 				"arc":
 					_check(e.shield > 0.0 if branch == 1 else e.shield == 0.0 and e.stun > 0.0, "chain dispel")
+					_check(shield_breaks == int(branch == 2), "chain dispel triggers once even on a return arc")
 				"sun":
 					var first: float = e.max_hp - e.hp
 					t.cooldown = 0.0

@@ -351,10 +351,10 @@ func _home(snap:bool=false)->void:
 	cam.home()
 	if _map>=8:
 		var i:=_map-8
-		cam.goal_yaw=[6.,-6.,6.,-6.][i]
-		cam.goal_pitch=[39.,40.,38.,40.][i]
-		cam.goal_centre=Vector3(1.65 if book.prefs.rightbar else 0.,.25,.4)
-		cam.goal_span=[20.8,21.2,21.5,21.1][i]+(1.3 if book.prefs.rightbar else 0.)
+		cam.goal_yaw=[0.,0.,11.,0.,0.,-4.,7.,7.][i]
+		cam.goal_pitch=[29.,29.,31.,32.,31.,29.,32.,28.][i]
+		cam.goal_centre=Vector3(1.65 if book.prefs.rightbar else 0.,[-.25,-.30,-.93,.23,.0,.485,-.33,.48][i],0.)
+		cam.goal_span=[21.7,22.3,24.1,22.8,22.7,23.4,23.9,23.55][i]+(1.3 if book.prefs.rightbar else 0.)
 	elif _map==7:
 		cam.goal_yaw=6.
 		cam.goal_pitch=38.

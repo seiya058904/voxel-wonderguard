@@ -93,6 +93,12 @@ func _piano() -> void:
 			box(x,4.34,z+k*2.,3.31,7.47,1.,scarlet)
 			box(x,1.17,z+k*2.,2.64,.84,1.17,trim,BR)
 			_stud(x,4.87,z+k*2.67,1.53,trim)
+	# Hanging velvet scores, so the front reads as a miniature concert hall.
+	for s in SIDES:
+		box(s*7.61,5.11,10.41,5.31,7.71,1.21,scarlet)
+		for j in 3:
+			box(s*7.61,2.11-j*.51,10.41,5.71-j*1.41,.71,1.31,trim,BR)
+		_note(Vector3(7.61*s,4.91,11.14),.74,trim)
 	joint(J.WHEEL,Vector3(0,4.34,10.11))
 	ring(0,4.34,10.11,3.,.84,1.31,trim,BR,10)
 	for i in 4:box(0,4.34,10.11,.81,6.7,.81,BRASS,BR,Vector3(0,0,i*45))
@@ -123,6 +129,13 @@ func _piano() -> void:
 	push(Vector3(0,19.94,6.64))
 	_keyboard(13)
 	pop()
+	for s in SIDES:
+		for i in range(1+mini(rank,3)):
+			var h:=8.41+i*4.11
+			var x:float=s*(14.14+i*1.71)
+			box(x,16.74+h*.5,-5.31,1.91,h,4.41,JET,ENAMEL)
+			box(x,16.74+h,-5.31,2.14,2.17,4.71,trim,BR)
+			box(x,16.74+h*.5,-3.11,.91,h*.81,.71,scarlet)
 	_key(-14.21,21.41,-1.71,2.44,trim)
 	joint(J.BODY)
 	for y in [17.4,22.5]:
@@ -307,6 +320,21 @@ func _tuba() -> void:
 	joint(J.BODY)
 	strip([Vector3(-5,22,5),Vector3(-10,22,5),Vector3(-12,24,5),Vector3(-12,29,5),Vector3(-10,31,5),Vector3(-8,31,5),Vector3(-8,31,-3)],1.77,1.77,GOLD,BR)
 	strip([Vector3(5,23,5),Vector3(6,21,6),Vector3(10,21,6),Vector3(11,23,5),Vector3(11,26,-2)],1.57,1.57,GOLD,BR)
+	# A smaller U-bend sits inside the bass loop. Three brass clips lock
+	# the telescoping sections to the body of the horn.
+	for s in SIDES:
+		var reach:float=s*(12.31+rank*1.71)
+		if rank>=2:
+			var apex:=32.47+mini(rank,3)*2.47
+			strip([Vector3(reach,25.71,5.11),Vector3(reach,32.,5.11),
+				Vector3(reach-1.41*s,apex,1.14),Vector3(s*10.31,apex,-2.71),
+				Vector3(s*9.71,24.41,-3.41)],2.41,2.31,BRASS,BR)
+			box(reach,31.11,5.11,3.14,1.31,3.14,CHROME,FE)
+		strip([Vector3(5.61*s,18.,4.11),Vector3(reach,18.,4.11),Vector3(reach,22.,5.11),
+			Vector3(reach,28.11,5.11),Vector3(s*11.,30.11,2.11)],1.71,2.14,BRASS,BR)
+		for j in range(1+mini(rank,3)):
+			box(reach,20.91+2.71*j,5.11,2.71,1.31,2.71,OXBLOOD)
+			box(reach,21.41+2.71*j,6.47,1.41,.71,.47,fire,LIT)
 	var y:=35.+rank*1.51
 	if rank>=2:
 		for s in SIDES:
@@ -426,6 +454,14 @@ func _harp() -> void:
 		var point:=Vector3(-11.+3.37*sin(a),14.+i*.98,3.37*cos(a))
 		link(last,point,1.34,1.21,ICE,GLAZE)
 		last=point
+	# The gold feather vanes echo the curves of the swan neck.
+	for j in range(2+mini(rank,3)):
+		var a:=Vector3(-12.,13.41+j*3.41,-.71)
+		var b:=a+Vector3(-3.41-j*.81,2.14,-.71)
+		var c:=b+Vector3(-2.71,4.61+j*.91,0)
+		strip([a,b,c],2.74,2.47,tint,CUT,.57)
+		link(b+Vector3.BACK*1.21,c+Vector3.BACK*.71,.77,.77,rim,BR)
+		_stud(a.x,a.y,a.z+4.11,1.97,rim)
 	# Swan head, curled neck, swept crest and the ice-blue crown.
 	var neck:Array[Vector3]=[Vector3(-11,35,0),Vector3(-10,39,0),Vector3(-5,43,0),Vector3(-4,46,0),Vector3(-6,49,0),Vector3(-10,50,0),Vector3(-14,48,0)]
 	strip(neck,5.61,5.61,HAZE,GLAZE,.71)
@@ -538,6 +574,11 @@ func _guitar() -> void:
 		box(s*13.51,14.47,-.77,4.,13.64,8.,GUN,FE)
 		box(s*13.51,21.44,-.77,3.77,7.41,4.,BLUE,CUT)
 		for y in [18.,24.71]:slab(s*13.51,y,-.77,5.47,1.21,5.47,1.11,TITAN,FE)
+		if rank>=2:
+			for i in range(mini(rank,3)+1):
+				var h:=5.41+i*2.11
+				box(s*(14.41+i*1.41),20.71-h*.31,2.71,1.71,h,2.11,JET,FE)
+				box(s*(14.41+i*1.41),20.71-h*.31,3.81,1.17,h-.71,.71,glow if i%2 else coat,CUT)
 		_lightning(Vector3(s*13.51,21.41,1.34),2.41,glow)
 		cable([Vector3(s*13,25,0),Vector3(s*17,24,0),Vector3(s*18,19,1),Vector3(s*16,17,2),Vector3(s*16,12,0)],.91,JET,coat)
 		joint(J.BASE)
@@ -567,6 +608,13 @@ func _guitar() -> void:
 			box(x,-3.4-j*.93,0,2.14,h,5.07,trim,ENAMEL)
 			box(x,-3.4-j*.93,2.46,2.14,h-.67,1.,coat,ENAMEL)
 			box(s*(5.41+j*.94),1.+j*1.41,0,5.7-j*.84,2.44,4.94,coat,ENAMEL)
+		# The two lightning tips are part of the moving guitar.
+		strip([Vector3(s*7.71,-5.41,0),Vector3(s*14.11,-8.11,0),Vector3(s*17.91,-11.11,0)],
+			4.31,3.91,coat,ENAMEL,.27)
+		link(Vector3(s*10.,-6.11,2.21),Vector3(s*16.41,-9.71,.71),1.31,1.17,GILT,BR)
+		if rank>=2:
+			strip([Vector3(s*7.31,4.31,0),Vector3(s*11.11,7.31,0),
+				Vector3(s*(11.71+rank),9.11+rank,0)],3.11,2.71,coat,ENAMEL,.41)
 		strip([Vector3(s*3,-3,3),Vector3(s*8,-6,3),Vector3(s*7,-4,3),Vector3(s*11,-7,3)],.77,.79,GILT,LIT)
 	box(0,-.61,2.67,6.,14.,1.11,JET,FE)
 	for i in 3:
@@ -628,16 +676,23 @@ func _flower_horn(r:float,rose:Color,tone:Color)->void:
 		for i in 5:
 			var u:=(i+1.)/5.
 			var point:=Vector3(0,r*(.24+.71*u*u+.14*u),1.4+10.81*u)
-			if i==4 and not open:point.y-=r*.134
+			if i==4 and not open:point.y-=r*.19
 			var mid:=point.lerp(last,.5)
 			var angle:=-rad_to_deg(atan2(point.y-last.y,point.z-last.z))
 			box(0,mid.y,mid.z,point.y*.366,1.17,point.distance_to(last)+.57,layers[i],BR,Vector3(angle,0,0))
-			if not open and j%3==1:link(last+Vector3(0,0,.74),point+Vector3(0,0,.74),.58,1.,GILT,BR)
+			if not open and j%3==1:link(last+Vector3(0,0,.74),point+Vector3(0,0,.74),.71,1.11,GILT,BR)
+			if open and i==3:
+				for s in SIDES:
+					strip([point+Vector3(0,0,.47),point+Vector3(1.71*s,-.81,.91),
+						point+Vector3(2.41*s,.91,1.74)],.67,.87,BUTTER,BR,.77)
 			last=point
 		box(0,last.y,last.z,last.y*.39,1.14,1.71,HONEY,BR)
 		if open:
 			for s in SIDES:box(s*last.y*.17,last.y-r*.067,last.z+.11,last.y*.09,r*.143,1.47,GILT,BR)
 		if open:
+			if rank>=2:
+				box(0,last.y+.47,last.z,2.71,2.71,2.11,tone,ENAMEL,Vector3(0,0,45))
+				_stud(0,last.y+.47,last.z+1.11,1.41)
 			for s in SIDES:box(.84*s,r*.777,11.71,.71,2.74,.86,GILT,BR,Vector3(0,0,-31*s))
 		pop()
 	tip(Vector3(0,0,12.44))
@@ -792,6 +847,15 @@ func _accordion() -> void:
 		push(Vector3((half*1.14+3.74)*s,20.,0),Vector3(0,0,-s*15.))
 		joint(J.BELLOWS)
 		mask(0,10.,0,7.17,23.,14.,1.34,coat,ENAMEL)
+		for k in SIDES:
+			box(k*3.41,10.,6.71,1.11,20.91,1.21,GILT,BR)
+			box(k*3.41,10.,7.31,.61,14.11,.41,OXBLOOD)
+			for j in range(1+mini(rank,3)):
+				_stud(k*3.41,3.41+j*4.31,7.71,1.41)
+		if rank>=2:
+			push(Vector3(s*3.41,18.,.31),Vector3(0,0,-s*21.))
+			_pipe(Vector3.ZERO,5.11+rank*1.77,BRASS,GILT)
+			pop()
 		push(Vector3(0,10.,-7.),Vector3(0,180,0))
 		strip([Vector3(0,-9.,0),Vector3(0,-5.,3.61),Vector3(0,5.,3.61),Vector3(0,9.,0)],2.71,1.11,OXBLOOD)
 		for k in SIDES:

@@ -1,11 +1,11 @@
 <p align="center"><img src="game/ui/emblem.svg" width="80" alt="Voxel Wonderguard"></p>
 
 <h1 align="center">Voxel Wonderguard · 体素奇境塔防</h1>
-<p align="center">Twelve floating islands. Twenty waves. Two ways to evolve each defender.</p>
+<p align="center">Sixteen worlds. Twenty waves. Two ways to evolve each defender.</p>
 
 <p align="center">
   <a href="https://seiya058904.github.io/voxel-wonderguard/"><strong>Play in your browser</strong></a>　·　
-  <a href="https://github.com/seiya058904/voxel-wonderguard/releases/download/v2.0.0/VoxelWonderguard-2.0.0-Windows-x64.zip"><strong>Download for Windows</strong></a>　·　
+  <a href="https://github.com/seiya058904/voxel-wonderguard/releases/download/v2.1.0/VoxelWonderguard-2.1.0-Windows-x64.zip"><strong>Download for Windows</strong></a>　·　
   <a href="https://github.com/seiya058904/voxel-wonderguard/releases/download/v1.1.0/VoxelWonderguard-1.1.0-Gameplay.mp4"><strong>1.1 gameplay film ↗</strong></a>
 </p>
 
@@ -17,15 +17,23 @@
 
 Watch the waterwheel turn while you find a bend that covers two lanes. Place a cannon, freeze the crowd, then choose how your defenders evolve. Every fifth wave brings a boss. Clear wave 20 to keep the same defenses and take on endless mode.
 
-## Four new islands in 2.0
+## Eight worlds in 2.1
 
-| Honeywind Conservatory | Copper Canyon |
+A dragon curls through the gates of a mountain shrine. A sorting line carries letters through a submarine. A locomotive crosses the crease between sea and sky. Each board below is a separate playable level, captured in Godot.
+
+| Hourglass Workshop | Furnace Dragon Mine |
 | :--: | :--: |
-| [![Flower beds, glass and honeycomb on the island](docs/media/orchard.jpg)](docs/media/orchard.jpg) | [![The mine and the switchbacks of the canyon](docs/media/copper.jpg)](docs/media/copper.jpg) |
-| **Cloud Whale Post** | **Moonlit Porcelain Garden** |
-| [![The floating post office](docs/media/airmail.jpg)](docs/media/airmail.jpg) | [![Lotus pools in the porcelain garden](docs/media/lotus.jpg)](docs/media/lotus.jpg) |
+| [![A bee keeps the honey hourglass turning](docs/media/orchard.jpg)](docs/media/orchard.jpg) | [![A dragon rising above the furnaces](docs/media/copper.jpg)](docs/media/copper.jpg) |
+| **Whale on the Sky Tide** | **Moon Dragon Court** |
+| [![A whale carrying the sailing post office](docs/media/airmail.jpg)](docs/media/airmail.jpg) | [![Porcelain dragon, jade gate and lotus](docs/media/lotus.jpg)](docs/media/lotus.jpg) |
+| **Abyssal Mail** | **Folded Starport** |
+| [![Octopus following a postal submarine](docs/media/abyss-mail.jpg)](docs/media/abyss-mail.jpg) | [![A train at the edge of a folded sea](docs/media/starport.jpg)](docs/media/starport.jpg) |
+| **Starwhale City** | **Storm Sails** |
+| [![A city of mail and starlight](docs/media/whale-city.jpg)](docs/media/whale-city.jpg) | [![The postal fleet rides out the storm](docs/media/storm-sails.jpg)](docs/media/storm-sails.jpg) |
 
-Build a six-unit roster from **92 defenders**. Try the windmill on a straightaway to interrupt a dash, or place an ink bottle near a slowing tower to mark enemies for extra gold. A poisoned target stays poisoned longer when the lily bells ring. All 12 islands share the full roster. Rapid fire and artillery have 16 choices each. The other four roles have 15 each.
+The first four replace the scenery on the four 2.0 boards. Their routes and build sites still accept existing saves. The last four have new lanes and encounters. The original eight islands have also been retouched.
+
+Build a six-unit roster from **92 defenders**. Try the windmill on a straightaway to interrupt a dash, or place an ink bottle near a slowing tower to mark enemies for extra gold. A poisoned target stays poisoned longer when the lily bells ring. All 16 worlds share the full roster. Rapid fire and artillery have 16 choices each. The other four roles have 15 each.
 
 | Honey needles | Sealed letters | Crescent frost |
 | :--: | :--: | :--: |
@@ -35,7 +43,7 @@ Build a six-unit roster from **92 defenders**. Try the windmill on a straightawa
 | :--: | :--: | :--: |
 | ![Two rockets clearing the crab’s shoulder pods](docs/media/pincer.jpg) | ![An open stellar cage focusing its beam](docs/media/dyson.jpg) | ![A portal striking three enemies](docs/media/void.jpg) |
 
-The in-game field guide plays out each of the **460 defender forms** and **56 enemies**, including eight bosses. Rotate a miniature, slow down the attack or replay it. [Compare the bosses and see a late wave](docs/Frontiers.md). These are captures from the game.
+The in-game field guide plays out each of the **460 defender forms** and **56 enemies**, including eight bosses. Rotate a miniature, slow down the attack or replay it. [Compare the bosses and see a late wave](docs/Frontiers.md). The unit stills above are from 2.0. See the [2.1 model review](docs/Sculpts.md).
 
 <details>
 <summary>Revisit the original islands</summary>
@@ -63,11 +71,11 @@ The in-game field guide plays out each of the **460 defender forms** and **56 en
 
 **Touch** · Turn the phone sideways. Tap a site to preview a tower, then tap it again or use the build button. Tap a placed tower to upgrade or sell it. Drag over roster cards to inspect them, then tap to choose. Drag empty ground to pan and twist or pinch with two fingers to turn or zoom.
 
-**Browser** · Use a recent browser with WebGL 2 and hardware acceleration. Each fresh page starts on Low. The campaign, three difficulties, 36 save slots and endless mode are shared across editions. Allow time for the first scene to compile. Click to enable sound. The engine and game data are compressed for download. Long music loops download on demand. Your progress stays in this browser's site data. Use one tab, return to the menu before closing, and avoid clearing site data.
+**Browser** · Use a recent browser with WebGL 2 and hardware acceleration. Each fresh page starts on Low. The campaign, three difficulties, 48 save slots and endless mode are shared across editions. Allow time for the first scene to compile. Click to enable sound. The engine and game data are compressed for download. Long music loops download on demand. Your progress stays in this browser's site data. Use one tab, return to the menu before closing, and avoid clearing site data.
 
 **Windows x64** · High quality is the default for a new profile. Extract the whole archive, then run `VoxelWonderguard.exe` beside `VoxelWonderguard.pck`. This unsigned build works offline with Forward+ lighting and the full set of character shaders. The interface is in Simplified Chinese on both platforms.
 
-**Returning players** · Close earlier versions and back up your saves. 2.0 reads 1.1.2 progress. The eclipse dragon takes over the peacock’s slot and keeps its level and evolution. Its third consecutive beam begins piercing nearby targets. Avoid opening newer saves with an older build. The Windows game copies valid records from `%APPDATA%\Chimeward` into missing slots in `%APPDATA%\VoxelWonderguard`. It leaves the original directory intact. Back up both folders before moving PCs. Desktop and browser saves are independent.
+**Returning players** · Close earlier versions and back up your saves. 2.1 reads 2.0 and 1.1.2 progress. The eclipse dragon takes over the peacock’s slot and keeps its level and evolution. Its third consecutive beam begins piercing nearby targets. Avoid opening newer saves with an older build. The Windows game copies valid records from `%APPDATA%\Chimeward` into missing slots in `%APPDATA%\VoxelWonderguard`. It leaves the original directory intact. Back up both folders before moving PCs. Desktop and browser saves are independent.
 
 ## Build from source
 
@@ -99,6 +107,6 @@ python -m http.server 8124 --bind 127.0.0.1 --directory build/site
 
 Open [the local build](http://127.0.0.1:8124/). The single-threaded browser build uses the Compatibility renderer. [Build and publish](.github/workflows/publish.yml) checks the engine downloads, runs gameplay and content tests, verifies all baked islands, packages Windows and deploys Pages from main.
 
-[2.0 benchmarks](docs/Benchmarks.md)　·　[Historical results](docs/Performance.md)　·　[Asset credits](docs/Credits.md)　·　[Engine and font notices](licenses/)
+[2.1 benchmarks](docs/Benchmarks.md)　·　[Historical results](docs/Performance.md)　·　[Asset credits](docs/Credits.md)　·　[Engine and font notices](licenses/)
 
 © seiya058904. All rights reserved for original work. Public source for inspection and personal play. See [LICENSE](LICENSE) for terms.

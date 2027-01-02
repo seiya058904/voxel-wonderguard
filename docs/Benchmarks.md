@@ -1,3 +1,66 @@
+# 2.1.0 measurements and acceptance
+
+[Per-run data](benchmarks-2.1.json) · [Defender review](Sculpts.md) · [Controls and migration](Play.md)
+
+## Windows
+
+The baseline is [2.0.0](https://github.com/seiya058904/voxel-wonderguard/tree/2c45df50c6bad95fdc5001cf1d2552b244378aea). Tests used a Ryzen 7 9700X and Radeon RX 7900 XT on Windows with the Godot 4.8 stable console executable. Both projects used their own baked boards. The renderer was Forward+ at 1920 × 1080 on High, uncapped, with VSync off and dummy audio. Each process discarded 120 warmup frames and captured 300 or 360 active frames. A script checks tower counts, enemy populations, kills, simulation times and frame counts for each pair. These figures describe the scene running in the editor executable. We tested the exported Windows game separately.
+
+Values below are medians of per-run percentiles in milliseconds. Each column goes from 2.0 to 2.1. The three rounds used AB, BA, AB ordering. A background art check ended during the first campaign pair. The other pairs ran without concurrent rendering tests.
+
+| Load | Towers | P95 ms | P99 ms |
+| --- | ---: | ---: | ---: |
+| Mill campaign, wave 18 | 6 | 3.507 → 3.417 | 4.631 → 4.492 |
+| Mill stress, wave 35 | 18 | 5.205 → 4.959 | 6.146 → 6.126 |
+| Conch reef stress, 3× | 21 | 6.130 → 5.670 | 7.265 → 6.638 |
+| Dense mill stress, 3× | 37 | 6.244 → 6.047 | 7.263 → 6.871 |
+| Garden stress, 3×, initial | 21 | 6.284 → 7.420 | 6.936 → 8.671 |
+| Garden stress, 3×, follow-up | 21 | 6.197 → 6.456 | 7.091 → 7.314 |
+
+The garden gained a moving dragon, an inset landscape and waterfalls. Reusing the cloud field for the star band removed a second noise pass. A further four alternating pairs still showed a 4.2% P95 regression. The scenery is heavier, at 1.60 vs 1.50 million triangles per frame across all passes. The wave 35 stress cases use an injected crowd and extra gold. Results do not estimate normal enemy arrival rates.
+
+None of the sampled steady battle frames in either set exceeded 16.67 ms. Loading, entering a map and building the first tower fall outside those samples. Fresh process to first title draw increased from 4.40 s to 4.85 s with system and driver caches left intact. Peak engine-reported static memory in the main series rose from 397.68 to 404.78 MiB. Dense mill median reported GPU allocation was 427.25 → 426.73 MiB. A separate rapid-navigation test cycled all 16 boards 12 times with a two-board cache. Node count held at 154 at cycle boundaries. Static memory read 328.81 MiB after the first cycle and 328.87 MiB after the last. These are engine counters, not a process working set or a long-term leak guarantee.
+
+## Effects and animation
+
+[Effects test](../tools/effects_bench.gd) isolates CPU dispatch and updates. Each frame advances 50 ms of effect time and emits 33 lightning segments or 33 spark clusters. Eight fresh processes in ABBA ABBA order ran three repetitions per configuration. Each repetition has 13 warmup and 200 sampled frames. High lightning P95/P99 fell from 0.760/0.787 to 0.154/0.177 ms. Low fell from 0.221/0.231 to 0.088/0.116 ms. A connected ribbon now carries the forks. High spark P50 rose from 0.344 to 0.359 ms, while P95 fell from 0.432 to 0.385 ms. These figures cover the particle code alone.
+
+Three sample instants were rendered for each of 460 defender forms and 56 enemies. Visual checks used contact sheets and selected close-ups. They do not exhaust all possible joint positions. Hit, shield and damage-over-time feedback consume combat events. Some attacks resolve instantly and their visual trails outlive the damage. Short effects can fall between rendered frames at 3×.
+
+## Web
+
+Fresh headless Chrome 159.0.8154.113 and Firefox 159.0 processes used a 1280 × 720 viewport, a loopback HTTP server and empty profiles. The clock runs from navigation to the first animation callback that sees the title ready. All three pairs per browser alternated AB, BA, AB. This includes decompression, linking and engine initialization. It excludes Internet latency. The last visual correction to Folded Starport's distant bridge and a caption came after these timings. Neither is mounted at startup.
+
+| Browser | Title s | Worst animation gap s | Loading rAF P95 / P99 ms | Gaps over 250 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Chrome | 17.277 → 14.432 | 10.408 → 1.666 | 10,408 / 10,408 → 12.9 / 26.7 | 3 → 4 |
+| Firefox | 37.749 → 31.978 | 33.812 → 1.384 | 30 / 33,812 → 829 / 1,241 | 2 → 32 |
+
+The shader catalogue now stages work on the actual canvas at the same time as the game downloads. Low-memory, coarse-pointer and non-parallel paths prepare only the opening set. Enemies and defenders have separate shader variants. The title arrives earlier and long single freezes have shortened, but Firefox still spends many frames linking programs. Loading callback percentiles are sensitive to the number of callbacks a blocked browser can deliver. They must not be read as in-battle frame times. Firefox logged a WebAssembly deprecation and a microtask ordering warning on both versions. The measurements do not establish that an audio device will never time out.
+
+The low preset remains the Web default. A Firefox smoke test on the release export read the active wave back from IndexedDB after a reload and measured two non-silent outputs. It logged no audio worklet timeout during that run. There was a 7.50 s gap while switching screens. The strict console check failed on browser warnings, including the WebAssembly and microtask diagnostics above. Playback timing at a physical speaker and sustained thermal behavior on a phone remain untested.
+
+## Reproduction
+
+Use separate directories with imported games, baked maps and fully staged sites as described in the [build instructions](../README.md). Run the current test tools against both trees. Use an unused fixture path for the save test. The browser comparison needs Python Playwright with Chrome and Firefox installed. The Firefox executable can also be supplied with `--firefox PATH`.
+
+```powershell
+python tools/paired_bench.py $old $new $nativeOutput title campaign mill reef dense garden --rounds 3 --godot $godot
+python tools/paired_bench.py $old $new $moonOutput garden --rounds 4 --godot $godot
+python tools/paired_bench.py $old $new $webOutput chrome firefox --rounds 3
+$check = (Resolve-Path tools/compare_saves.gd).Path
+& $godot --headless --path "$old/game" --script $check -- write $fixture
+& $godot --headless --path "$new/game" --script $check -- check $fixture
+```
+
+The old project produced 36 synthetic wave-five saves, one per map and difficulty. The new project restored them, checked board geometry and tower sites, and matched the old wave outcomes. An independent campaign bot cleared all 16 routes on Challenge. JSON restore and replay on Standard reached wave 20 on every route. The last island also passed a 466-check walkthrough using the GUI. Bot runs do not establish balance for human players.
+
+The Windows visibility check sampled the bottom bar, right bar, panorama and map-selection camera at four phases. Of 125,760 lane samples and 628,352 tower samples, 3 and 85 were temporarily covered respectively. All 1,536 panorama samples were clear. No sample stayed covered at all four phases. The check excludes the 1.1 m entry and exit allowances. Free camera motion and overlapping enemies are outside this test. The final extra scenery on Folded Starport was checked separately.
+
+The eight selected concepts became eight playable boards. Four reuse the exact original routes for compatibility, including the mineral furnace door and the lotus in the centre of the garden. These are 3D interpretations. Road curves, placement gaps, character proportions and small ornaments differ from the paintings.
+
+---
+
 # 2.0.0 measurements and acceptance
 
 [Raw samples](benchmarks-2.0.json) · [Previous releases](Performance.md) · [Game controls](Play.md)

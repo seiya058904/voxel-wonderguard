@@ -20,6 +20,45 @@ var breeze := ShaderMaterial.new()
 var mist := ShaderMaterial.new()
 var fine_spray: MultiMeshInstance3D
 
+func _portal(base: Vector3,yaw: float) -> void:
+	# A low timber granary at the head of the bridge. The lit slats keep the
+	# entrance readable from the far bank, even at the widest camera angle.
+	blocks.frame = Transform3D(Basis(Vector3.UP,yaw-.109),base)
+	blocks.put(0,-.138,0,2.521,.321,1.697,GATE)
+	blocks.put(0,.878,-.493,2.197,1.742,.216,TIMBER)
+	for j in range(-5,6):
+		blocks.put(j*.174,.817,-.357,.139,1.618,.131,BARK)
+		blocks.glow = 1.587
+		blocks.put(j*.174,.787,-.286,.046,1.519,.044,RED)
+		blocks.glow = 0.
+	for s: float in [-1.,1.]:
+		var x := s*.997
+		blocks.put(x,.822,0,.281,1.673,1.152,WARM)
+		for z: float in [-.578,.581]:
+			blocks.put(x,.811,z,.341,1.641,.253,TIMBER)
+			blocks.put(x,.162,z,.423,.342,.388,GATE)
+			blocks.put(x,.372,z,.461,.109,.419,OAK)
+			blocks.put(x,1.439,z,.411,.134,.283,OAK)
+		blocks.put(x*1.137,.911,0,.111,.172,1.221,HONEY)
+		blocks.put(x*1.152,.972,0,.109,1.161,.113,TIMBER)
+		for k: float in [-1.,1.]:
+			blocks.put(x*1.168,.834,.291*k,.107,.767,.117,TIMBER,Basis(Vector3.RIGHT,k*.715))
+		lantern(Vector3(x,.708,.763),.853)
+		blocks.put(.763*s,1.396,.537,.157,.744,.211,OAK,Basis(Vector3.BACK,-.869*s))
+		for i in 7:
+			var h := 2.319-i*.103
+			var u := .114+i*.203
+			blocks.put(u*s,h,0,.224,.185,1.712,TILES[i%5])
+			blocks.put(u*s,h-.108,.831,.218,.117,.161,TIMBER)
+			for k in 5:
+				blocks.put(u*s,h+.063,(k-2)*.353,.223,.069,.349,TILES[(i+k*3)%5])
+	blocks.put(0,1.637,.01,2.764,.215,1.493,TIMBER)
+	blocks.put(0,1.937,.0,1.121,.477,1.492,WARM)
+	blocks.put(0,2.46,.013,.269,.174,1.784,TILES[2])
+	blocks.put(0,1.859,.819,.427,.431,.154,HONEY,Basis(Vector3.BACK,.785))
+	blocks.put(0,1.861,.909,.262,.269,.077,WARM,Basis(Vector3.BACK,.785))
+	blocks.frame = Transform3D.IDENTITY
+
 func _draw(torrent: Material) -> void:
 	for deck: Array in Layout.MILL_DECKS:
 		bridge(deck[0],deck[1],deck[2],deck[3],deck[4],false,deck[5])
@@ -36,6 +75,42 @@ func _draw(torrent: Material) -> void:
 	fence(Vector3(6.05, 0, -7.4), Vector3(8.83, 0, -7.4), 4)
 	fence(Vector3(10.16, 0, -2.34), Vector3(10.89, 0, -3.37), 2)
 	fence(Vector3(-9.63, 0, 2.88), Vector3(-8.76, 0, 3.8), 2)
+	_grain_terraces()
+
+func _grain_terraces() -> void:
+	# Cantilevered wheat beds project over the basalt. Their backs are
+	# keyed into the last row of rock, beyond the buildable meadow.
+	for bed: Vector4 in [Vector4(-4.12,9.51,-.07,2.96),Vector4(-.39,8.84,.32,1.65),
+		Vector4(3.69,8.92,-.07,2.49),Vector4(6.11,8.86,.2,1.35)]:
+		blocks.frame = Transform3D(Basis(Vector3.UP,bed.z),Vector3(bed.x,-.38,bed.y))
+		var span := bed.w
+		blocks.put(0,-.16,0,span,.31,1.16,TIMBER)
+		blocks.put(0,-.18,.59,span+.06,.18,.12,OAK)
+		blocks.put(0,-.04,.61,span+.09,.08,.16,HONEY)
+		for k in 3:
+			var x := (k-1)*(span*.5-.074)
+			blocks.beam(Vector3(x,-1.81,-.73),Vector3(x,-.31,.49),.146,.152,TIMBER)
+			blocks.put(x,-.39,0,.176,.178,1.54,WOOD)
+			blocks.put(x,-.21,.651,.166,.494,.167,BARK)
+			blocks.put(x,.045,.651,.192,.083,.189,HONEY)
+			blocks.put(x,-.21,.745,.08,.08,.038,GOLD)
+		var rows := roundi(span/.22)
+		for j in rows:
+			for k in 4:
+				var x := ((j+.5)/rows-.5)*(span-.055)+.061*sin(j+k*3.)
+				var z := k*.23-.27+.068*cos(k+j*3.6)
+				var h := .58+.179*cos(j*1.77+k*.91)+.142*(3-k)
+				var tint := Color("f38b19").lerp(Color("ffe83c"),.51+.43*sin(j*2.52+k))
+				var yaw := Basis(Vector3.BACK,.35*cos(j+k*1.7))
+				blocks.sway = .021
+				blocks.put(x,h*.35,z,.086,h*.82,.101,Color("a2ad37").lerp(OAK,k*.21))
+				blocks.sway = .049
+				var tip := Vector3(x,h*.79,z)
+				blocks.box(tip,Vector3(.151,.296,.147),tint,yaw)
+				blocks.box(tip+yaw*Vector3.UP*.171,Vector3(.083,.127,.097),tint.lightened(.51),yaw)
+				blocks.put(x+.047,h*.429,z+.056,.063,.329,.113,Color("bac72b"),Basis(Vector3.BACK,-.91))
+		blocks.sway = 0.
+	blocks.frame = Transform3D.IDENTITY
 
 func _windsock() -> void:
 	var base := Vector3(-12.713,0.,3.653)

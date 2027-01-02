@@ -258,6 +258,15 @@ func _gauss_wheel(armour:Color,stripe:Color,light:Color,rim:Color,y:float) -> vo
 		mask(.0,.0,4.41,4.61,4.67,1.67,1.04,IRIDIUM,FE)
 		box(.0,.0,5.17,2.44,2.41,1.74,rim,BR,Vector3(0,0,45))
 		_fastener(.0,.0,6.11,1.31,CARBON)
+		# Vented brake blocks lock over the lower wheel rim.
+		for k in [-1.,1.]:
+			push(Vector3.ZERO,Vector3(0,0,k*126))
+			box(0,r+.77,1.11,6.31,2.47,6.11,IRIDIUM,FE)
+			box(0,r+1.11,3.77,6.71,3.11,1.91,armour,ENAMEL)
+			box(0,r+1.11,4.71,5.61,1.97,.81,CARBON,FE)
+			for i in rank+1:
+				box((i-rank*.5)*1.11,r+1.11,5.17,.54,1.41,.47,light,SIGNAL,Vector3(0,0,-17))
+			pop()
 		for k in range(-2,3):
 			push(Vector3.ZERO,Vector3(.0,.0,k*24.))
 			box(.0,r+1.14,.0,r*.44,1.97,5.11,armour,ENAMEL)
@@ -558,6 +567,13 @@ func _armillary(radius:float,n:int,wide:float,plate:Color,stripe:Color,lamp:Colo
 		if i%6==5:
 			box(.0,radius+wide*.61,.0,w-.47,1.71,wide*1.61,CARBON,FE)
 			box(.0,radius+wide*.87,.0,w-.91,.61,wide*.91,lamp,LIT)
+			if wide>2.5:
+				# Polar sight prongs attached to the inner gyroscope.
+				for side in [-1.,1.]:
+					var hinge:=Vector3(side*w*.31,radius+.41,wide*.47)
+					var end:=hinge+Vector3(side*(1.41+rank*.54),-.91,1.67)
+					link(hinge,end,1.11,1.31,trim,BR)
+					box(end.x,end.y,end.z,1.17,1.41,1.17,lamp,LIT,Vector3(0,0,45))
 			_slots(Vector3(.0,radius+.11,wide*.71),3,.91,.74,lamp)
 		pop()
 
@@ -690,6 +706,16 @@ func _launch_cells(paint:Color,rim:Color,lamp:Color) -> void:
 			_fastener(-1.71,3.47,4.21,.74,BRONZE)
 			_fastener(1.71,3.47,4.21,.74,BRONZE)
 			pop()
+		# External ram on the outboard corner of each silo.
+		push(Vector3.ZERO,Vector3(0,45+90*i,0))
+		var length:=h-4.61
+		box(0,h*.54,4.41,2.17,length,2.31,IRIDIUM,FE)
+		box(0,h*.54,5.47,1.61,length-.91,1.47,ALLOY,FE)
+		for k in (3 if rank>2 else 2):
+			var level:=h*.54+length*(k*.67/(2. if rank>2 else 1.)-.33)
+			box(0,level,5.41,3.14,1.91,2.71,paint,ENAMEL)
+			box(0,level,6.74,2.11,.84,.71,lamp,SIGNAL)
+		pop()
 		var cap:=Vector3(.0,h+1.11,.0)
 		joint(J.CHAMBER,cap)
 		slab(.0,h+1.41,.0,7.31,2.14,7.34,1.41,rim,ENAMEL)
@@ -965,6 +991,14 @@ func _dewars(pale:Color,paint:Color,gas:Color,lamp:Color,y:float) -> void:
 		push(Vector3(s*11.67,y-1.11,-7.41))
 		_dewar_tank(pale,paint,gas,lamp,17.17+rank*1.27)
 		joint(J.FORK)
+		# Frost collecting on a second, exposed return pipe.
+		var cap:=16.11+rank*1.27
+		var bend:=Vector3(s*6.41,cap-1.41,0)
+		strip([Vector3(s*2.11,cap,0),bend,Vector3(s*6.41,3.,0),Vector3(s*3.11,2.11,0)],1.57,1.61,ALLOY,FE,.91)
+		for i in rank+1:
+			var level:=cap-2.11-i*2.67
+			box(s*6.41,level,0,2.41,1.11,2.41,pale,ENAMEL)
+			link(Vector3(s*6.77,level,.71),Vector3(s*(7.71+.61*i),level-1.71,1.41),1.31,1.27,gas,GLASS)
 		box(-4.47*s,1.71,.0,5.11,7.47,8.17,paint,ENAMEL)
 		box(.0,-2.61,.0,7.11,3.47,7.41,ALLOY,FE)
 		cable([Vector3(3.11*s,-.71,.0),Vector3(3.11*s,-5.31,.0),
@@ -1249,6 +1283,13 @@ func _tesla_coil(joint_id:int,neck:float,metal:Color,ceramic:Color,field:Color,p
 		if i!=n-1:
 			link(Vector3(-.41,h,4.37),Vector3(.41,h+span/n,4.37),1.17,1.11,CU_WIRE,BR)
 	joint(joint_id)
+	# Insulated bus bars bridge the two porcelain shoulders.
+	for s in [-1.,1.]:
+		strip([Vector3(s*4.47,5.67,.0),Vector3(s*6.14,8.41,.0),Vector3(s*6.14,neck-4.47,.0),
+			Vector3(s*4.47,neck-2.41,.0)],1.11,1.47,rim,BR,.91)
+		box(s*6.31,8.11+span*.41,.0,.97,span*.77,1.04,field,SIGNAL)
+		for k in mini(rank+1,4):
+			box(s*6.14,8.11+span*(.11+.21*k),.0,2.31,1.21,2.41,ceramic,ENAMEL)
 	slab(.0,neck-2.11,.0,9.11,2.41,9.11,2.11,ceramic,ENAMEL)
 	slab(.0,neck-.41,.0,7.91,2.11,7.91,1.91,metal,FE)
 	slab(.0,neck+.74,.0,10.41,1.41,10.41,2.41,field,LIT)
@@ -1560,6 +1601,16 @@ func _nozzle(p:Vector3,case:Color,trim:Color,drink:Color,lime:Color) -> void:
 			box(.0,8.11,z,2.11,1.41,4.11,trim,BR)
 			box(.0,8.91,z,.91,.61,.91,BRONZE,BR,Vector3(0,45,0))
 			pop()
+	# Metering ampoules nest between the barrel hoops.
+	for i in 3:
+		push(Vector3.ZERO,Vector3(0,0,120*i+30))
+		var z:=17.94
+		box(0,7.91,z,2.87,2.31,9.41,BRONZE,BR)
+		box(0,8.91,z,2.11,2.17,8.11,drink,Finish.DISTILLATE)
+		box(-.41,9.91,z,.61,.47,7.47,lime,SIGNAL)
+		for k in (3 if rank>=3 else 2):
+			box(0,8.91,z-3.61+k*(3.61 if rank>=3 else 7.22),2.91,2.77,1.04,trim,BR)
+		pop()
 	ring(.0,.0,25.61,7.47,2.41,2.11,trim,BR,12)
 	ring(.0,.0,26.47,6.41,.81,1.41,GILT,BR,12)
 	ring(.0,.0,23.61,5.91,1.11,5.41,SHADOW,FE,12)

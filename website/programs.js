@@ -28,15 +28,53 @@ const wonderPrograms = (() => {
     }
   }
 
+  // Use the Godot 4.8 canvas attributes. Wait before the single-threaded
+  // WASM loop and audio worklet start. Yield to page events between polls.
+  async function prepare(canvas, opening, progress, compact = false) {
+    if (!catalogue || opening <= 0) return
+    const gl = canvas.getContext("webgl2", {alpha:false, antialias:false, preserveDrawingBuffer:true})
+    if (!gl || gl.isContextLost()) return
+    const ext = gl.getExtension("KHR_parallel_shader_compile")
+    // Drivers without parallel compilation only link the opening set.
+    const count = ext && !compact ? catalogue[1].length : Math.min(opening, catalogue[1].length)
+    const programs = []
+    let start = performance.now()
+    for (const handle of stage(gl, count)) {
+      programs.push(handle)
+      if (!ext) gl.getProgramParameter(handle, gl.LINK_STATUS)
+      if (performance.now()-start >= 12) {
+        progress(programs.length, count*(ext ? 2 : 1))
+        await new Promise(resolve => setTimeout(resolve, 8))
+        if (gl !== context || gl.isContextLost()) return
+        start = performance.now()
+      }
+    }
+    if (!ext) return
+    let next = 0
+    // Some drivers advertise KHR without ever reporting completion.
+    // In that case let the normal WebGL link-status query finish the job.
+    const until = performance.now() + 45000
+    while (next < programs.length && gl === context && !gl.isContextLost() && performance.now() < until) {
+      while (next < programs.length && gl.getProgramParameter(programs[next], ext.COMPLETION_STATUS_KHR)) next++
+      progress(count+next, count*2)
+      if (next < programs.length) await new Promise(resolve => setTimeout(resolve, 16))
+    }
+  }
+
   function submit(gl) {
+    // Fallback for unprepared contexts and the offline replay.
+    if (catalogue) for (const _ of stage(gl, 0)) {}
+  }
+
+  function* stage(gl, limit) {
     if (!catalogue) return
     const [lines, entries] = catalogue
     catalogue = null
-    if (!gl.getExtension("KHR_parallel_shader_compile") || gl.isContextLost()) return
+    if ((!limit && !gl.getExtension("KHR_parallel_shader_compile")) || gl.isContextLost()) return
     context = gl
     let program
     try {
-      for (const entry of entries) {
+      for (const entry of limit ? entries.slice(0, limit) : entries) {
         program = gl.createProgram()
         if (!program) break
         const records = entry.map((row, i) => {
@@ -58,7 +96,9 @@ const wonderPrograms = (() => {
         for (const record of records) record.remaining++
         if (!ready.has(key)) ready.set(key, [])
         ready.get(key).push(program)
+        const handle = program
         program = null
+        yield handle
       }
     } catch {
       if (program) gl.deleteProgram(program)
@@ -157,5 +197,5 @@ const wonderPrograms = (() => {
     gl.linkProgram(program)
     return program
   }
-  return {load,submit,source,compile,shaderParam,attach,link,skip,lost}
+  return {load,prepare,submit,source,compile,shaderParam,attach,link,skip,lost}
 })()

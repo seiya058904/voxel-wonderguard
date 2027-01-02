@@ -75,7 +75,7 @@ func _place(mode:int,center:Vector3,axis:Vector3,scale:Vector3,hue:Color,t:float
 	if count>=CAP:return
 	var basis:=Basis(axis,scale,Vector3(hue.r,hue.g,hue.b))
 	multimesh.set_instance_transform(count,Transform3D(basis,center))
-	multimesh.set_instance_custom_data(count,Color(t,phase,float(mode),fx.clock))
+	multimesh.set_instance_custom_data(count,Color(t,phase,float(mode),0.))
 	count+=1
 
 func _position(unit:Dictionary,dy:float)->Vector3:
@@ -144,6 +144,7 @@ func advance(enemies:Array)->void:
 		return
 	count=0
 	units.clear()
+	mat.set_shader_parameter("tick",fx.clock)
 	for e in enemies:
 		if alive.has(e.id):units[e.id]=e
 	for id in alive.keys():

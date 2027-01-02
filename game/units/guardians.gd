@@ -231,6 +231,11 @@ func _barrel(y: float, low: bool, paint: Color) -> void:
 	box(0, 2.88, 11.81, 5.63, 0.57, 8.9, SLATE, FE)
 	for s in [-1, 1]:
 		box(s * 3.56, 0.72, 11.21, 0.63, 1.56, 7.18, SLATE, FE)
+		# Slide rails stay attached to the two independently recoiling blocks.
+		box(s*4.11, -.74, 11.71, 1.41, 2.17, 7.71, BLACK, FE)
+		for j in range(1+mini(3, rank)):
+			box(s*4.71, -.74, 8.61+j*1.81, 1.11, 2.61, 1.21, paint, Finish.ARMOUR, Vector3(14,0,0))
+			box(s*5.41, -.74, 8.61+j*1.81, .47, 1.34, .74, EDGE, FE)
 	mask(0, 0, 15.92, 8.31, 6.53, 2.13, 1.0, TAR, FE)
 	mask(0, 0, 17.37, 8.79, 6.61, 1.21, 0.84, EDGE, FE)
 	mask(0, 0, 18.61, 8.56, 6.33, 2.76, 0.85, BLACK, FE)
@@ -522,6 +527,13 @@ func _arc_prong(s: int, armor: Color, paint: Color, energy: Color) -> void:
 	slab(0, 11.09, 0, 6.34, 1.48, 6.46, 0.98, armor)
 	pop()
 	var x := s * 11.99
+	# Outer forks follow the same claw joint. The conductor is set into a ceramic channel.
+	var tine := Vector3(x+s*(3.71+rank), 35.11+rank*1.71, -1.74)
+	strip([Vector3(x, 28., 0), Vector3(tine.x, 31.41, -1.11), tine,
+		tine+Vector3(-s*1.71, 2.71, .41)], 2.47, 2.41, armor, Finish.ARMOUR, .57)
+	link(Vector3(tine.x, 31.41, .17), tine+Vector3.BACK*1.11, .91, .91, energy, LIT)
+	for i in range(1+mini(3,rank)):
+		box(tine.x, 32.11+1.41*i, -.91, 3.31, .71, 3.11, paint, FE)
 	mask(x, 29.12, 0, 6.47, 7.82, 7.21, 1.18, armor, Finish.ARMOUR)
 	box(x, 34.74, 0, 4.15, 8.84, 5.19, paint, Finish.VITREOUS)
 	box(x, 34.48, 2.72, 2.28, 5.89, .97, energy, Finish.VITREOUS)
@@ -659,6 +671,13 @@ func _bolt() -> void:
 			pop()
 		pop()
 	joint(J.BODY)
+	# Feed bridges lock the cheek plates to the trunnion.
+	for s in [-1, 1]:
+		strip([Vector3(s*6.41, 26.31, 6.41), Vector3(s*9.41, 27.61, 9.71),
+			Vector3(s*12.71, 23.41, 9.74), Vector3(s*12.71, 17.31, 7.41)], 2.31, 2.47, GUN, FE)
+		for j in mini(3, rank):
+			box(s*10.71, 25.61-j*2.71, 10.11, 3.11, 1.61, 2.41, accent, Finish.ARMOUR)
+			box(s*10.71, 25.61-j*2.71, 11.41, 1.74, .71, .67, pulse, LIT)
 	mask(0, 21.31, 5.54, 14.41, 13.77, 6.12, 2.88, BLACK, FE)
 	mask(0, 21.31, 8.53, 12.82, 12.42, 2.43, 2.84, accent)
 	mask(0, 21.31, 9.58, 11.54, 11.57, 1.63, 2.56, TAR)
@@ -739,7 +758,7 @@ func _rotary(x: float, y: float, z: float, size: float, paint: Color, light: Col
 		box(0, a, length + .67 * size, 1.87 * size, 1.87 * size, .53 * size, TAR)
 		box(0, a, length + .95 * size, 1.11 * size, 1.11 * size, .23 * size, light, LIT)
 		if i == 0:
-			box(0, a + 1.62 * size, length, 2.13 * size, .97 * size, 2.04 * size, YELLOW, BR)
+			box(0, a + 1.62 * size, length, 2.31 * size, 1.11 * size, 2.11 * size, YELLOW, BR)
 			box(0, a + 1.67 * size, length + size, 1.04 * size, .71 * size, .42 * size, BLACK, FE)
 		for s in [-1, 1]:
 			box(0, a + s * 1.16 * size, length + .73 * size, 2.17 * size, .43 * size, .55 * size, EDGE, FE)
@@ -932,6 +951,10 @@ func _ice_shard(x: float, y: float, z: float, size: float, energy: Color, shell:
 	for i in 4:
 		push(Vector3(x, y, z), Vector3(0, 90*i, 0))
 		if size > .91:
+			var height := 6.31+rank
+			strip([Vector3(0, -height, 2.), Vector3(0, -4.11, 4.41),
+				Vector3(0, 1.41, 5.41), Vector3(0, height, 2.11)], 1.11, 1.31, ICE, Finish.CRYSTAL, .51)
+			box(0, 5.41, 4.11, 1.71, 1.71, .91, energy, LIT, Vector3(0,0,45))
 			box(0, 0, 5.67, 4.97, 4.97, .71, NAVY, FE, Vector3(0, 0, 45))
 			box(0, 0, 6.08, 3.84, 3.84, .61, energy, Finish.VITREOUS, Vector3(0, 0, 45))
 			box(0, 0, 6.51, 2.04, 2.04, .57, ICE, LIT, Vector3(0, 0, 45))
@@ -1038,6 +1061,11 @@ func _sun() -> void:
 	joint(J.CLOCK)
 	for i in 12:
 		push(Vector3.ZERO, Vector3(0, 0, i * 30))
+		if i%3==0 or rank>=2 and i%2==0:
+			var h := 4.41+rank
+			box(0, 11.41, .71, 2.71, h, 2.91, armor, BR)
+			box(0, 11.41+h*.41, .71, 2.14, 2.14, 2.41, paint, Finish.ARMOUR, Vector3(0,0,45))
+			box(0, 11.41+h*.41, 2.11, 1.41, 1.41, .71, light, LIT, Vector3(0,0,45))
 		box(0, 10.61, 2.59, 3.39, 2.11, 1.09, HONEY, BR)
 		_rivet(0, 10.61, 3.22, 0.84, COPPER)
 		if i % 2 == 0 or rank >= 2:
@@ -1295,12 +1323,17 @@ func _calyx(leaf: Color, bud: Color, collar: Color) -> void:
 		slab(0, 48.87, -1.11, 1.73, 1.73, 1.79, 0.44, HONEY, LIT)
 
 func _leaf(leaf: Color, bud: Color, short: bool) -> void:
-	var h := 0.76 if short else 1.0
+	var h := (0.71 if short else 1.0) + .041*rank
 	push(Vector3(0, 22.87, 6.64), Vector3(29, 0, 0))
 	box(0, 1.42, 0, 3.43, 4.82, 2.46, COPPER, BR)
 	box(0, 6.62 * h, 0, 6.37, 10.12 * h, 2.68, Color("126842"))
 	box(0, 8.77 * h, 0.38, 5.28, 9.91 * h, 2.51, leaf, Finish.ARMOUR)
 	for s in [-1, 1]:
+		for j in mini(rank+1,3):
+			var y := (5.71+j*3.11)*h
+			link(Vector3(s*1.71,y,.41), Vector3(s*(4.11-j*.47),y+2.71,.74),
+				1.71,1.47,leaf.lightened(.07*j),Finish.ARMOUR)
+			box(s*(4.11-j*.47),y+2.71,.74,1.11,1.41,1.11,bud,Finish.CRYSTAL)
 		box(s * 2.89, 6.86 * h, .19, 1.51, 5.31 * h, 2.82, leaf)
 		for j in 2:
 			box(s * 1.58, (6.86 + 3.36*j) * h, 1.76, 3.31, .56, .49, bud, Finish.CRYSTAL, Vector3(0, 0, s * 43))

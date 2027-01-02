@@ -8,7 +8,7 @@ func _initialize()->void:
 
 func run()->void:
 	var rows:=[]
-	for i in 8:
+	for i in Island.Layout.MAP_COUNT:
 		var recipe:=Island.new()
 		var baked:=Island.new()
 		root.add_child(recipe)

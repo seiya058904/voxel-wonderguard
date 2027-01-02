@@ -6,6 +6,7 @@ render_mode unshaded, fog_disabled, world_vertex_coords;
 uniform sampler3D billow : repeat_enable, filter_linear;
 uniform float moment;
 uniform bool sunset;
+uniform bool twilight;
 varying vec3 p;
 
 void vertex() {
@@ -22,6 +23,11 @@ void fragment() {
 	vec3 air = sunset ? vec3(.96,.634,.486) : vec3(.171,.487,.887);
 	vec3 shade = sunset ? vec3(.489,.298,.431) : vec3(.419,.614,.942);
 	vec3 sun = sunset ? vec3(1.27,1.014,.819) : vec3(1.134,1.123,1.09);
+	if (twilight) {
+		air = vec3(.064,.069,.214);
+		shade = vec3(.221,.077,.338);
+		sun = vec3(1.34,.659,.352);
+	}
 	vec3 vapour = mix(shade,sun,rim*.69+.31*smoothstep(.425,.713,fog));
 	vec3 haze = mix(air,shade,.316*field);
 	vec3 cloud = mix(haze,vapour,bank);

@@ -28,7 +28,7 @@ func build(host: Node3D, layout: Layout, mat: ShaderMaterial) -> void:
 			length += land.path[i-1].distance_to(land.path[i])
 		distances.append(length)
 	for i in last:
-		match land.map_id:
+		match land.biome():
 			3: _silk(i)
 			4: _glass(i)
 			5: _truffle(i)
@@ -37,26 +37,26 @@ func build(host: Node3D, layout: Layout, mat: ShaderMaterial) -> void:
 			Layout.APIARY, Layout.CANYON, Layout.AIRMAIL, Layout.LOTUS: _causeway(i)
 	var soffit := [Color("9e2133"),Color("25304f"),Color("462532"),
 		Color("b4724c"),Color("56877d"),Color("966539"),Color("5b3732"),
-		Color("293d62"),Color("264880")][land.map_id - 3] as Color
+		Color("293d62"),Color("264880")][land.biome() - 3] as Color
 	for i in last:
 		_floor(i,-0.781,0.781,0.011,soffit)
 		for s in [-1.0,1.0]:
 			_wall(i,s*0.773,0.012,-0.153,soffit)
 		_quad(_edge(i,-0.773,-0.151),_edge(i+1,-0.773,-0.151),
 			_edge(i+1,0.773,-0.151),_edge(i,0.773,-0.151),soffit,Vector4.ZERO)
-	if land.map_id==Layout.REEF:
+	if land.biome()==Layout.REEF:
 		material.shader = preload("res://world/undersea.gdshader")
 		material.set_shader_parameter("substrate",2)
 	else:
 		material.shader = Cover
-		material.set_shader_parameter("design",land.map_id)
+		material.set_shader_parameter("design",land.biome())
 	surface.attach(host,"Winding road",material)
 	pier.attach(host,"Bridge fittings",mat)
 	surface = null
 	pier = null
 
 func animate(t: float) -> void:
-	if land.map_id in [4,Layout.REEF]:
+	if land.biome() in [4,Layout.REEF]:
 		material.set_shader_parameter("moment", t)
 
 func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color, span: Vector4) -> void:
@@ -77,48 +77,58 @@ func _wall(i: int, side: float, h: float, base: float, tint: Color) -> void:
 		tint,Vector4(distances[i],distances[i+1],side,side))
 
 func _causeway(i: int) -> void:
-	var style := land.map_id - Layout.APIARY
-	var stone := [Color("f0d2a6"),Color("face95"),Color("fbddaa"),Color("d8e3f9")][style] as Color
-	var rim := [Color("fff2c0"),Color("9a5942"),Color("c4362e"),Color("4467ad")][style] as Color
+	var style := land.biome() - Layout.APIARY
+	var stone := [Color("f7cfb4"),Color("ffdbab"),Color("ffe2d7"),Color("fff0e7")][style] as Color
+	var rim := [Color("f0b242"),Color("bb6431"),Color("f4be61"),Color("e79131")][style] as Color
 	var middle := land.path[i].lerp(land.path[i+1],.5)
 	var over := land.surface(middle)<0
-	if style == 2:
-		rim = [Color("c83532"),Color("ffe6bd"),Color("215488"),Color("fff0d7")][i%4]
 	var paving := stone.darkened(.056+.049*sin(i*247.28))
 	_floor(i,-.748,.748,.048,paving,.009)
+	var arch := Vector2.ZERO
+	if over and style == 3:
+		# The rail arches above each continuous stretch of water. The floor
+		# follows the original road and the height of every unit stays fixed.
+		var start := i
+		var end := i+1
+		while start>0 and land.surface(land.path[start-1].lerp(land.path[start],.5))<0.: start-=1
+		while end+1<land.path.size() and land.surface(land.path[end].lerp(land.path[end+1],.5))<0.: end+=1
+		var span := distances[end]-distances[start]
+		arch.x = .176+.173*sin(PI*(distances[i]-distances[start])/span)
+		arch.y = .176+.173*sin(PI*(distances[i+1]-distances[start])/span)
 	for side: float in [-1.,1.]:
 		_wall(i,.733*side,.048,.012,rim)
 		var a := _edge(i+.008,.746*side,.048)
 		var b := _edge(i+.992,.746*side,.048)
 		pier.beam(a,b,.112,.102,rim.darkened(.048+.044*cos(i*4.31)))
 		if not over:
-			if land.map_id==Layout.CANYON and i>0 and i+2<land.path.size() and (
+			if land.biome()==Layout.CANYON and i>0 and i+2<land.path.size() and (
 				land.surface(land.path[i-1].lerp(land.path[i],.5))<0. or
 				land.surface(land.path[i+1].lerp(land.path[i+2],.5))<0.):
 				pier.box(_edge(i+.5,.935*side,.047),Vector3(.261,.127,.296),COCOA)
 				pier.box(_edge(i+.5,.935*side,.139),Vector3(.143,.142,.161),rim)
 				pier.box(_edge(i+.5,.935*side,.236),Vector3(.136,.043,.121),GILT)
 			continue
-		var beam := [BRASS,COCOA,Color("245371"),Color("fbebd0")][style] as Color
+		var beam := [BRASS,COCOA,Color("764a72"),Color("fbebd0")][style] as Color
 		pier.beam(_edge(i,.751*side,-.114),_edge(i+1,.751*side,-.114),.14,.202,beam)
-		if land.map_id==Layout.LOTUS:
-			pier.beam(_edge(i,.797*side,.221),_edge(i+1,.797*side,.221),.109,.102,stone)
+		if land.biome()==Layout.LOTUS:
+			pier.beam(_edge(i,.797*side,arch.x),_edge(i+1,.797*side,arch.y),.123,.093,rim)
+			pier.beam(_edge(i,.792*side,arch.x+.052),_edge(i+1,.792*side,arch.y+.052),.107,.041,GILT)
 			pier.beam(_edge(i,.773*side,-.264),_edge(i+1,.773*side,-.264),.127,.111,rim)
-		elif land.map_id==Layout.CANYON:
+		elif land.biome()==Layout.CANYON:
 			pier.beam(_edge(i,.797*side,.178),_edge(i+1,.797*side,.178),.065,.075,BRASS)
 			pier.beam(_edge(i,.781*side,-.269),_edge(i+1,.781*side,-.269),.139,.107,rim)
 		else:
 			pier.beam(_edge(i,.827*side,.153),_edge(i+1,.827*side,.153),.056,.066,CREAM)
 		if i%2: continue
 		pier.beam(_edge(i,.883*side,-.16),_edge(i,.721*side,-.16),.163,.173,GILT)
-		if land.map_id==Layout.CANYON:
+		if land.biome()==Layout.CANYON:
 			pier.box(_edge(i,.792*side,.096),Vector3(.141,.376,.144),COCOA)
 			pier.box(_edge(i,.792*side,.274),Vector3(.153,.068,.154),GILT)
 			pier.box(_edge(i,.611*side,-1.46),Vector3(.24,2.71,.24),COCOA)
 			pier.beam(_edge(i,.611*side,-2.17),_edge(i,-.611*side,-.22),.14,.14,BRASS)
-		elif land.map_id==Layout.LOTUS:
-			pier.box(_edge(i,.787*side,.176),Vector3(.161,.337,.164),stone)
-			pier.box(_edge(i,.787*side,.366),Vector3(.197,.088,.196),GILT)
+		elif land.biome()==Layout.LOTUS:
+			pier.box(_edge(i,.787*side,arch.x*.5),Vector3(.161,arch.x+.119,.164),stone)
+			pier.box(_edge(i,.787*side,arch.x+.067),Vector3(.197,.074,.196),GILT)
 			pier.box(_edge(i,.711*side,-.713),Vector3(.211,1.139,.242),stone)
 			pier.box(_edge(i,.711*side,-.99),Vector3(.285,.236,.311),rim)
 			for d: float in [-1.,1.]:

@@ -37,6 +37,7 @@ func _draw(_torrent: Material) -> void:
 	_bank()
 	_aqueduct()
 	_reef_span()
+	_sea_lanterns()
 	_airlock()
 	_pearl()
 	nautilus.build(root,layout,material,_torrent)
@@ -197,6 +198,55 @@ func _arcade(frame: Transform3D,r: float,thickness: float,col: Color,lip: float)
 			masonry.box(rot*Vector3.UP*inner,Vector3(.299,.441,thickness+.18),c.lightened(.071),rot)
 	masonry.put(0,height+.073,0,2.*r,.156,thickness+.141,col.lerp(SEAFOAM,.324))
 	masonry.frame = origin
+
+func _sea_lanterns() -> void:
+	# Anemones have colonised the drowned arcade. Drooping luminous stamens
+	# bend with the current in the same draw as the surrounding stonework.
+	for ledge: Vector4 in [Vector4(-12.391,4.398,-1.196,.86),Vector4(-9.977,5.441,-1.413,1.18),
+		Vector4(-7.618,6.371,-1.311,.67),Vector4(-4.702,6.615,-1.393,1.074),
+		Vector4(-2.453,7.793,-1.486,.754),Vector4(.03,8.546,-1.31,1.11),
+		Vector4(3.366,9.896,-.741,.753),Vector4(6.321,9.542,-.57,.927),
+		Vector4(10.273,8.406,-.73,1.284),Vector4(12.349,7.676,-.814,.711)]:
+		var origin := Vector3(ledge.x,ledge.z,ledge.y)
+		origin.z += .157
+		masonry.frame = Transform3D(Basis(Vector3.UP,ledge.x*.044).scaled(Vector3.ONE*ledge.w),origin)
+		masonry.put(0,-.124,-.284,.513,.326,.961,PATINA)
+		for k in 9:
+			var axis := Basis(Vector3.UP,k*TAU/9.)
+			var tint := Color("c44185").lerp(Color("f95a3b"),.5+.44*sin(ledge.x*.82))
+			masonry.sway = .061
+			masonry.box(axis*Vector3(0,.091,.284),Vector3(.227,.171,.519),tint,axis*Basis(Vector3.RIGHT,-.479))
+			masonry.box(axis*Vector3(0,.249,.478),Vector3(.164,.127,.207),tint.lightened(.36),axis)
+			if k%2==0:continue
+			var end := -.911+.343*cos(2.867*k+ledge.x)
+			masonry.sway = .133
+			masonry.box(axis*Vector3(0,end*.5,.286),Vector3(.049,-end,.05),SEAFOAM,axis)
+			masonry.glow = 2.116
+			masonry.box(axis*Vector3(0,end,.286),Vector3(.126,.237,.133),GLAZE,axis)
+			masonry.glow = 0.
+		masonry.glow = 1.17
+		masonry.put(0,.113,0,.327,.346,.333,SUN)
+		masonry.sway = 0.
+		masonry.glow = 0.
+		if ledge.w<.9: continue
+		# A fan coral surrounds the lamp. Both its branches and its polyps
+		# follow the same current, with the greatest bend nearest the tips.
+		var root_tip := Vector3(.093,-1.743,-.173)
+		masonry.beam(root_tip,Vector3(.219,-.271,-.491),.161,.172,PATINA)
+		for k in range(-4,5):
+			var axis := Basis(Vector3.BACK,k*.269)
+			var end := root_tip+axis*Vector3.UP*(.896+.172*cos(k*3.768))
+			masonry.sway = .054
+			masonry.box(root_tip.lerp(end,.5),Vector3(.089,end.distance_to(root_tip),.11),
+				Color("bc3d59"),axis)
+			masonry.glow = .741
+			for side: float in [-1.,1.]:
+				var head := end+axis*Vector3(side*.119,.143,.0)
+				masonry.detail().beam(end,head,.058,.069,Color("f68066"))
+				masonry.detail().box(head,Vector3.ONE*.091,Color("ffb956"))
+			masonry.glow = 0.
+		masonry.sway = 0.
+	masonry.frame = Transform3D.IDENTITY
 
 func _reef_span() -> void:
 	var bearing := Basis(Vector3.UP,.662)

@@ -104,7 +104,7 @@ func _envelope() -> void:
 			blocks.box(p+normal*shift,Vector3(width*1.114+.006,height*1.122+.01,.238),tint,basis)
 			if rng.randf()<.092:
 				blocks.glow = .443
-				blocks.box(p+normal*(shift+.123),Vector3(width*.351,height*.279,.024),PEARL,basis)
+				blocks.detail().box(p+normal*(shift+.123),Vector3(width*.351,height*.279,.024),PEARL,basis)
 				blocks.glow = 0.
 
 func _cut(x: float,y: float) -> bool:
@@ -151,7 +151,7 @@ func _whorl(rear: bool) -> void:
 			blocks.box(p2,Vector3(w,width*PI/pieces*1.181+.017,.139+width*.431),tint,body)
 			if rng.randf()<.108:
 				blocks.glow = .393
-				blocks.box(p2+normal*(.084+width*.217),Vector3(w*.412,.044,.03),VANILLA,body)
+				blocks.detail().box(p2+normal*(.084+width*.217),Vector3(w*.412,.044,.03),VANILLA,body)
 				blocks.glow = 0.
 		if width>.232:
 			blocks.box(p+Vector3.FORWARD*.117,Vector3(narrow*1.13,width*1.67,.279+width*.91),

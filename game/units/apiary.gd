@@ -115,8 +115,8 @@ func _bee() -> void:
 			box(0,-1.41,0,3.91,4.41,3.97,stripe)
 			box(0,-3.91,0,2.61,2.31,2.71,GILT,BR)
 			pop()
-		_bee_wing(s,y+9.61,-6.41,21.+rank,33.,wing)
-		_bee_wing(s,y+6.71,-7.61,18.+rank,-21.,wing.lightened(.17))
+		_bee_wing(s,y+9.61,-6.41,18.+rank*1.69,31.,wing)
+		_bee_wing(s,y+6.71,-7.61,14.+rank*1.91,-15.-rank*3.,wing.lightened(.17))
 		if rank>=2:
 			joint(J.BODY)
 			_oval(Vector3(10.91*s,y-1.41,-8.61),Vector3(6.11,9.41,6.11),NECTAR,Finish.TOFFEE)
@@ -134,12 +134,12 @@ func _bee() -> void:
 		joint(J.BODY)
 		mask(8.61*s,y+8.11,10.71,5.31,4.11,3.41,1.11,TANGERINE)
 		mask(8.41*s,y+7.71,12.61,3.11,1.87,1.44,.41,BLUSH,GLAZE)
-		var eye:=Vector3(5.61*s,y+11.14,13.11)
+		var eye:=Vector3(5.61*s,y+11.51,13.31)
 		if rank>=3:
 			ring(eye.x,eye.y,eye.z-.31,3.57,.89,1.41,WALNUT,BR,10)
 			ring(eye.x,eye.y,eye.z+.51,3.41,.67,.91,GILT,BR,10)
 		joint(J.BUTTON_EYE,eye)
-		_bead_eye(eye.x,eye.y,eye.z,4.67,stripe)
+		_bead_eye(eye.x,eye.y,eye.z,5.36,stripe)
 		joint(J.FEELER,Vector3(s*3.31,y+17.31,1.41))
 		strip([Vector3(s*3.31,y+17.31,1.41),Vector3(s*3.61,y+21.47,2.11),
 			Vector3(s*5.11,y+23.31,2.11),Vector3(s*7.41,y+24.47,2.61)],1.91,1.87,stripe,Finish.LACQUER,.77)
@@ -154,7 +154,16 @@ func _bee() -> void:
 	mask(0,y+4.41,15.71,9.61,1.47,1.71,.31,SLATE,FE)
 	mask(0,y+8.47,13.41,3.67,2.91,1.11,.76,SOOT)
 	box(0,y+9.41,13.67,4.11,.81,.91,SOOT)
-	box(0,y+7.71,14.01,2.01,1.17,.51,PETAL)
+	box(0,y+7.71,14.14,2.11,1.21,.61,PETAL)
+	# Hexagonal ammunition links bridge the forelegs and the feed tray.
+	for s in SIDES:
+		for i in range(2+mini(rank,3)):
+			var p:=Vector3(s*(9.71+sin(i*.94)*1.71),y+2.91-i*2.21,11.71+i*1.71)
+			box(p.x,p.y,p.z,2.71,2.41,3.41,stripe)
+			box(p.x,p.y,p.z+1.81,2.21,1.97,.87,NECTAR,Finish.TOFFEE)
+			box(p.x,p.y+.44,p.z+2.31,1.31,.74,.41,BUTTER,BR)
+		if rank>=2:
+			_daisy(Vector3(9.91*s,y+14.71,9.71),2.11,MILK,NECTAR)
 	if path==2:
 		for i in 6:
 			push(Vector3(0,y+19.11,6.41),Vector3(0,60*i,0))
@@ -333,6 +342,13 @@ func _barrel() -> void:
 	pop()
 	if rank>=2:
 		joint(J.BODY)
+		# An exposed pump rises on the side opposite the crank.
+		var h:=26.11+3.11*rank
+		slab(-14.71,22.11,1.71,6.41,11.11,6.41,1.47,syrup,Finish.TOFFEE)
+		for i in 3:
+			slab(-14.71,17.11+i*5.11,1.71,7.11,1.71,7.11,1.71,COPPER,BR)
+		strip([Vector3(-14.71,27.41,1.71),Vector3(-14.71,h,1.71),
+			Vector3(-10.41,h+1.41,1.71),Vector3(-8.71,27.71,1.71)],1.61,1.61,GOLD,BR)
 		strip([Vector3(10.41,18.11,9.41),Vector3(16.11,21.11,10.41),Vector3(17.11,29.11,10.41)],1.11,1.11,STEEL,FE)
 		box(17.11,29.11,10.41,2.31,2.11,7.11,OAK)
 		for s in SIDES:
@@ -380,6 +396,10 @@ func _barrel() -> void:
 		box(0,-.21,0,2.74,1.67,1.67,syrup,Finish.TOFFEE)
 		box(0,-l*.5,0,1.11,l,1.11,syrup,Finish.TOFFEE)
 		box(0,-l,0,1.41,1.74,1.47,syrup,Finish.TOFFEE)
+		pop()
+	for i in 10:
+		push(Vector3.ZERO,Vector3(0,0,i*36))
+		box(0,10.91,length-4.11,1.17,1.17,1.71,HONEY,BR,Vector3(0,0,45))
 		pop()
 	tip(Vector3(0,0,length+1.61))
 	pop()
@@ -501,17 +521,23 @@ func _bells() -> void:
 		Vector3(-5.4,high+2.71,-1.14),Vector3(.3,high+4.71,-.71),
 		Vector3(5.7,high+4.3,.14),Vector3(9.3,high+3.31,1.11),pin]
 	_lily_stem(stem,2.71)
-	var second:=Vector3(3.61,32.71,6.31)
+	var second:=Vector3(3.61,31.41+rank*.61,6.31)
 	_lily_stem([stem[2],Vector3(-7.61,27.71,1.61),Vector3(-6.14,32.41,4.11),
 		Vector3(-3.11,34.61,5.31),Vector3(.81,34.11,6.11),second],1.94)
 	_lily_bell(pin,1.+rank*.044,tint,true)
-	_lily_bell(second,.69,tint,false)
+	_lily_bell(second,.55+rank*.069,tint,false)
 	joint(J.BODY)
 	link(stem[8],Vector3(-6.71,high-.11,-.91),.84,.84,GOLD,BR)
+	_flower_clasp(stem[8]+Vector3.BACK*1.41,2.71,PETAL)
+	_flower_clasp(stem[4]+Vector3.BACK*1.41,2.31,FROST)
+	for i in mini(rank+1,4):
+		var drop:=stem[5+i]+Vector3(-2.61,1.41,.21)
+		link(stem[5+i],drop,1.21,1.21,MOSS)
+		_gem(drop,1.47,tint)
 	_silver_chimes(Vector3(-6.71,high-.11,-.91),3,10.1,1.)
 	if rank>=2:
 		_lily_stem([stem[1],Vector3(5.61,20.71,-4.61),Vector3(12.11,high-24.,-2.14),Vector3(18.71,high-22.61,1.97)],1.31)
-		_silver_chimes(Vector3(18.71,high-22.61,1.97),3,6.47,.87)
+		_silver_chimes(Vector3(18.71,high-22.61,1.97),3,8.47,1.07)
 		joint(J.BODY)
 		strip([Vector3(-14.4,33,-3.1),Vector3(-17.51,40,-4.1),Vector3(-17.11,44,-5.61),
 			Vector3(-15.11,46,-6.11),Vector3(-13.11,45,-6.11)],1.31,1.31,MOSS,Finish.LACQUER,.61)
@@ -696,6 +722,16 @@ func _lantern() -> void:
 		_charm(Vector3(23.71,47.61,.61),light)
 		_maple_leaf(Vector3(-3.61,59.31,6.41),6.41,red,47.)
 		_maple_leaf(Vector3(13.61,60.31,3.61),6.71,accent,-57.)
+	# Twisted offshoots frame the flame, leaving the centre open.
+	for i in mini(rank+1,4):
+		var a:Vector3=tree[4+i]
+		var b:=a+Vector3(-4.11-i,1.61-i*.41,-2.11)
+		_bark([a,b,b+Vector3(-3.71,-2.11,1.41)],1.41,CLOVE)
+		_maple_leaf(b+Vector3(-3.71,-2.11,1.41),4.91,accent if i%2==0 else red,21.*i)
+	if rank>=3:
+		_bark([Vector3(20.41,52.11,0),Vector3(25.41,48.11,0),Vector3(25.11,41.11,0)],1.81,CLOVE)
+		_maple_leaf(Vector3(25.11,41.11,0),5.11,red,31.)
+		_charm(Vector3(25.11,41.11,0),light,.91)
 	_hanging_lamp(Vector3(6.31,57.61,1.94),light,red)
 	for i in 4+rank:
 		var a:=TAU*i/(4.+rank)
@@ -882,7 +918,10 @@ func _dial() -> void:
 	ring(0,0,2.71,10.61,.61,1.11,HONEY,BR,20)
 	for i in 12:
 		push(Vector3.ZERO,Vector3(0,0,30*i))
-		box(0,8.41,2.97,1.21,2.47,.79,HONEY,BR)
+		var major:=i%3==0
+		box(0,8.41,2.97,1.41 if major else .81,3.11 if major else 2.41,.79,HONEY,BR)
+		if major:
+			for s in SIDES: box(s*1.14,8.41,2.97,.47,2.91,.81,HONEY,BR)
 		if i%3==0:
 			box(0,11.31,3.41,2.61,2.47,1.71,GOLD,BR)
 			_stud(0,11.31,4.11,1.71,WOOD)
@@ -920,8 +959,9 @@ func _dial() -> void:
 	pop()
 
 func _sunpetals(u:float,petal:Color) -> void:
-	for i in 14:
-		push(Vector3.ZERO,Vector3(0,0,i*360./14))
+	var count:=10 if rank==1 else 12 if rank==2 else 14
+	for i in count:
+		push(Vector3.ZERO,Vector3(0,0,i*360./count))
 		var tint:=petal if i%2 else petal.lightened(.34)
 		box(0,12.61*u,-1.31,6.11*u,7.71*u,3.11*u,tint)
 		box(0,16.41*u,-1.11,4.71*u,5.71*u,2.71*u,tint)
@@ -1042,7 +1082,7 @@ func _trap_jaw(s:float,tint:Color,mouth:Color,sap:Color) -> void:
 	for i in range(-5,6):
 		var a:=deg_to_rad(i*17.+(.0 if upper else 8.5))
 		var p:=Vector3(10.71*sin(a),0,back+12.61*cos(a))
-		var d:=4.91+.71*cos(i*PI)
+		var d:=4.51+.71*cos(i*PI)+.23*rank
 		_fang(p,p+Vector3(-.71*sin(a),-s*d,-.71*cos(a)),2.27,IVORY)
 		if upper and i in [-4,-1,3]:
 			box(p.x,-d-1.61,p.z-.41,.51,3.71,.47,sap,CUT)
@@ -1053,7 +1093,13 @@ func _trap_jaw(s:float,tint:Color,mouth:Color,sap:Color) -> void:
 		var a:=TAU*i/12.
 		var p:=Vector3(9.71*sin(a),s*(depth*.74),back+9.71*cos(a)-2.11)
 		var v:=Vector3(.44*sin(a),s,.47*cos(a)).normalized()
-		if upper and i%2==0: _fang(p,p+v*(5.11+rank*.41),2.31,LICHEN)
+		if upper and i%2==0:
+			_fang(p,p+v*(4.61+rank*.71),2.31,LICHEN)
+			if rank>=2:
+				var spur:=p+Vector3(sin(a)*5.11,rank*1.47,cos(a)*5.11)
+				_fang(p,spur,2.81,LEAF_SHADE)
+		elif upper:
+			box(p.x,p.y+.71,p.z,2.41,2.41,2.11,HONEY if path else PETAL,GLAZE)
 		else: box(p.x,p.y,p.z,2.31,1.67,2.61,LEAF_SHADE if i%3 else sap,Finish.LACQUER,Vector3(0,31*i,0))
 	if upper:
 		for i in 7:

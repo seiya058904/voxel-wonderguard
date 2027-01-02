@@ -35,6 +35,10 @@ const INTERCEPTOR:=44
 const VOID_LASH:=45
 const LANCE:=46
 const RIME:=47
+const THORN:=48
+const LOTUS:=49
+const URCHIN:=50
+const BAMBOO:=51
 static var baked:Dictionary={}
 var parts:Dictionary={}
 var kit:Blocks
@@ -59,6 +63,7 @@ func shoot(style:int,p:Vector3,target:Vector3,at:float,flight:float,scale:float,
 		var system:=Batch.new()
 		parent.add_child(system)
 		system.init(ShaderCode,_mesh(style),40,true)
+		system.step(parent.clock)
 		system.mat.set_shader_parameter("flash_gain",.53 if dim else 1.)
 		parts[style]=system
 	if p.distance_squared_to(target)<.001:return
@@ -127,6 +132,29 @@ func _mesh(id:int)->ArrayMesh:
 				var w:=1.-absf(f)*.65
 				_b((cos(f)-.61)*9.,sin(f)*9.,0.,4.5*w,2.71,2.81*w,"78dfff",.59,rad_to_deg(-f))
 				_b((cos(f)-.61)*9.+1.61*w,sin(f)*9.,1.33*w,1.38*w,2.4,.72,"dcffff",1.,rad_to_deg(-f))
+		THORN:
+			# Dosed ampoule, amber stopper and opposed cutting barbs.
+			_b(0,0,0,2.44,2.44,8.11,"1c936b",.23,45.)
+			_b(0,0,4,1.41,1.41,6.47,"d8ff5b",.71)
+			_b(0,0,-3,3.39,3.39,1.45,"ffb230",.36,45.)
+			for s in [-1,1]:_b(s*1.47,0,1.,.94,1.,3.61,"69ffba",.46)
+		LOTUS:
+			_b(0,0,0,1.26,1.26,12.,"60bb22",.24)
+			for n in 4:
+				var a:=n*PI*.5
+				_b(1.63*cos(a),1.63*sin(a),.86,1.7,2.36,5.11,"fd6989",.31,-90.*n)
+				_b(2.1*cos(a),2.1*sin(a),-1.,1.47,1.66,3.46,"ffb2aa",.41,-90.*n)
+			_b(0,0,5.36,2.,2.,2.86,"ffe78a",.74,45.)
+		URCHIN:
+			_b(0,0,-1,4.34,4.34,4.21,"1ec8dc",.24,45.)
+			_b(0,0,3,1.48,1.48,10.64,"e4ffff",.61)
+			for n in 6:
+				var a:=n*PI/3.
+				_b(2.01*cos(a),2.01*sin(a),.39,1.17,.92,6.37,"ff627d",.41,-60.*n)
+		BAMBOO:
+			for j in range(-3,4):
+				_b(.23*j,.0,2.*j,4.23-1.07*absi(j),.61,2.16,"6ddd28" if j<1 else "94f022",.22)
+				_b(.23*j,.31,2.*j,.47,.24,2.17,"effe62",.53)
 		_:
 			if id>=SEED:_pollen(id-SEED)
 			elif id>=SHELL:_cargo(id-SHELL)
@@ -460,10 +488,36 @@ func _cargo(family:int)->void:
 			for x in [-1,1]:_b(x*2.6,0,7.,2.5,3.,5.8,"fff1fc",.42)
 
 func _pollen(family:int)->void:
-	var petal:String=["ff4620","6bef9d","6760eb","f067ac","fff3bf","fa174e"][family]
-	var stem:String=["9bdd23","229676","244499","1e8b71","f3782c","5bd75f"][family]
-	_b(0,0,-1.,1.55,1.56,10.4,stem,.31)
-	for j in 3+family%4:
-		var a:=j*TAU/(3+family%4)
-		_b(cos(a)*2.,sin(a)*2.,1.7,2.8,2.2,3.2+family*.58,petal,.42,rad_to_deg(a))
-	_b(0,0,4.8,2.6,2.6,3.6,"fff099",.81,45.)
+	match family:
+		0: # A hinged seed with two toothed jaws
+			_b(0,0,-3.,2.35,2.57,6.,"7bbc24",.17)
+			for s in [-1,1]:
+				_b(0,s*2.06,.27,4.62,1.69,6.24,"d9204b",.22)
+				for x in [-1,1]:_b(x*1.57,s*1.21,3.47,.91,1.44,2.35,"fff4a8",.39)
+		1: # Copper reagent in a green glass cartridge
+			_b(0,0,0,4.13,4.13,6.42,"25d897",.27,45.)
+			for z in [-3.,3.]:_b(0,0,z,4.53,4.53,1.53,"df7017",.17,45.)
+			_b(0,0,5.1,1.46,1.46,3.81,"afffba",.72)
+			_b(-1.4,1.37,0,.61,.61,4.1,"ecffff",.73)
+		2: # Quill nib, split tines and a droplet of ink
+			_b(0,0,-3.,1.14,1.14,6.78,"272051",.13)
+			_b(0,0,-.53,4.13,1.64,2.33,"f1b857",.16)
+			for s in [-1,1]:
+				_b(s*1.16,0,1.47,1.53,1.27,3.12,"fee8b7",.39)
+				_b(s*.71,0,3.69,.84,1.,2.33,"bb8b36",.22)
+			_b(0,0,5.61,2.13,2.13,2.16,"5443ff",.47,45.)
+		3: # Orchid petals folded back around a jade filament
+			for n in 5:
+				var a:=n*TAU/5.
+				_b(2.22*cos(a),2.22*sin(a),.14,1.44,2.76,5.83,"fa74bf",.27,-72.*n)
+				_b(2.87*cos(a),2.87*sin(a),-2.46,1.37,2.13,2.14,"f7b5ff",.32,-72.*n)
+			_b(0,0,2.,1.91,1.91,8.26,"2effcf",.63,45.)
+		4: # Accordion reed with a brass throat and concertina folds
+			_b(0,0,2.,1.46,1.46,10.74,"ffad30",.57)
+			for j in 6:_b(0,0,-5.23+1.18*j,3.91,3.91,1.2,"fff3bf" if j%2 else "da3932",.23,45.)
+		5: # Rose wrapped around opposing thorns
+			_b(0,0,-1.17,1.61,1.61,12.87,"369547",.23)
+			for s in [-1,1]:_b(s*1.31,0,-2.1,.87,1.06,3.62,"9cf545",.43)
+			for n in 4:
+				_b(0,0,.51+1.24*n,5.43-.85*n,5.43-.85*n,1.51,"ed1c4a" if n%2 else "971a4d",.29,n*29.)
+			_b(0,0,5.,1.61,1.61,1.76,"ffdc77",.71,45.)

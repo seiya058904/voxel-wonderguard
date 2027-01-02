@@ -104,7 +104,7 @@ func _crab() -> void:
 			Vector3(15.11*s,34.41,-6.11)],3.91,4.71,PLATE,FE)
 		_knuckle(Vector3(10.41*s,29.11,-7.41),s,2.61,GREY)
 		box(s*11.91,26.41,1.11,3.11,4.47,5.11,GREY,FE)
-		box(s*11.91,26.41,3.81,1.67,2.41,1.11,BEACON,LIT)
+		box(s*11.91,26.41,3.81,1.87,2.91,1.21,BEACON,LIT)
 		for j in 3: _crab_leg(s,j,shell,lacquer)
 		_pincer(s,shell)
 		_missile_pack(s,shell,lacquer)
@@ -130,6 +130,10 @@ func _carapace(shell:Color) -> void:
 	push(Vector3(0,25.11,10.11),Vector3(24,0,0))
 	mask(0,0,0,12.11,4.71,10.11,1.11,shell,ENAMEL)
 	box(0,2.51,-.71,8.11,.71,7.11,shell,ENAMEL)
+	for s in SIDES:
+		box(4.91*s,1.91,-1.91,2.71,1.43,6.71,MAROON,ENAMEL)
+		for i in 3:
+			box(4.91*s,2.86,-3.91+i*1.71,2.51,.77,.93,VERMILION_RED,ENAMEL,Vector3(-21,0,0))
 	push(Vector3(0,2.91,0),Vector3(-90,0,0))
 	motif(["xx.....xx",".xx.x.xx.","..xxxxx..","...xxx..."],Vector3.ZERO,.69,.39,CERAMIC)
 	pop()
@@ -166,17 +170,16 @@ func _rocket(p:Vector3,u:float) -> void:
 	pop()
 
 func _missile_pack(s:float,shell:Color,trim:Color) -> void:
-	var cols:=2 if path==1 else 4
-	var rows:=2 if path==1 else 4 if path==2 else 3
-	var scale:=1.91 if path==1 else 1.
-	var w:=cols*3.61*scale+2.41
+	var cols:=2 if path==1 else 3 if rank<3 else 4
+	var rows:=2 if rank==1 or path==1 else 4 if path==2 else 3
+	var scale:=1.91 if path==1 else 1.09 if rank<3 else 1.
+	var w:=cols*3.61*scale+2.69
 	var h:=rows*3.61*scale+2.41
 	var depth:=17.71+rank*.81
 	push(Vector3(15.41*s,36.71+.51*rank,-4.71),Vector3(-16,0,0))
 	joint(J.MECH_RACK)
 	mask(0,0,0,w,h,depth,1.91,PLATE,FE)
 	mask(0,0,depth*.5,w-.67,h-.67,1.21,1.61,CARBON,FE)
-	tip(Vector3(0,0,depth*.5+3.11*scale))
 	for k in SIDES:
 		box(0,k*h*.49,.11,w-3.61,1.31,depth+.61,PLATE,FE)
 		for j in SIDES:
@@ -198,6 +201,16 @@ func _missile_pack(s:float,shell:Color,trim:Color) -> void:
 	_cabinet(Vector3.ZERO,w*.61,h*.57,3.41,PLATE,BEACON)
 	pop()
 	box(0,h*.51,-1.71,5.31,1.71,8.41,PLATE,FE)
+	for k in SIDES:
+		box(w*.61*k,0,-depth*.28,1.47,4.94,5.84,GREY,FE)
+		box((w*.61+.83)*k,0,-depth*.28,.48,3.71,3.91,STRAW,BR)
+		box((w*.61+1.14)*k,0,-depth*.28,.36,2.14,2.31,BEACON,LIT)
+		if path==1:
+			box(w*.41*k,h*.61,-3,2.54,5.42,15.63,trim,ENAMEL,Vector3(16,0,-k*13))
+			box(w*.46*k,h*.75,-3.11,1.01,2.63,12.75,CARBON,FE,Vector3(16,0,-k*13))
+		elif path==2:
+			for j in 3:
+				box(w*.48*k,h*.63,-6.+j*5.1,2.44,3.95,3.21,CERAMIC,ENAMEL,Vector3(21,0,0))
 	for i in 3: box(0,h*.57,-3.71+i*2.11,3.71,.74,1.31,CARBON,FE)
 	if rank>=2:
 		box(0,h*.61,-3.41,6.31,1.61,3.61,GREY,FE)
@@ -209,9 +222,14 @@ func _missile_pack(s:float,shell:Color,trim:Color) -> void:
 		for j in rows:
 			var x:=(i-(cols-1)*.5)*3.61*scale
 			var y:=(j-(rows-1)*.5)*3.61*scale
-			mask(x,y,depth*.5+.91,3.37*scale,3.37*scale,.87,.77*scale,PLATE,FE)
-			mask(x,y,depth*.5+1.41,2.87*scale,2.87*scale,.41,.67*scale,Color("070510"))
+			box(x,y,depth*.5+.91,3.41*scale,3.41*scale,.87,PLATE,FE)
+			box(x,y,depth*.5+1.41,2.87*scale,2.87*scale,.41,Color("070510"))
 	joint(J.MECH_ROUND)
+	# Even rows and columns leave empty space around the centre line.
+	# Track the nose of the nearest upper inboard round during reload.
+	var x_tip:float=-s*1.805*scale if cols%2==0 else 0.
+	var y_tip:=1.805*scale if rows%2==0 else 0.
+	tip(Vector3(x_tip,y_tip,depth*.5+1.47+3.71*scale))
 	for i in cols:
 		for j in rows:
 			_rocket(Vector3((i-(cols-1)*.5)*3.61*scale,(j-(rows-1)*.5)*3.61*scale,depth*.5+1.47),scale)
@@ -260,9 +278,12 @@ func _pincer(s:float,shell:Color) -> void:
 		var y:=-3.61-8.61*u
 		var z:=3.61+6.41*u
 		box(x,y,z,4.91-2.91*u,3.11-1.11*u,3.61-1.41*u,shell,ENAMEL,Vector3(0,0,-s*31))
-		box(x-s*1.41,y+.71,z+1.31,2.91,2.61,2.11,CERAMIC,GLAZE)
+		box(x-s*1.41,y+.71,z+1.31,2.47+.41*(i%2),2.61,2.11,CERAMIC,GLAZE)
 		box(x+s*.41,y-.21,z+1.11,2.61,2.47,2.11,CARMINE,ENAMEL)
 	_knuckle(Vector3(1.71*s,-4.41,2.61),s,2.61,CARMINE)
+	strip([Vector3(s*2.41,-.61,.11),Vector3(s*4.11,-3.71,1.31),Vector3(s*3.61,-6.41,4.71)],1.91,1.94,shell,ENAMEL)
+	for j in mini(rank+1,4):
+		box(s*(4.11-.21*j),-3.41-j*.91,1.41+j*.84,1.97,.71,1.11,PLATE,FE)
 	box(3.31*s,-6.41,4.71,1.71,2.61,2.31,BEACON,LIT)
 	pop()
 	joint(J.MECH_TOOTH)
@@ -270,7 +291,12 @@ func _pincer(s:float,shell:Color) -> void:
 	strip([Vector3(0,-1.91,1.31),Vector3(0,-.91,5.31),Vector3(-3.61*s,-1.61,8.41),
 		Vector3(-6.71*s,-3.41,9.61)],4.91,4.11,shell,ENAMEL,.49)
 	box(-3.41*s,-1.47,8.91,2.01,1.67,1.71,CARBON,FE)
-	box(-6.91*s,-4.41,9.61,2.21,2.41,1.91,CERAMIC,GLAZE)
+	# The upper jaw follows the moving hinge. Keep the tooth tips clear of the lower cutter.
+	for i in 4:
+		box(-s*(3.41+1.22*i),-2.57-.59*i,9.17+.31*i,1.51,2.11+.71*(i%2),2.57,CERAMIC,GLAZE)
+		box(-s*(2.61+1.21*i),-1.11-.59*i,9.11+.21*i,2.11,2.31,2.67,shell,ENAMEL)
+	box(-2.11*s,-.41,8.11,3.11,2.71,3.41,VERMILION_RED,ENAMEL)
+	_bolt_head(Vector3(-2.91*s,-1.41,10.67),1.54,CARBON)
 	pop()
 	pop()
 
@@ -289,6 +315,11 @@ func _carrier() -> void:
 		push(Vector3(0,0,-.71))
 		_swept_wing(s,frame,edge,violet,trim)
 		pop()
+	# Ribbed catapult channels on both sides of the bridge.
+	for s in SIDES:
+		for i in 4:
+			box(s*(8.8+i*1.81),6.34-i*.35,8.41-i*1.51,1.41,.84,4.31,edge,FE,Vector3(0,31*s,-9*s))
+			box(s*(8.8+i*1.81),6.79-i*.35,8.41-i*1.51,.64,.39,2.41,violet,LIT,Vector3(0,31*s,-9*s))
 	# Stepped prow. The chevron is mounted on the sloped spine, above the hangar.
 	for i in 10:
 		var w:=17.91-i*1.37
@@ -381,13 +412,13 @@ func _carrier() -> void:
 			ring(0,0,0,11.61,.61,.71,violet,LIT,20)
 			pop()
 	pop()
-	var count:=5 if path==1 else 3
+	var count:=5 if path==1 else mini(3,rank+1)
 	for i in count:
 		var phase:float=TAU*i/count-1.41 if count==5 else [-1.41,.84,3.11][i]
-		var r:=29.67+rank*.71
-		var altitude:=21.71+cos(phase*2.11)*3.41
-		if i==0: altitude=25.41
-		if i==2: altitude=42.41
+		var r:=31.1+rank*.51
+		var altitude:=18.41+cos(phase*2.11)*2.21
+		if i==0: altitude=19.91
+		if i==2: altitude=46.41
 		var p:=Vector3(sin(phase)*r,altitude,cos(phase)*r)
 		_skiff(p,phase,frame,violet,trim)
 
@@ -415,7 +446,8 @@ func _warp_pad(violet:Color,frame:Color) -> void:
 		box(p.x,p.y,p.z,.47,1.71+(i%3)*1.67,.47,violet.lightened(.23*(i%2)),LIT)
 
 func _swept_wing(s:float,frame:Color,edge:Color,violet:Color,trim:Color) -> void:
-	for i in 12:
+	var span:=mini(12,8+2*rank)
+	for i in span:
 		var x:=s*(9.11+1.91*i)
 		var y:=4.41-.37*i
 		var d:=30.71-2.41*i
@@ -425,14 +457,23 @@ func _swept_wing(s:float,frame:Color,edge:Color,violet:Color,trim:Color) -> void
 		box(x,y+1.67,z+d*.39,2.31,1.27,d*.19+1.11,edge,FE,Vector3(0,0,-s*11))
 		box(x,y+.11,z+d*.5,2.27,1.71,1.31,trim if i in [4,5,10,11] else edge,BR)
 		box(x,y-1.71,z-.71,2.31,1.61,d*.79,frame,FE)
-	box(s*31.41,.11,-6.41,3.11,2.47,5.11,trim,BR)
-	box(s*31.41,.11,-3.71,1.81,.91,.61,violet,LIT)
-	box(s*27.41,1.61,-4.11,3.71,1.11,1.91,trim,BR,Vector3(0,s*34,0))
+	var wingtip:=31.41-1.91*(12-span)
+	box(s*wingtip,.21,-6.41,3.11,2.47,5.11,trim,BR)
+	box(s*wingtip,.21,-3.71,1.81,.91,.61,violet,LIT)
 	strip([Vector3(s*13.11,5.21,13.41),Vector3(s*21.61,3.71,5.91),
-		Vector3(s*29.91,1.41,-1.41)],1.91,1.11,edge.lightened(.19),FE)
+		Vector3(s*(wingtip-1.51),1.41,1.61 if rank==1 else -1.41)],1.91,1.11,edge.lightened(.19),FE)
 	strip([Vector3(s*11.11,4.91,-14.31),Vector3(s*19.11,3.71,-12.71),
-		Vector3(s*29.91,1.41,-8.11)],1.71,1.11,edge,FE)
-	for i in 4:
+		Vector3(s*(wingtip-1.51),1.41,-8.11)],1.71,1.11,edge,FE)
+	if rank>=2:
+		var sweep:=-31. if path==1 else -12. if path==2 else -24.
+		push(Vector3(s*(wingtip-4.31),1.14,-5.11),Vector3(0,s*21,s*sweep))
+		var fin:=11. if path==1 else 7. if rank>=3 else 4.
+		box(0,fin*.47,-1.4,2.17,fin,6.47,frame,ENAMEL,Vector3(-23,0,0))
+		box(0,fin*.55,1.61,1.91,fin*.96,1.14,trim,BR,Vector3(-23,0,0))
+		box(0,fin*.91,-1.4-fin*.17,2.24,1.31,5.41,violet,LIT,Vector3(-23,0,0))
+		pop()
+
+	for i in 3:
 		var p:=Vector3(s*(20.61+1.77*i),4.11-.39*i,-4.61)
 		box(p.x,p.y,p.z,1.04,.53,5.71-i*.71,frame,FE,Vector3(0,27*s,0))
 	strip([Vector3(s*8.11,5.61,11.91),Vector3(s*15.31,4.41,8.11),
@@ -478,6 +519,10 @@ func _skiff(p:Vector3,a:float,frame:Color,violet:Color,trim:Color) -> void:
 	joint(J.DRONE)
 	mask(0,0,0,3.61,2.61,7.11,.71,frame,FE)
 	box(0,.91,1.61,2.11,1.61,4.41,GREY,ENAMEL)
+	for s in SIDES:
+		box(s*1.34,.71,-1.47,1.24,1.41,4.17,frame,FE,Vector3(0,-s*17,-s*11))
+		box(s*1.84,.91,-3.41,.71,1.11,1.11,violet,CORE)
+		box(s*2.81,.71,-2.34,.41,1.11,3.71,trim,BR,Vector3(0,-s*23,0))
 	box(0,1.74,2.71,1.41,.47,1.47,trim,BR)
 	box(0,0,3.71,1.31,1.41,4.41,violet,LIT)
 	for i in 4:
@@ -498,6 +543,7 @@ func _rail_walker() -> void:
 	var trim:=_choice(CERAMIC,STRAW,ICE)
 	var rails:=_choice(CARMINE,VERMILION_RED,Color("ab1d46"))
 	for s in SIDES:
+		if rank>=3: _spider_leg(s*90.,frame,trim,rails)
 		_spider_leg(s*43.,frame,trim,rails)
 		_spider_leg(s*137.,frame,trim,rails)
 	joint(J.BODY)
@@ -551,6 +597,16 @@ func _rail_walker() -> void:
 			Vector3(s*9.11,34.71,-13.61)],2.71,1.91,frame,FE,.74)
 		link(Vector3(s*8.71,30.41,-10.31),Vector3(s*9.11,35.11,-13.41),2.11,1.31,rails,ENAMEL)
 		if rank>=2:
+			var mount:=Vector3(s*(11.41+mini(3,rank)*1.14),26.77,-8.31)
+			box(mount.x,mount.y,mount.z,8.47,2.44,6.47,frame,FE)
+			box(mount.x+s*3.71,mount.y,mount.z,1.71,2.61,4.41,rails,ENAMEL)
+			for i in range(mini(rank,3)):
+				push(Vector3(s*(12.91+2.61*i),27.41,-6.41-i*1.74),Vector3(-24,0,-21*s))
+				var h:=7.71+rank-i*1.64
+				box(0,h*.37,0,2.11,h,5.81,frame,FE)
+				box(0,h*.47,2.8,1.67,h*.76,1.17,rails,ENAMEL)
+				box(0,h*.9,-.21,2.11,1.11,4.24,trim,ENAMEL)
+				pop()
 			push(Vector3(s*11.11,26.41,5.11),Vector3(0,s*90,0))
 			for i in 3:
 				box(1.81*(i-1),0,1.91,1.41,5.71,3.31,GREY,FE,Vector3(0,0,11))
@@ -591,13 +647,17 @@ func _spider_leg(turn:float,frame:Color,trim:Color,red:Color) -> void:
 	box(0,1.41,0,6.71,3.71,11.11,frame,FE)
 	box(0,3.31,-2.91,6.81,1.41,4.41,red,ENAMEL)
 	box(0,4.11,-2.91,5.11,.41,.61,MAROON,FE)
+	box(0,4.19,-3.81,5.87,.37,.47,Color("fe654f"),LIT)
 	for s in SIDES: box(1.71*s,2.41,-5.61,2.61,1.67,4.71,trim,ENAMEL,Vector3(-14,0,0))
 	box(0,3.31,2.41,5.41,.81,4.41,GREY,FE)
 	for t in SIDES: box(1.71*t,3.81,3.71,.91,.41,.91,PLATE,FE)
 	pop()
 	mask(0,4.11,26.61,6.41,6.61,4.41,1.41,frame,FE)
 	box(0,4.31,28.91,2.11,4.71,1.11,red,LIT)
-	box(0,4.31,29.47,.81,3.71,.61,VERMILION_RED,CORE)
+	box(0,4.31,29.47,.86,3.71,.61,Color("ff8876"),CORE)
+	for side in SIDES:
+		box(2.16*side,4.38,28.94,1.04,4.13,.84,trim,ENAMEL)
+		box(2.16*side,6.43,28.94,1.15,.56,.891,GREY,FE)
 	slab(0,1.11,26.61,7.41,2.21,7.71,1.71,PLATE,FE)
 	box(0,1.11,30.31,4.67,1.91,.61,GREY,FE)
 	pop()
@@ -637,13 +697,18 @@ func _rail_pair(x:float,r:float,red:Color,trim:Color) -> void:
 	_sensor(Vector3(0,0,7.11),r*.47,VERMILION_RED)
 	box(0,0,(d+6.)*.5,.81,.81,d-4.11,Color("fa1031"),CORE)
 	box(0,0,(d+6.)*.5,.37,.37,d-3.91,Color("ffc9c7"),CORE)
-	for i in 5:
-		ring(0,0,9.11+i*2.71,1.11+.17*i,.31,.54,VERMILION_RED,LIT,8)
+	for i in range(2+mini(rank,3)):
+		ring(0,0,10.11+i*3.51,1.28+.17*i,.41,.74,VERMILION_RED,LIT,6)
 	tip(Vector3(0,0,d+.11))
 	joint(J.RAIL_FIELD)
 	for s in SIDES:
 		var y:float=s*r*1.01
 		box(0,y,d*.54,r*1.11,2.21,d,PLATE,FE)
+		for t in SIDES:
+			for i in range(mini(4,1+rank)):
+				var z:=11.41+i*3.73
+				box(t*r*.69,y,z,1.11,3.11,2.71,red,ENAMEL,Vector3(s*17,0,0))
+				box(t*(r*.69+.67),y,z,.39,1.11,1.43,VERMILION_RED,LIT)
 		box(0,y+s*1.41,d*.57,r*.91,1.41,d-.61,red,ENAMEL)
 		for t in SIDES:
 			box(r*.61*t,y,d*.61,.81,1.61,d*.81,LIP,FE)
@@ -702,6 +767,21 @@ func _howitzer() -> void:
 	pop()
 	for s in SIDES:
 		joint(J.BODY)
+		# The ram is framed by a split mantlet. The top armour opens over
+		# the ammunition racks while the barrel has room to pitch.
+		push(Vector3(s*10.67,26.41,7.41),Vector3(-24,0,-s*7))
+		box(0,0,0,3.97,9.31,7.41,green,ENAMEL)
+		box(0,.71,3.71,3.31,5.91,1.11,LODEN,FE)
+		for i in 3:
+			box(0,2.61-i*1.71,4.4,2.41,.91,.61,trim if i==0 else coat,BR)
+		pop()
+		if rank>=2:
+			push(Vector3(s*14.11,31.81,-6.41),Vector3(0,0,17*s if rank==2 else 41*s))
+			box(s*2.61,0,0,8.31,2.61,17.71,LODEN,FE)
+			for i in 3:
+				box(s*2.81,1.31,5.41*(i-1),7.71,1.47,4.91,coat,ENAMEL)
+				box(s*5.41,2.11,5.41*(i-1),.97,.47,4.31,trim,BR)
+			pop()
 		_shell_case(s,green,coat,trim)
 		mask(s*8.41,19.67,9.71,6.71,5.47,5.31,1.41,green,ENAMEL)
 		box(s*10.41,18.41,7.61,3.61,4.41,5.67,trim,BR)
@@ -752,8 +832,9 @@ func _shell_case(s:float,green:Color,coat:Color,trim:Color) -> void:
 	for k in SIDES:
 		box(7.41*k,0,3.91,1.67,10.41,1.91,green,ENAMEL)
 		_bolt_head(Vector3(7.41*k,3.91,5.11),1.17,PLATE)
-	for i in 3:
-		push(Vector3(4.11*(i-1),0,5.41))
+	var n:=2 if rank==1 else 3
+	for i in n:
+		push(Vector3(4.11*(i-(n-1)*.5),0,5.41))
 		for j in 4:
 			var w:float=[3.67,3.41,3.71,3.11][j]
 			var h:float=[2.11,4.11,1.11,1.17][j]
@@ -827,7 +908,6 @@ func _gun_tube(x:float,r:float,green:Color,coat:Color,trim:Color) -> void:
 	ring(0,0,d*.77,r*.81,.34*r,d*.47,PLATE,FE,12)
 	ring(0,0,d,r*.87,.27*r,2.81,LODEN,ENAMEL,12)
 	mask(0,0,d-.41,1.57*r,1.57*r,1.41,r*.31,CARBON,FE)
-	tip(Vector3(0,0,d+1.41))
 	# Two broad brass bands wrap a hollow, nearly cylindrical muzzle.
 	# The dark insert sits behind its lip so the bore reads from the side.
 	joint(J.CHARGE_RAM)
@@ -837,4 +917,5 @@ func _gun_tube(x:float,r:float,green:Color,coat:Color,trim:Color) -> void:
 	ring(0,0,d+9.97,r*.67,r*.24,.37,trim.lightened(.23),BR,12)
 	ring(0,0,d+8.21,r*.54,r*.077,3.41,CARBON,FE,12)
 	mask(0,0,d+6.41,r*1.23,r*1.23,.61,r*.24,Color("080914"))
+	tip(Vector3(0,0,d+10.18))
 	pop()

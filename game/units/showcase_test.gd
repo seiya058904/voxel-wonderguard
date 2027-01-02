@@ -44,6 +44,7 @@ func _run() -> void:
 		await _capture(args)
 	else:
 		_full_repertoire()
+		_check_effects()
 		_check_player()
 		print("demo_count=", demos, " shots=", shots, " impacts=", impacts,
 			" kills=", kills, " pulses=", pulses, " signatures=", signatures, " breakers=", breakers,
@@ -117,6 +118,32 @@ func _commander(trial: Showcase, event: Dictionary, skin: int, label: String) ->
 			4: _require(runner.hp > runner.max_hp * .6, label + " unhealed escort")
 			7: _require(runner.fragile > 0., label + " unlit escort")
 
+func _check_effects() -> void:
+	stage.choose(false, 0, 0)
+	stage.set_showcase(true, listener, 0, true)
+	var fx := stage._effects
+	var tower := stage._match.towers[0]
+	var layer := stage.actors._layers[0]
+	var portable := layer.portable(Color(512.05, .3, -1., .4))
+	_require(is_equal_approx(portable.r + (-1. - portable.b) * 8., 512.05) and portable.r < 8., "Portable joint clock")
+	var foe := stage.actors._enemies[stage._match.enemies[0].id]
+	var fracture := foe.batch.portable(Color(40., 1., -4095.66, 0.))
+	_require((int(-fracture.b) - 1) % 8 == 6 and -fracture.b < 65. and fposmod(-fracture.b, 1.) > .6, "Portable fracture cause and age")
+	fx.consume([{"type":"upgrade","id":tower.id,"kind":tower.kind,"pos":tower.pos,"level":4,"branch":2}])
+	_require(fx.halos._count >= 3 and stage.actors._towers[tower.id].action > 0., "Missing assembly")
+	fx.clear()
+	fx.advance(512.05, [])
+	for cycle in 2:
+		fx._arc(Vector3.UP, Vector3.RIGHT, .06, fx.BLUE, 0.)
+		_require(fx.ribbons._count == 1 and is_equal_approx(float(fx.ribbons.mat.get_shader_parameter("moment")), fx.clock), "Late first discharge")
+		fx.advance(.31, [])
+		_require(fx.ribbons._count == 0, "Expired discharge")
+	fx.ammo.shoot(fx.Ammunition.THORN, Vector3.UP, Vector3.RIGHT, fx.clock, .2, 1.)
+	var pool = fx.ammo.parts[fx.Ammunition.THORN]
+	_require(is_equal_approx(float(pool.mat.get_shader_parameter("moment")), fx.clock), "Late first projectile")
+	stage.set_showcase(false, listener, 0, true)
+	stage.hide_model()
+
 func _check_player() -> void:
 	for foe in [false, true]:
 		for idx in 7 if foe else 6:
@@ -126,6 +153,9 @@ func _check_player() -> void:
 				stage.choose(foe, idx, skin, 0 if foe else 4)
 				stage.set_showcase(true, listener, skin % 4, skin % 2 == 0)
 				_require(stage.showcase and stage.size == Turntable.ACTION_SIZE, "Action viewport size")
+				if not foe:
+					var pad: Vector2 = stage._match.towers[0].pos
+					_require(stage._plinth.position.is_equal_approx(Vector3(pad.x, 0., pad.y)), "Tower is off the plinth")
 				var before := listener.calls
 				for frame in 148:
 					stage.update(1.0 / 30.0)

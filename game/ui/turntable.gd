@@ -193,7 +193,6 @@ func _open_stage()->void:
 	eye.environment.fog_enabled=true
 	_arena.visible=true
 	_plinth.visible=not foe
-	_plinth.position=Vector3(Showcase.PAD.x,0,Showcase.PAD.y)
 	_plinth.scale=Vector3.ONE
 	zoom=1.
 	_angle_bias=0.
@@ -266,6 +265,10 @@ func _restart()->void:
 	_effects.clear()
 	actors.clear()
 	_match.play(_unit,foe)
+	if not foe:
+		# A two-sided weapon needs a different lane for its rear shot.
+		var pad:Vector2=_match.towers[0].pos
+		_plinth.position=Vector3(pad.x,0.,pad.y)
 	actors.sync(_match.towers,_match.enemies,0.)
 
 func _action(dt:float)->void:

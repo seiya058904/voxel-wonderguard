@@ -10,7 +10,6 @@
 <meta property="og:image" content="https://seiya058904.github.io/voxel-wonderguard/cover.jpg">
 <meta property="og:type" content="website">
 <link rel="icon" href="icon.png">
-<link rel="preload" as="image" href="cover.jpg">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#091b30;color:#fff8e4;font:16px "Microsoft YaHei","PingFang SC",sans-serif;overflow:hidden;overscroll-behavior:none}
@@ -64,6 +63,7 @@ const earlyFetch = {
 const config=@@CONFIG@@
 config.canvasResizePolicy=0
 const programURL=""
+const openingPrograms=0
 const total=@@ENGINE_BYTES@@+@@PACK_BYTES@@
 const label=document.querySelector("#progress"),bar=document.querySelector("#fill")
 const field=document.querySelector("#canvas"),cover=document.querySelector("#cover"),rotate=document.querySelector("#rotate")
@@ -164,7 +164,11 @@ async function play(){
  try{
   const data=unpackExact(earlyFetch.worlds||fetch("worlds.bin?v=@@REV@@"),config.fileSizes["index.pck"],n=>packed+=n)
    .then(bytes=>game.preloadFile(bytes,"index.pck"))
-  await Promise.all([game.init(config.executable),data,wonderPrograms.load(programURL)])
+  const shaders=wonderPrograms.load(programURL).then(()=>wonderPrograms.prepare(field,openingPrograms,(n,count)=>{
+   if(!failed && packed+engineBytes>=total)label.textContent="正在点亮第一座岛　"+Math.floor(n*100/count)+"%"
+  },mobile.matches || navigator.deviceMemory<=4))
+  await Promise.all([game.init(config.executable),data,shaders])
+  if(failed)return
   await game.start({args:["--main-pack","index.pck",...config.args]})
   if(!failed)label.textContent="正在展开晴日水车谷"
   function ready(){

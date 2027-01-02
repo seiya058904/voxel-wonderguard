@@ -34,17 +34,33 @@ void fragment() {
 		float frost = 1.0-smoothstep(0.65-aa,0.65+aa,r);
 		ground = mix(tone,vec3(0.787,0.547,0.354)*(1.0-gap*0.243),frost);
 		etch += line(r-0.637,0.014,aa);
+		// The enamel sun has long gilt rays between the dark hour lines.
+		float rays = line(abs(sin(a*6.0))*r,.054,aa*6.)*line(r-.36,.173,aa);
+		compass = max(rays,1.-smoothstep(.214-aa,.214+aa,r));
+		ground = mix(ground,vec3(.204,.089,.054),line(r-.248,.011,aa));
 	} else if (pattern > 1.5) {
-		etch += line(spokes*r,0.051,aa*4.0)*line(r-0.563,0.17,aa);
-		compass *= 0.374;
+		// A lapis moon-phase dial. The crescent and stars lie flush
+		// with the floor, leaving every possible tower position unchanged.
+		float moon = 1.-smoothstep(.362-aa,.362+aa,r);
+		float cut = smoothstep(.318-aa,.318+aa,length(UV-vec2(.163,-.106)));
+		ground = mix(ground,vec3(.035,.067,.194),moon);
+		compass = moon*cut+line(r-.469,.008,aa);
+		vec2 star = abs(UV-vec2(.187,-.121));
+		etch += line(min(star.x,star.y)+.29*max(star.x,star.y),.037,aa);
+		etch += line(length(UV-vec2(.069,.041)),.032,aa);
+		etch += line(length(UV-vec2(.033,-.177)),.019,aa);
+		seam *= 1.-moon;
 	} else if (pattern > 0.5) {
 		// A miniature chart with pinprick stars and off-centre moon
 		// paths, engraved flush with the walkable metal.
 		etch *= 1.0-smoothstep(0.0,1.0,0.82-r);
 		etch += line(length(UV+vec2(-0.041,0.09))-0.583,0.006,aa);
 		etch += line(length(UV+vec2(0.063,0.041))-0.442,0.003,aa);
-		etch += line(length(UV-vec2(0.347,0.412)),0.058,aa);
-		etch += line(length(UV-vec2(-0.493,-0.17)),0.042,aa);
+		vec2 orbit = vec2(cos(moment*.154),sin(moment*.154));
+		etch += line(length(UV-.583*orbit-vec2(.041,-.09)),.072,aa);
+		etch += line(length(UV+.442*orbit.yx+vec2(.063,.041)),.052,aa);
+		compass = line(abs(sin(a*3.))*r,.017,aa*3.)*line(r-.148,.13,aa)
+			+line(r-.168,.037,aa)+line(r,.087,aa);
 	}
 	float brass = clamp(plated+etch+compass,0.0,1.0);
 	float facet = step(0.0,sin(8.0*a));

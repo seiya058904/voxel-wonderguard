@@ -133,6 +133,16 @@ func _cards() -> void:
 		ring(0,0,0,3.,.91,1.74,GOLD,BR)
 		for i in 3:box(0,0,0,.84,6.,1.34,COPPER,BR,Vector3(0,0,60*i))
 		pop()
+	joint(J.BODY)
+	# Rolling shutter and ornamental arch above the dealing slot.
+	for s in SIDES:
+		strip([Vector3(8.41*s,21.,4.11),Vector3(6.41*s,25.41,4.11),Vector3(0,27.41,4.11)],
+			2.71,3.11,SOOT,FE)
+		strip([Vector3(8.41*s,21.,5.71),Vector3(6.41*s,25.41,5.71),Vector3(0,27.41,5.71)],
+			.94,1.11,GILT,BR)
+		for j in range(1+mini(rank,3)):
+			box(s*(8.11+j*1.41),24.71+j*.87,3.11,1.47,3.11,1.71,lacquer)
+	motif([".xx.xx.","xxxxxxx","xxxxxxx",".xxxxx.","..xxx..","...x..."],Vector3(0,25.91,6.41),.84,1.31,RUBY,ENAMEL)
 	joint(J.WIND_KEY,Vector3(0,21.17,6.34))
 	for i in range(-3,4):
 		var tint:=IVORY if i%2==0 else (lacquer if absi(i)==1 else SOOT)
@@ -143,7 +153,7 @@ func _cards() -> void:
 		_card(Vector3.ZERO,.69 if path==1 else .94,suit)
 		tip(Vector3(0,-5.74,0))
 		pop()
-	var n:=5 if path==1 else (3 if path==2 else 4)
+	var n:=5 if path==1 else (3 if path==2 else 2+mini(rank,2))
 	for i in n:
 		var x:=i-(n-1)*.5
 		var a:=x*(27. if path!=2 else 38.)
@@ -242,17 +252,24 @@ func _hat() -> void:
 	mask(0,35.71,-7.,4.14,4.11,2.17,1.,MILK,GLAZE)
 	box(-.71,36.41,-8.11,1.71,1.67,.74,PEARL,GLAZE)
 	for s in SIDES:
-		_bead_eye(s*3.41,40.81,5.41,2.47,SOOT)
+		joint(J.BUTTON_EYE,Vector3(s*3.41,40.81,5.41))
+		_bead_eye(s*3.41,40.81,5.41,3.11,SOOT)
+		joint(J.BODY)
 		mask(s*4.41,38.71,5.67,2.47,1.17,.77,.41,BLUSH)
 		box(s*1.87,35.41,5.,2.87,2.47,1.64,band,ENAMEL,Vector3(0,0,14.*s))
 		push(Vector3(s*3.,43.,-1.),Vector3(-8.,0.,-s*(23.+rank*1.74)))
 		joint(J.PORCELAIN_EAR)
 		mask(0,6.,0,5.11,14.47,3.31,1.27,MILK,GLAZE)
+		mask(0,12.11,0,4.41,4.91,3.11,1.11,PEARL,GLAZE)
+		mask(0,11.71,1.61,2.41,3.11,.91,.71,BLUSH)
 		mask(0,6.,1.71,2.87,10.41,.91,1.17,BLUSH)
 		pop()
 		joint(J.FLING,Vector3(3.*s,34.,2.))
 		link(Vector3(3.*s,34.,2.),Vector3(7.*s,37.,5.),2.61,2.74,MILK,GLAZE)
 		_oval(Vector3(7.*s,37.,5.),Vector3(3.44,3.11,3.74),PEARL,GLAZE)
+		if rank>=2:
+			box(5.61*s,35.41,3.11,3.71,3.71,3.91,band,ENAMEL,Vector3(0,0,s*21))
+			_stud(5.61*s,35.74,5.11,1.71)
 		if s>0 or path==1:
 			link(Vector3(s*6.47,36.,5.),Vector3(s*11.,44.,7.),1.04,1.04,GOLD,BR)
 			_star(Vector3(11.*s,44.,7.),.87,GILT,BR)
@@ -347,9 +364,11 @@ func _snow() -> void:
 	ring(0,0,1.34,6.14,.71,1.04,glass,GLAZE,12)
 	_flake(Vector3(0,0,1.74),5.41)
 	for s in SIDES:
+		joint(J.BODY)
 		_stud(0,s*6.91,1.94,1.71,GILT)
 		_sparkle(Vector3(s*9.,0,-1.41),glass,1.37)
 	pop()
+	joint(J.BODY)
 	for i in range(-1,2):
 		push(Vector3.ZERO,Vector3(0,i*32.-24.,0))
 		for j in range(-6,10):
@@ -360,8 +379,30 @@ func _snow() -> void:
 				if (s<0. and i>0) or (s>0. and i<0):continue
 				box(x*s,y,0,.94 if i else 1.31,2.87,1.21,glass if j%3 else ICE,GLAZE,Vector3(0,0,s*rad_to_deg(a)))
 		pop()
-	for j in 4:
-		box(-10.+j,6.+j,.47,1.31,2.74,1.11,MILK,EYE,Vector3(0,0,-28.))
+	# Two meridians frame the city through a clear front opening. Their
+	# highlights stay rigid while the snow moves freely inside.
+	for s in SIDES:
+		push(Vector3.ZERO,Vector3(0,-s*38.,0))
+		var points:Array[Vector3]=[]
+		for i in range(-5,11):
+			var a:=PI*i/20.
+			points.append(Vector3(15.81*s*cos(a),15.81*sin(a),0))
+		strip(points,.97,1.07,glass,CUT,.57)
+		for i in [1,6,11]:
+			var q:=points[i]
+			box(q.x,q.y,q.z,1.14,1.14,1.41,ICE,GLAZE,Vector3(0,0,45))
+		pop()
+		if rank>=2:
+			var highlights:Array[Vector3]=[]
+			for i in 7:
+				var a:=.39+.14*i
+				highlights.append(Vector3(s*11.71*cos(a),15.74*sin(a),10.41*cos(a)))
+			strip(highlights,.91,1.11,MILK,EYE,.41)
+	for i in range(2+rank):
+		var a:=i*1.61
+		var y:=12.11-i*2.47
+		var r:=sqrt(14.71*14.71-y*y)
+		box(sin(a)*r,y,cos(a)*r,1.11,1.24,1.11,MILK,EYE,Vector3(0,0,45))
 	for i in range(rank+4):
 		var a:=i*2.31
 		_sparkle(Vector3(11.47*cos(a),-7.31+i*1.77,10.14*sin(a)),MILK,.77)
@@ -372,14 +413,23 @@ func _snow() -> void:
 	for i in 5:box(0,23.44-i*.51,6.+i*1.37,4.,1.07,1.47,ICE,GLAZE)
 	for i in range(-mini(rank,2),mini(rank,2)+1):
 		var x:=i*4.21
-		var height:=13.41-absf(i)*3.37
+		var height:=11.21+1.41*mini(rank,3)-absf(i)*3.37
 		var z:=(-.41 if i==0 else 1.71)
 		mask(x,23.31+height*.5,z,5.31,height,5.11,1.21,CHROME,GLAZE)
+		for s in SIDES:
+			box(x+1.71*s,21.71+height*.61,z+2.37,.71,1.71,1.04,HONEY,LIT)
+			box(x+1.71*s,22.11+height*.31,z+2.37,.71,1.71,1.04,HONEY,LIT)
 		mask(x,21.41+height,z+2.61,1.81,3.34,.87,.51,HONEY,LIT)
 		for j in 3:
 			var d:=5.74-j*1.64
 			slab(x,23.44+height+1.71*j,z,d,1.94,d,.47,paint if j>0 else MILK,GLAZE)
 		box(x,28.61+height,z,.67,2.77,.64,GILT,BR)
+	for s in SIDES:
+		for i in mini(rank,3):
+			var u:=Vector3(10.11*s,24.47,-i*3.31)
+			box(u.x,u.y+i*.91,u.z,3.71,3.11+i*1.41,3.41,paint,GLAZE)
+			box(u.x,u.y+1.71+i*1.61,u.z,3.81,1.17,3.61,ICE,GLAZE)
+			box(u.x,u.y+2.91+i*1.61,u.z,1.91,1.61,1.87,MILK,GLAZE)
 	mask(0,27.,5.,7.,7.47,4.31,1.44,ICE,GLAZE)
 	mask(0,26.41,7.31,3.11,5.47,.77,1.,FIRE,CUT)
 	for j in 5:box(0,23.71-.59*j,7.41+j*1.31,4.31,1.14,1.54,ICE,GLAZE)
@@ -463,6 +513,14 @@ func _hoops() -> void:
 				box(0,r,0,3.14,3.17,3.47,GOLD,BR)
 			else:
 				box(0,r,0,1.41,2.87,3.11,GOLD,BR)
+			if i==0:
+				box(0,r+1.11,0,2.91,1.71,2.71,GILT,BR)
+				if rank>=2 and j%2==0:
+					box(0,r+3.11,0,3.74,3.71,2.71,GOLD,BR,Vector3(0,0,45))
+					box(0,r+3.11,1.41,2.61,2.61,1.31,ruby,CUT,Vector3(0,0,45))
+				if rank>=3 and j%2:
+					for s in SIDES:
+						link(Vector3(s*2.61,r,0),Vector3(0,r+4.11,0),.97,1.31,GILT,BR)
 			if rank>=3 and i==0:box(0,r+1.77,0,1.64,1.74,1.71,bright,CUT,Vector3(0,0,45))
 			pop()
 		pop()
@@ -551,6 +609,13 @@ func _kaleidoscope() -> void:
 		mask(0,12.,-7.,4.11,4.11,12.,1.11,tint)
 		for z in [-11.71,-6.11,-1.47]:ring(0,12.,z,2.44,1.,1.41,GOLD,BR)
 		box(0,12.,-.91,2.47,2.47,1.14,SKY,CUT)
+	# Faceted sight rails carried over the two shoulders of the rotating drum.
+	for s in SIDES:
+		strip([Vector3(6.71*s,3.71,-8.41),Vector3(9.41*s,7.11,-4.11),Vector3(9.41*s,7.11,6.41),
+			Vector3(s*6.71,4.11,11.71)],1.71,1.61,GILT,BR)
+		for i in range(1+mini(rank,3)):
+			var p:=Vector3(s*9.41,7.11,-3.41+i*3.41)
+			_jewel(p,1.81,rainbow[i])
 	var radius:=9.17+rank*.61
 	mask(0,0,12.,radius*1.91,radius*1.91,3.47,radius*.47,tint,BR)
 	ring(0,0,14.,radius,2.11,3.11,GOLD,BR,8)
@@ -560,11 +625,12 @@ func _kaleidoscope() -> void:
 		push(Vector3.ZERO,Vector3(0,0,i*45.))
 		var hue:Color=rainbow[(i+(2 if path==1 else 0))%8]
 		for j in 5:
-			var size:=1.41+j*1.34
-			box(0,(j+.67)*radius*.174,14.,size,2.11,.87,hue.darkened(.36),GLAZE)
-			var petal:=minf(4.11,1.44*(1+mini(j,4-j)))
+			var size:=1.21+j*1.31
+			box(0,(j+.67)*radius*.174,14.,size,2.11,.87,hue.darkened(.51),GLAZE)
+			var petal:=minf(6.11,1.27*(1+j))
 			box(0,(j+.61)*radius*.174,14.61,petal,2.11,1.17,hue,CUT)
-			box(-.25*petal,(j+.61)*radius*.174,15.21,.47*petal,2.11,.41,hue.lightened(.14),GLAZE)
+			box(-.25*petal,(j+.61)*radius*.174,15.21,.41*petal,2.11,.41,hue.lightened(.14),GLAZE)
+			if j>0:box(.51*petal,(j+.61)*radius*.174,15.21,.47,2.31,.57,SOOT,FE,Vector3(0,0,-17))
 		if i%2==0 or rank>=3:_jewel(Vector3(0,radius,15.14),2.17 if i%2==0 else 1.44,hue)
 		if path==1:box(0,radius+2.,13.41,3.,4.,2.,hue,CUT,Vector3(0,0,45))
 		pop()
@@ -596,7 +662,7 @@ func _rose(r:float,tint:Color,thorn:bool)->void:
 	# Three offset spirals, from the curled crimson lip into a dark heart.
 	for tier in 3:
 		var n:=7-tier
-		var pigment:=tint.darkened(.28*tier)
+		var pigment:=tint.darkened(.19*tier)
 		if thorn and tier==2:pigment=SOOT
 		var width:=r*(.91-.23*tier)
 		for i in n:
@@ -605,7 +671,8 @@ func _rose(r:float,tint:Color,thorn:bool)->void:
 			push(Vector3(0,y,.31*tier*r),Vector3(29.-11.*tier,0,-12.))
 			box(0,0,0,width,r*.63,r*.39,pigment,ENAMEL)
 			box(0,.23*r,.17*r,.91*width,.37*r,.23*r,pigment.lightened(.09),ENAMEL)
-			box(0,.41*r,.27*r,.64*width,.14*r,.17*r,pigment.lightened(.21),GLAZE)
+			box(0,.41*r,.27*r,.64*width,.14*r,.17*r,pigment.lightened(.17),GLAZE)
+			box(width*.34,.17*r,.24*r,.27*width,.47*r,.17*r,pigment.darkened(.16),ENAMEL,Vector3(0,0,17))
 			pop()
 			pop()
 	_gem(Vector3(0,0,.84*r),.14*r,POPPY if thorn else GILT)
@@ -693,6 +760,14 @@ func _roses() -> void:
 			var point:=Vector3(sin(k*.77)*2.14,height*(.34+k*.041),cos(k*.77)*2.14)
 			link(prev,point,.77,.87,GILT,BR)
 			prev=point
+		for k in SIDES:
+			var p:=Vector3(0,height*.57,0)
+			var tip_at:=Vector3(k*6.71,height*.81,0)
+			strip([p,Vector3(3.71*k,height*.61,0),tip_at],1.31,1.11,GILT,BR,.37)
+			_leaf(tip_at,k*41.,3.74)
+			if rank>=3:
+				link(tip_at,tip_at+Vector3(k*1.47,3.41,0),1.11,.74,GILT,BR)
+				mask(7.71*k,height*.81+3.11,0,3.11,4.11,2.71,.91,bloom,ENAMEL)
 		for k in SIDES:_leaf(Vector3(k*3.17,height-2.,0),k*27.,2.97)
 		push(Vector3(0,height+4.11,1.),Vector3(-34.,0,0))
 		_rose(8.41 if path else (6.71 if count==1 else 5.41),bloom,path!=0)

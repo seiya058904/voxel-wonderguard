@@ -27,6 +27,8 @@ var paper_mat := ShaderMaterial.new()
 var folded := Faces.new()
 var flock: Array[MeshInstance3D] = []
 var drifting: Node3D
+var minute: Node3D
+var dial_frame := Transform3D.IDENTITY
 
 func _draw(_torrent: Material) -> void:
 	tabletop(DESK,false)
@@ -45,6 +47,8 @@ func animate(t: float) -> void:
 	super.animate(t)
 	if twist:
 		twist.rotation.z = t * 0.633 + 0.318
+	if minute:
+		minute.transform = dial_frame*Transform3D(Basis(Vector3.UP,-.803-t*TAU/60.),Vector3.ZERO)
 	for i in flock.size():
 		var angle := t*0.317 - i*0.217
 		var p := Vector3(8.333 + sin(angle)*3.471,1.769+i*0.343+0.178*cos(t*2.671+i),
@@ -127,6 +131,20 @@ func _stack() -> void:
 		blocks.box(lip+Vector3(0,-0.197,0.201),Vector3(0.641,0.368,0.063),wax)
 		blocks.box(lip+Vector3(0,-0.337,0.201),Vector3(0.437,0.437,0.062),wax,Basis(Vector3.BACK,PI*0.25))
 		flat_star(lip+Vector3(0,-0.233,0.258),0.286,GOLD)
+		# The gilt braid runs around each heraldic tab. Two long silk
+		# tails hang down the page block either side of the ink spill.
+		for s: float in [-1.,1.]:
+			blocks.box(lip+Vector3(.28*s,-.229,.241),Vector3(.041,.341,.021),GOLD)
+			blocks.box(lip+Vector3(.14*s,-.502,.239),Vector3(.036,.39,.022),GOLD,Basis(Vector3.BACK,-.785*s))
+		if absf(x)<4.:
+			for k in 9:
+				var y := -.692-k*(.099 if j==4 else .063)
+				var w := .43-.071*maxi(0,k-5)
+				blocks.sway = .009*k
+				var p := lip+Vector3(.052*sin(k*.87),y,.235+.041*k)
+				blocks.box(p,Vector3(w,.129,.071),wax)
+				blocks.box(p+Vector3.BACK*.042,Vector3(w*.28,.134,.031),GOLD)
+			blocks.sway = 0.
 	for x in [-1,1]:
 		blocks.put(x*15.571,-1.566,0,0.143,0.153,16.481,LEATHER)
 		blocks.put(x*15.649,-1.53,0,0.032,0.033,15.979,GOLD)
@@ -317,11 +335,46 @@ func _castle() -> void:
 		Vector4(-3.131,0.278,0.551,1.913),Vector4(-1.497,0.913,0.54,2.566),
 		Vector4(1.444,0.834,0.557,2.744),Vector4(3.039,-0.116,0.534,2.173),
 		Vector4(-2.42,-0.88,0.549,3.218),Vector4(2.131,-0.941,0.456,3.336),
-		Vector4(-0.638,-0.69,0.754,3.218),Vector4(0.697,-0.479,0.537,3.164)
+		Vector4(-0.638,-0.69,0.754,3.872),Vector4(0.697,-0.479,0.537,3.164)
 	]:
 		_turret(t.x,t.y,t.z,t.w)
+	_belfry()
 	blocks.frame = Transform3D.IDENTITY
 	accent(citadel*Vector3(0,1.327,2.29),2.67,2.611,Color("ffb632"))
+
+func _belfry() -> void:
+	# A little illuminated clock over the drawbridge, backed by the tallest
+	# red steeple. The blue face echoes the poured ink crossing the page.
+	var wall := blocks.frame
+	for i in range(-4,5):
+		var h := 1.35-.198*absi(i)
+		blocks.put(.213*i,2.26+h*.5,.774,.215,h,.439,CREAM)
+		blocks.put(.213*i,2.26+h,.774,.219,.137,.617,CLARET)
+		blocks.put(.213*i,2.34+h,.794,.218,.052,.624,GOLD)
+	blocks.frame = wall*Transform3D(Basis(Vector3.RIGHT,PI*.5),Vector3(0,2.872,1.147))
+	disk(Vector3.ZERO,.564,.308,LEATHER)
+	disk(Vector3.UP*.182,.521,.108,GOLD)
+	disk(Vector3.UP*.253,.452,.08,LAPIS)
+	for j in 12:
+		var axis := Basis(Vector3.UP,j*TAU/12.)
+		blocks.box(axis*Vector3(0,.306,-.373),Vector3(.046,.043,.093),IVORY,axis)
+	blocks.beam(Vector3.UP*.331,Vector3(-.156,.331,-.192),.073,.049,GOLD)
+	dial_frame = blocks.frame
+	var hand := Voxels.new()
+	hand.put(0,.369,-.122,.063,.051,.464,GOLD)
+	hand.put(0,.381,-.291,.093,.061,.087,IVORY,Basis(Vector3.UP,.785))
+	minute = hand.attach(root,"Belfry minute hand",material,false)
+	disk(Vector3.UP*.402,.066,.082,IVORY,8)
+	blocks.frame = wall
+	for s: float in [-1.,1.]:
+		blocks.put(.811*s,1.774,1.284,.195,.813,.162,FIBRE)
+		blocks.put(.811*s,1.863,1.383,.117,.51,.069,LAPIS)
+		blocks.put(.811*s,1.836,1.433,.129,.134,.051,GOLD,Basis(Vector3.BACK,.785))
+		blocks.put(1.471*s,1.399,1.478,.749,.117,.174,GOLD)
+		blocks.put(1.471*s,1.089,1.461,.572,.617,.099,LAPIS)
+		flat_star(Vector3(1.471*s,1.149,1.532),.364,IVORY)
+		for k in 4:
+			blocks.put(1.471*s,.749-k*.081,1.459,.557-k*.131,.11,.126,INK if k else GOLD)
 
 func _turret(x: float, z: float, r: float, h: float) -> void:
 	var prev := blocks.frame

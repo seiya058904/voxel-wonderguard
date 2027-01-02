@@ -16,7 +16,7 @@ void vertex(){
 	kind=INSTANCE_CUSTOM.z;
 	force=INSTANCE_CUSTOM.w;
 	tint=vec3(MODEL_MATRIX[2].xy,INSTANCE_CUSTOM.x);
-	seed=mod(float(INSTANCE_ID),73.)*2.399963;
+	seed=mod(float(INSTANCE_ID),73.)*2.399963+mod(MODEL_MATRIX[2].z,16.)*7.31;
 	vec3 span=MODEL_MATRIX[0].xyz;
 	meters=length(span);
 	if(phase<0. || phase>=1. || INSTANCE_CUSTOM.y<=0. || meters<.015){
@@ -26,8 +26,35 @@ void vertex(){
 		vec3 chord=(VIEW_MATRIX*vec4(span,0.)).xyz;
 		vec2 side=normalize(vec2(-chord.y,chord.x)+vec2(.00001));
 		float width=MODEL_MATRIX[1].x;
-		vec2 quad=VERTEX.xy;
-		VERTEX=a+chord*(.5+quad.x);
+		vec3 quad=VERTEX;
+		float u=.5+quad.x;
+		VERTEX=a+chord*u;
+		if(kind>9.5){
+			float open=sin(PI*u)*(.17+.28*sin(phase*PI));
+			VERTEX.xy+=side*(kind<10.5?open:-open);
+			VERTEX.y+=.63*open;
+			width*=.74+.43*sin(PI*u);
+		}else if(kind>8.5){
+			// One discharge per real hop. Bind the two leaders to the same
+			// moving knots as the backbone, including when viewed end-on.
+			float lateral=MODEL_MATRIX[1].y;
+			float style=MODEL_MATRIX[1].z;
+			float knot=round(u*12.);
+			vec2 wobble=fract(vec2(.1031,.1241)*(seed+knot*2.33));
+			wobble=fract(wobble*(wobble.yx+21.51))*2.-1.;
+			wobble*=1.+.15*sin(phase*13.7+seed+knot);
+			float envelope=4.*u*(1.-u);
+			float swing=style<.5?0.:sin(u*(style<1.5?PI:2.*PI)+phase*2.2);
+			float bend=mix(wobble.x,swing,style<.5?0.:.59);
+			VERTEX.xy+=side*bend*lateral*envelope;
+			VERTEX.z+=wobble.y*lateral*envelope*.56;
+			float fork=abs(quad.z);
+			float tip=fork*sign(quad.z);
+			float reach=lateral*.94*tip;
+			VERTEX.xy+=side*reach*(1.5+.27*sin(18.*fork+seed));
+			VERTEX+=chord*fork*(.13+.03*sin(25.*fork+seed));
+			width*=(1.-.22*u)*(1.-.98*fork)*(1.-.37*phase);
+		}
 		VERTEX.xy+=side*width*quad.y;
 		VERTEX.z+=.014+width*.232;
 	}
@@ -43,7 +70,17 @@ void fragment(){
 	float soft;
 	float gain=1.;
 	vec3 out_rgb=tint;
-	if(kind<.5){
+	if(kind>8.5){
+		// A pressure wave races from junction to junction. The core stays
+		// legible between the first strike and its secondary discharge.
+		float aa=min(.22,fwidth(y)*.39);
+		float packet=1.-smoothstep(.01,.21,abs(x-(t-.31)*3.8));
+		hot=1.-smoothstep(.043,.174+aa,w);
+		soft=pow(max(0.,1.-w),2.5);
+		gain=.88+.19*cos(t*17.+seed)+.46*packet;
+		out_rgb=mix(tint,vec3(.87,.98,1.),.58*hot);
+		out_rgb*=1.24+packet*.68;
+	}else if(kind<.5){
 		// Electrical corona. Flicker the hairline, leave the branch points fixed.
 		float oscillate=sin(x*PI)*.08*sin(9.4*x-39.*t+seed);
 		w=abs(y+oscillate);

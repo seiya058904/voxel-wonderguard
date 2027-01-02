@@ -193,6 +193,11 @@ func _shell(under: Color, plate: Color, face: Color, edge: Color, gem: Color) ->
 	slab(0, 12.33, 0, 13.92, 3.33, 13.84, 3.27, face)
 	for i in 12:
 		push(Vector3.ZERO, Vector3(0, 15 + i * 30, 0))
+		if i%3!=1:
+			var h := 4.11+rank
+			link(Vector3(0,1.31,13.17),Vector3(0,h,15.11),3.71,2.61,plate)
+			box(.0,h,15.14,3.77,3.71,1.91,edge,BR,Vector3(0,0,45))
+			box(.0,h,16.17,2.47,2.47,1.41,gem,GEM,Vector3(0,0,45))
 		box(0., -.83, 14.96, 8.16, 1.76, 2.74, UMBER, BR)
 		box(0., 0., 15.21, 8.84, 1.81, 2.59, edge, BR)
 		box(.0, .67, 16.44, 7.44, .53, .61, IVORY, BR)
@@ -607,12 +612,17 @@ func _scarf(dye: Color, border: Color) -> void:
 		_scar_fall(Vector3(-4.47, 31.14 + .41 * s, .47), s, dye, border)
 
 func _egret_wings(plumage: Color, jade: Color) -> void:
-	var span := 7.67 + rank * 1.34 + (4.7 if path == 1 else 0.)
+	var span := 8.41 + rank * 1.61 + (4.7 if path == 1 else 0.)
 	for s: int in [-1, 1]:
 		var shoulder := Vector3(s * 4.41, 26.17, 1.61)
 		var elbow := Vector3(s * span, 25.81 + .68 * rank, s * 1.41 + 4.1)
 		var palm := Vector3(6.37, 26.83, 20.73) if s > 0 else Vector3(-.73, 27.77, 5.42)
 		joint(J.EGRET_PINION, shoulder)
+		var crest := elbow+Vector3(s*2.71,2.47,.0)
+		for i in range(2+mini(rank,3)):
+			var q := crest+Vector3(s*(3.71+i), 2.71-i*1.71, -4.71-i*.71)
+			_petal(elbow,q,2.41,plumage,PEARL,jade)
+			link(elbow+Vector3.UP*.71,q,.71,.74,GOLD_LEAF,BR)
 		link(shoulder, elbow, 4.63, 4.73, PEARL, PELT)
 		for j in 2:
 			var n := 7 if j == 0 else 5
@@ -802,10 +812,16 @@ func _canopy(heartwood: Color, rind: Color, vein: Color, colors: Array, rise: fl
 		strip([branch[1]+Vector3(.0,.0,.94), branch[2]+Vector3(.0,.0,1.11),branch[3]+Vector3(.0,.0,.93)], 1.64,1.47,rind,0,.71)
 		if i < 4:
 			var root := branch[2]
+			var shoot := p + Vector3(signf(p.x)*(5.41+rank),-2.11,3.11)
+			strip([root,shoot+Vector3(.0,-1.47,.0),shoot],1.71,1.41,rind,0,.57)
+			for j in 3:
+				var end := shoot+Vector3(signf(p.x)*(3.41-j*.61),1.11+j,1.91-j*1.77)
+				_leaf(shoot,end,2.47,colors[0],colors[1])
+			box(shoot.x,shoot.y-1.31,shoot.z,1.71,2.71,1.87,ORANGE)
 			var tip_wood := p + Vector3(signf(p.x)*5.41,-.31,1.01)
 			strip([root,root.lerp(tip_wood,.61)+Vector3(.41,-2.37,.37),tip_wood],1.91,2.,vein,0,.61)
 		joint(J.BOUGH, branch[2])
-		var f := 1.07 if i < 6 else .84
+		var f := (.97 if i < 6 else .81)+.041*rank
 		var w := (9.97 + 2.47 * sin(i * 3.77)) * f
 		var d := (10.63 + 1.37 * cos(i * 4.37)) * f
 		push(p, Vector3(.0, 7. * (i % 4), .0))
@@ -823,7 +839,7 @@ func _canopy(heartwood: Color, rind: Color, vein: Color, colors: Array, rise: fl
 			if k % 3 == 0:
 				box(x + cos(a) * 1.97, y+.34, z + sin(a) * 1.81, 1.63,1.81,1.79,colors[mini(4,c+1)])
 			if k % 5 == 0:
-				box(x * .61, y + 3.67, z * .47, 2.44, 1.99, 2.47, colors[4 if k==0 else 3])
+				box(x * .61, minf(y + 3.67, 5.11), z * .47, 2.44, 2.17, 2.47, colors[4 if k==0 else 3])
 			if k % 4 == 2:
 				var wisp := Vector3(x * .93, y - 1.31, z * .94)
 				var end := wisp + Vector3(.61,-2.74-(i+k)%3,1.04)
@@ -1155,6 +1171,12 @@ func _winter_vines(palette:Array,lift:float) -> void:
 func _nixie_head(palette:Array,skin:Color) -> void:
 	push(Vector3(.0,8.77,.0),Vector3(-3,9,1))
 	joint(J.NIXIE)
+	for s: int in [-1,1]:
+		for i in range(1+mini(rank,3)):
+			var p := Vector3(s*4.11,3.41-i*1.41,.31)
+			var end := p+Vector3(s*(4.11+i*.74),3.41-i*.61,-3.71)
+			_petal(p,end,2.31,palette[3],palette[5],ICE)
+			box(end.x,end.y,end.z,1.17,1.17,1.17,ICE,GEM,Vector3(0,0,45))
 	slab(.0,.0,.0,10.83,8.67,9.47,1.93,skin)
 	mask(.0,-.31,3.74,10.13,8.67,3.51,1.53,skin)
 	slab(.0,1.73,-1.31,12.23,8.31,9.77,2.31,palette[3])
@@ -1236,6 +1258,12 @@ func _sunflower() -> void:
 			joint(J.SUN_LEAF,start)
 			strip([start,start.lerp(end,.41)+Vector3(.0,-.93,.0),end],2.63,2.74,HERB,0,.34)
 			var f := start.lerp(end,.37)
+			var bud := f.lerp(end,.71)
+			for j in mini(rank,3):
+				var flower := bud+Vector3(s*(2.47+j*1.71),3.41+j*1.71,1.41-j*1.71)
+				link(bud,flower,.71,.91,FOREST)
+				box(flower.x,flower.y,flower.z,2.11,2.41,2.11,amber)
+				box(flower.x,flower.y+1.31,flower.z,1.47,.91,1.44,PEARL)
 			_petal(f,end+Vector3(s*3.11,-1.51,.0),6.47+i*1.17,FOREST,HERB,APPLE,1.33)
 			for j in 3:
 				var v := f.lerp(end,.23*j+.11)
@@ -1618,6 +1646,13 @@ func _cap_and_spectacles(cap:Color,body:Color,crown:Color,rise:float) -> void:
 	for i in 3+rank:
 		var p:=Vector3((i-1.41)*1.31,7.61,-1.03)
 		_leaf(p,p+Vector3((i-1.41)*3.11,4.74+1.71*(i%2),-2.17),3.71,FOREST,APPLE)
+	for s: int in [-1,1]:
+		var p := Vector3(s*width*.37,2.41,4.41)
+		strip([p,p+Vector3(s*4.11,.71,1.71),p+Vector3(s*5.11,-3.71,2.74)],1.41,1.41,FOREST,0,.71)
+		for i in range(2+mini(rank,3)):
+			var q := p+Vector3(s*(4.41+i*.61),-2.71-i*1.74,2.11)
+			box(q.x,q.y,q.z,2.41-i*.27,2.47,2.11,cap if i%2 else body,PELT)
+			box(q.x,q.y+.71,q.z+1.11,1.34,.71,.71,HONEY,BR)
 	_rosette(-3.41,8.91,4.11,1.43,PEARL,ORANGE)
 	if rank>=2:
 		for i in 2 if rank==2 else 4:

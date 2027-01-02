@@ -159,10 +159,10 @@ def play():
     tap(mid + 619, 87)
     tap(mid + 681, 90)
     tap(x, 444, 550)
-    tap(464, 90)
+    tap(376, 90)
     tap(288, 301, 950)  # map 9
     shot("maps")
-    tap(316, 90, 550)
+    tap(275, 90, 550)
     tap(289, 697, 850)
     saved(lambda s: s["phase"] == "ready" and not s["towers"])
     tap(mid - 421, 830 + extra)

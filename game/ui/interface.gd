@@ -1,5 +1,5 @@
 extends "res://ui/battle_hud.gd"
-const MOOD := ["燕麦田、樱花与一座转个不停的水车","沿着云海上的红桥，守住山门","在灯塔与冰隙之间拦截来客","翻开一本藏着城堡的立体书","在行星的光环下迎战","穿过甜点工坊，赶在汽笛响起前","跟着锦鲤游过云海，点亮两岸花灯","潜入珊瑚礁，守住海螺里的小灯火","在葵花风车下，守住花心的两道弯","矿车越过裂谷，两座桥头都要守","追着云鲸的邮袋，拦住回程的快敌","月门照着水庭，敌人会折回莲池"]
+const MOOD := ["燕麦田、樱花与一座转个不停的水车","沿着云海上的红桥，守住山门","在灯塔与冰隙之间拦截来客","翻开一本藏着城堡的立体书","在行星的光环下迎战","穿过甜点工坊，赶在汽笛响起前","跟着锦鲤游过云海，点亮两岸花灯","潜入珊瑚礁，守住海螺里的小灯火","蜜糖滴入沙漏，蜜蜂正忙着装瓶","熔龙张口，守住岩浆上的三座桥","踏浪穿过银河，守住鲸背上的航线","青龙绕月，敌人会折回莲池","巨腕缠住潜艇，守好灯塔两侧","邮车穿过云海，飞鲸跃出星门","星光照亮鲸背，守住最后一道弯","在风暴眼里，守住三艘相连的邮船"]
 const HELP := [
 	["如何放置","点击快捷栏，或按 1 到 6 选单位。把它放在路旁高亮为绿色的空地，按住 Shift 可连续摆放。右键或 Esc 取消。"],
 	["升级与阵容","点击已放置的单位，调整瞄准目标或升级。三级后有两种进化可选。点阵容或按 Tab，就能换入不同特性的单位。"],
@@ -163,8 +163,9 @@ func maps()->void:
 	var a:=r.position
 	left("选择地图",a+Vector2(12,29),39,MILK,2)
 	var first:int=game.map_choice-game.map_choice%6
-	for tab in 2:
-		btn("isles%d"%tab,frame(a+Vector2(264.+148.*tab,30.),136.,54.),"初航  1–6" if tab==0 else "远航  7–12","",20,first==tab*6)
+	for tab in ceili(game.OPEN_MAPS/6.):
+		var label:="%d–%d" % [tab*6+1,mini(tab*6+6,game.OPEN_MAPS)]
+		btn("isles%d"%tab,frame(a+Vector2(223.+101.*tab,30.),94.,54.),label,"",20,first==tab*6)
 	var map_id:int=game.map_choice
 	var diff:int=game.difficulty
 	var q:int=Archive.key(map_id,diff)

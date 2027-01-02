@@ -73,8 +73,9 @@ if (part == 437 || part == 438) {
 } else if (part == 449 || (part == 450 && pivot.y > 1.25)) {
 	float force = (pivot.x == .0 || (pivot.x > .0) == second) ? kick : .17 * kick;
 	pose = around_x(.031 * breath - .137 * windup - .071 * force);
-	// High ram pins feed a shell inside the tube. The low pair are the struts.
-	float load_round = part == 450 ? .58 * smoothstep(.07,.37, force) : .0;
+	// The high sleeve runs on a short buffer behind the lip. Compress it
+	// after the shell clears, and keep the mouth ahead of the outer tube.
+	float load_round = part == 450 ? .215 * smoothstep(.04,.42,force) * (1. - smoothstep(.51,1.,force)) : .0;
 	offset += pose * vec3(.0,.559193,.829038) * (.047 * windup - .279 * force - load_round);
 } else {
 	// The ram extends in the direction of the shot as the breech tilts.

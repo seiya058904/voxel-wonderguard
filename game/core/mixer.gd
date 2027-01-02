@@ -1,11 +1,11 @@
 extends Node
 ## Crossfade songs and place ambience independently. A short voice budget
 ## protects interface sounds from the stereo combat mix.
-const TRACKS := ["sunrise", "maple", "harbor", "folio", "orrery", "parade", "kites", "bathys", "parade", "folio", "sunrise", "maple", "boss", "banners", "breaker", "dulce", "punchcard", "convoy"]
-const BOSS_TRACK:=12
-const THEMES:=[BOSS_TRACK,13,14,15,BOSS_TRACK,BOSS_TRACK,16,17]
-const BEDS:=["waterwheel","ridge","docks","pages","escapement","rails","streamers","hull","streamers","escapement","ridge","docks"]
-const BED_LEVEL:=[.52,.61,.82,.47,.49,.55,.50,.68,.44,.54,.52,.58]
+const TRACKS := ["sunrise", "maple", "harbor", "folio", "orrery", "parade", "kites", "bathys", "parade", "folio", "sunrise", "maple", "bathys", "orrery", "kites", "harbor", "boss", "banners", "breaker", "dulce", "punchcard", "convoy"]
+const BOSS_TRACK:=16
+const THEMES:=[BOSS_TRACK,17,18,19,BOSS_TRACK,BOSS_TRACK,20,21]
+const BEDS:=["waterwheel","ridge","docks","pages","escapement","rails","streamers","hull","streamers","escapement","ridge","docks","hull","rails","streamers","docks"]
+const BED_LEVEL:=[.52,.61,.82,.47,.49,.55,.50,.68,.44,.54,.52,.58,.61,.52,.46,.57]
 const VOICES:={
 	"bolt":["bolt","blade","harpoon","sushi","feather","longbow","swift","rotor","sting","auger","rift","moonbow","piano","shuffle","wing","lance"],
 	"mortar":["mortar","fuse","basalt","gravity","trebuchet","rocket","drum","salvo","cask","ram","balloon","teapot","tuba","topper","cluster","siege"],

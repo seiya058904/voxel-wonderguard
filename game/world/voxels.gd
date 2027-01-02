@@ -9,6 +9,18 @@ var gradient := 0.065
 var _transforms: Array[Transform3D] = []
 var _colors := PackedColorArray()
 var _effects := PackedColorArray()
+var _trim: RefCounted
+
+# Append fine relief last. MultiMesh can then draw the core alone on Low
+# without allocating a second mesh, material or draw call for the accents.
+func detail():
+	if not _trim:
+		_trim = get_script().new()
+	_trim.frame = frame
+	_trim.sway = sway
+	_trim.glow = glow
+	_trim.gradient = gradient
+	return _trim
 
 func box(p: Vector3, size: Vector3, tint: Color, basis := Basis.IDENTITY) -> void:
 	_transforms.append(frame * Transform3D(basis.scaled_local(size), p))
@@ -26,6 +38,12 @@ func beam(a: Vector3, b: Vector3, w: float, h: float, tint: Color) -> void:
 	box((a + b) * 0.5, Vector3(w, h, delta.length()), tint, Basis.looking_at(delta, up))
 
 func attach(parent: Node3D, title: String, mat: Material, shadows := true) -> MultiMeshInstance3D:
+	var core := _transforms.size()
+	if _trim:
+		_transforms.append_array(_trim._transforms)
+		_colors.append_array(_trim._colors)
+		_effects.append_array(_trim._effects)
+		_trim = null
 	if _transforms.is_empty():
 		return null
 	if not _unit:
@@ -42,6 +60,8 @@ func attach(parent: Node3D, title: String, mat: Material, shadows := true) -> Mu
 		mm.set_instance_custom_data(i, _effects[i])
 	var node := MultiMeshInstance3D.new()
 	node.name = title
+	if core < _transforms.size():
+		node.set_meta("base_instances",core)
 	node.multimesh = mm
 	node.material_override = mat
 	node.extra_cull_margin = 0.3

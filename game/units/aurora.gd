@@ -251,6 +251,13 @@ func _stag_wing(s: int, ice: Color, rune: Color) -> void:
 func _stag_face(hide: Color, horns: Color, ice: Color, rune: Color) -> void:
 	var center := Vector3(0, 37.74, 7.32)
 	joint(J.STAG, center)
+	# An ice mane grows out of the nape. The locks are bound to the head.
+	for s: int in [-1,1]:
+		for j in range(2+mini(rank,3)):
+			var p := Vector3(s*2.61, 40.74-j*1.71, 5.11)
+			var q := p+Vector3(s*(3.11+j*.41),-.91,-3.71)
+			strip([p,q,q+Vector3(s*.71,1.71,-3.11)], 2.31, 1.91, hide, Finish.PLUSH,.41)
+			link(q, q+Vector3(s*.77,1.74,-3.14), 1.24,1.11,ice,Finish.CRYSTAL)
 	slab(0, 40.82, 8.09, 7.71, 5.02, 8.77, 1.42, hide, Finish.PLUSH)
 	slab(0, 42.98, 7.29, 6.21, 2.32, 5.83, 1.11, hide, Finish.PLUSH)
 	push(Vector3(0, 40.41, 11.42), Vector3(-12, 0, 0))
@@ -264,9 +271,10 @@ func _stag_face(hide: Color, horns: Color, ice: Color, rune: Color) -> void:
 		joint(J.STAG, center)
 		box(s * 4.82, 41.07, 5.65, 4.31, 1.88, 2.53, hide, Finish.PLUSH, Vector3(0, s * 32, s * 21))
 		box(s * 6.33, 41.69, 4.61, 2.33, 1.13, 1.64, RIME, Finish.PLUSH, Vector3(0, s * 32, s * 31))
-		box(s * 3.11, 41.62, 11.4, 2.17, 2.28, 1.94, ABYSS, 0, Vector3(0, s * 29, 0))
-		box(s * 3.51, 41.68, 12.13, 1.42, 1.64, 1.07, WAVE, LIT, Vector3(0, s * 29, 0))
+		box(s * 3.17, 41.62, 11.4, 2.84, 2.77, 2.11, ABYSS, 0, Vector3(0, s * 29, 0))
+		box(s * 3.51, 41.68, 12.13, 1.71, 1.81, 1.07, WAVE, Finish.CRYSTAL, Vector3(0, s * 29, 0))
 		box(s * 3.74, 41.99, 12.46, 0.74, 0.77, 0.67, FROST, CORE)
+		box(s*3.41,43.04,11.41,2.91,.87,1.44,horns,BR,Vector3(0,19*s,s*13))
 		var points: Array[Vector3] = [Vector3(s * 1.86, 42.91, 6.91), Vector3(s * 5.87, 45.71, 5.12),
 			Vector3(s * 11.07, 46.31, 3.98), Vector3(s * 14.89, 47.87, 2.84),
 			Vector3(s * 17.23, 50.96, 2.54), Vector3(s * 16.73, 54.07, 1.84)]
@@ -333,6 +341,16 @@ func _lighthouse() -> void:
 				box(0, y + 0.1, span * 0.5 + 0.47, 1.34, 1.99, 0.57, energy, LIT)
 				box(0, y + 1.83, span * 0.5 + 0.32, 3.31, 0.54, 1.46, COPPER, BR)
 				pop()
+	# A service stair winds around the tapered tower towards the lantern room.
+	for i in range(5+mini(rank,3)*2):
+		push(Vector3.ZERO,Vector3(0,-61.-i*17,0))
+		var h := 10.41+1.41*i
+		var r := 9.71-.24*i
+		box(0,h,r,3.41,.91,4.61,WOOD)
+		box(0,h+.47,r+1.91,3.47,.71,.84,COPPER,BR)
+		box(0,h+2.41,r+1.91,.61,4.17,.61,GOLD,BR)
+		box(0,h+4.41,r+1.91,3.91,.61,.71,ROPE,0,Vector3(0,0,-21))
+		pop()
 	box(0, 11.66, 7.61, 5.31, 6.12, 1.73, WINE)
 	box(0, 11.77, 8.37, 3.89, 5.74, 0.79, WOOD)
 	box(0, 13.02, 8.86, 2.22, 1.87, 0.42, energy, LIT)
@@ -589,6 +607,13 @@ func _whale_face(hide: Color, flank: Color, bright: Color) -> void:
 	box(0, -0.76, 10.48, 6.74, 0.61, 0.63, ABYSS)
 	for s: int in [-1, 1]:
 		joint(J.WHALE)
+		for j in 3:
+			var p := Vector3(s*(1.11+j*1.41), -2.11, 10.71-j*.27)
+			strip([p,p+Vector3(.0,-2.41,-2.41),p+Vector3(.0,-3.71,-5.41)],
+				.61,.74,RIME,Finish.PLUSH)
+		var cheek := Vector3(s*5.41, -.47, 3.74)
+		strip([cheek, Vector3(s*6.21, -.41, 6.11), Vector3(s*5.11, .41, 8.41)],
+			1.14,1.41,bright,Finish.CRYSTAL,.54)
 		box(s * 3.62, -0.43, 10.19, 1.11, 0.66, 0.81, ABYSS, 0, Vector3(0, 0, s * 19))
 		push(Vector3(s * 6.01, 1.57, 0.57), Vector3(0, s * 90, 0))
 		box(s * 0.46, -2.21, 0.11, 7.87, 2.34, 0.67, hide)
@@ -597,9 +622,9 @@ func _whale_face(hide: Color, flank: Color, bright: Color) -> void:
 		pop()
 		push(Vector3(s * 5.54, 1.36, 6.81), Vector3(0, s * 57, 0))
 		joint(J.WHALE_EYE)
-		mask(0, 0, 0.03, 3.26, 3.31, 2.43, 0.58, ABYSS)
-		box(0, 0.03, 1.26, 1.98, 1.87, 0.86, bright, LIT)
-		box(-s * 0.42, 0.36, 1.69, 0.88, 0.92, 0.41, FROST, CORE)
+		mask(0, 0, 0.03, 4.17, 4.21, 2.77, .91, ABYSS)
+		box(0, 0.03, 1.26, 2.41, 2.31, 0.86, bright, Finish.CRYSTAL)
+		box(-s * 0.42, 0.47, 1.69, 1.11, 1.17, 0.41, FROST, CORE)
 		pop()
 		joint(J.WHALE_FIN, Vector3(s * 5.27, -2.48, -2.26))
 		push(Vector3(s * 5.27, -2.48, -2.26), Vector3(-7, -s * 20, -s * 41))
@@ -762,6 +787,11 @@ func _vent_crab() -> void:
 			var p := Vector3(s * 6.79, 17.91, 4.27 - i * 4.89)
 			var q := Vector3(s * (11.76 + 2.46 * (i % 2)), 16.36 - i * 0.63, 6.71 - i * 6.91)
 			var r := Vector3(s * (10.46 + 2.03 * (i % 2)), 10.17, 7.32 - i * 7.64)
+			box(q.x, q.y+.91, q.z, 5.31, 3.71, 5.11, ore, FE, Vector3(0,0,-s*14))
+			box(q.x, q.y+2.71, q.z, 3.14, 1.11, 3.11, shell, Finish.ARMOUR)
+			box(q.x+s*2.61, q.y+.47, q.z, 1.14, 1.71, 1.71, lava, LIT)
+			if rank>=2:
+				link(q+Vector3(s*1.71,.31,0),r+Vector3(s*2.41,.31,0),1.47,1.34,shell)
 			link(p, q, 3.67, 4.34, shell)
 			link(q, r, 2.26, 2.66, WINE)
 			box(q.x, q.y, q.z, 3.41, 4.18, 3.89, crust, 0, Vector3(0, 0, s * 13))
@@ -949,7 +979,7 @@ func _ray() -> void:
 		pop()
 		joint(J.RAY_FIN, Vector3(s * 4.31, 33.31, 1.51))
 		for i in 7:
-			var x := s * (5.41 + i * 2.07)
+			var x := s * (5.41 + i * 2.18)
 			var y := 33.47 + pow(i / 6.0, 2.0) * (6.23 + 0.66 * rank)
 			var z := 0.84 - i * 1.01
 			var run := 17.73 - i * 2.32
@@ -959,6 +989,11 @@ func _ray() -> void:
 			box(x, y + 0.46, z + run * 0.48, 2.78, 2.43, 1.73, enamel, BR, tilt)
 			box(x, y + 0.79, z - run * 0.48, 2.32, 1.97, 1.61, tips, Finish.CRYSTAL, tilt)
 			box(x, y + 1.76, z + sin(i * 1.83) * 1.33, 1.52, 0.96, 1.67, flash, LIT, tilt)
+			if i>=4:
+				var vane := Vector3(x,y,z-1.71)
+				strip([vane,vane+Vector3(s*2.71,.74,-3.71),vane+Vector3(s*(2.71+rank),2.41,-6.41)],
+					2.14,1.81,cloak,Finish.PLUSH,.41)
+				box(x+s*2.71,y+1.71,z-5.41,1.41,.84,1.11,enamel,BR,tilt)
 			if rank >= 2 and i in [2, 4, 6]:
 				strip([Vector3(x, y, z - run * 0.42), Vector3(x + s * 1.63, y + 3.17, z - run * 0.53 - 1.74),
 					Vector3(x + s * 0.67, y + 6.31, z - run * 0.58 - 3.83)], 1.83, 2.39, enamel, BR, 0.38)
@@ -1127,6 +1162,12 @@ func _coral() -> void:
 	for i in 5:
 		var h := 2.93 + (i % 2) * 1.24
 		box((i - 2) * 2.56, 41.79 - h * 0.42, 6.18 - absf(i - 2) * 0.37, 2.76, h, 3.31, hair, Finish.PLUSH, Vector3(0, 0, 14))
+	for s: int in [-1,1]:
+		for j in range(2+mini(rank,3)):
+			var p := Vector3(s*(6.71+j*.41),42.41-j*2.41,3.11)
+			var q := p+Vector3(s*2.11,-2.41,-1.21)
+			link(p,q,2.41,2.11,hair.lightened(.07*j),Finish.PLUSH)
+			box(q.x,q.y,q.z+1.11,1.77,1.71,1.61,pearl,Finish.PORCELAIN,Vector3(0,0,45))
 	# A ridged nautilus comb and pearl festoons visible from the player's rear camera.
 	push(Vector3(0, 42.27, -9.31), Vector3(0, 180, 0))
 	mask(0, 0, 0, 7.97, 7.71, 2.57, 1.91, GOLD, BR)

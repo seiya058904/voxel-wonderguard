@@ -14,8 +14,12 @@ const Festival := preload("res://world/festival.gd")
 const Reef := preload("res://world/reef.gd")
 const Apiary := preload("res://world/apiary.gd")
 const Canyon := preload("res://world/canyon.gd")
-const Airmail := preload("res://world/airmail.gd")
+const Airmail := preload("res://world/sky_tide.gd")
+const StormSails := preload("res://world/storm_sails.gd")
+const Starport := preload("res://world/starport.gd")
+const WhaleCity := preload("res://world/whale_city.gd")
 const Lotus := preload("res://world/lotus.gd")
+const AbyssMail := preload("res://world/abyss_mail.gd")
 const Landmarks := preload("res://world/landmarks.gd")
 const Flora := preload("res://world/flora.gd")
 const Atmosphere := preload("res://world/atmosphere.gd")
@@ -53,12 +57,12 @@ func build(map_id: int, q: int) -> void:
 		_voxel.shader = Reef.ReefLight
 	else:
 		_voxel.shader = VoxelShader
-		_voxel.set_shader_parameter("biome", layout.map_id)
+		_voxel.set_shader_parameter("biome", layout.biome())
 	_ground = null
 	if layout.map_id < 3 or layout.map_id >= Layout.APIARY:
 		_ground = ShaderMaterial.new()
 		_ground.shader = GroundShader
-		_ground.set_shader_parameter("biome", layout.map_id)
+		_ground.set_shader_parameter("biome", layout.biome())
 	var lamps := PackedVector3Array()
 	_fine.clear()
 	_soft_shadows.clear()
@@ -91,6 +95,10 @@ func build(map_id: int, q: int) -> void:
 		Layout.CANYON: _buildings = Canyon.new()
 		Layout.AIRMAIL: _buildings = Airmail.new()
 		Layout.LOTUS: _buildings = Lotus.new()
+		Layout.ABYSS_MAIL: _buildings = AbyssMail.new()
+		Layout.STARPORT: _buildings = Starport.new()
+		Layout.WHALE_CITY: _buildings = WhaleCity.new()
+		Layout.STORM_SAILS: _buildings = StormSails.new()
 		0: _buildings = Mill.new()
 		_: _buildings = Landmarks.new()
 	_buildings.build(_stage, layout, _voxel, _streams.falls if _streams else _ground)
@@ -104,13 +112,17 @@ func build(map_id: int, q: int) -> void:
 		_soft_shadows.append(garden.tips)
 		_sky = Atmosphere.new()
 		_sky.build(_stage, layout, _voxel, _buildings.chimney_top)
-	if layout.map_id in [Layout.CARP,Layout.APIARY,Layout.AIRMAIL]:
+	if layout.map_id == Layout.CARP:
 		_sky = Atmosphere.new()
 		_sky.build(_stage,layout,_voxel,Vector3.ZERO)
 	_egret = null
 	if layout.map_id == 2:
 		_egret = Egret.new()
 		_egret.build(_stage, _voxel, _streams.sea)
+	# Persist the same list of layered batches when baking or mounting.
+	for child in _stage.get_children():
+		if child is MultiMeshInstance3D and child.has_meta("base_instances"):
+			_fine.append(child)
 	set_quality(q)
 	advance(0.0)
 
@@ -126,7 +138,10 @@ func set_quality(q: int) -> void:
 			shape.cast_shadow = (GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality>=2
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	for shape in _fine:
-		if shape:
+		if not shape:continue
+		if shape.has_meta("base_instances"):
+			shape.multimesh.visible_instance_count = -1 if quality>0 else int(shape.get_meta("base_instances"))
+		else:
 			shape.visible = quality>0
 	if _streams:
 		_streams.set_quality(quality)
@@ -155,7 +170,7 @@ func advance(dt: float) -> void:
 		_egret.animate(clock)
 
 static func file(id:int)->String:
-	return "res://baked/isle%d.scn"%id
+	return "res://baked/v21_isle%d.scn"%id
 
 func mount(scene:PackedScene,q:int)->void:
 	_stage=scene.instantiate()
@@ -163,6 +178,7 @@ func mount(scene:PackedScene,q:int)->void:
 	path=layout.path
 	_bind(self,_stage.get_meta("animation"))
 	if _legend:_legend.land=layout
+	_buildings.layout=layout
 	add_child(_stage)
 	set_quality(q)
 	advance(0.)

@@ -53,8 +53,9 @@ func _capture() -> void:
 		await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	var label := args[0].validate_filename() if not args.is_empty() else "preview"
-	var target := ProjectSettings.globalize_path("res://../evidence/landscape/" + label + ".png")
-	var err := image.save_png(target)
+	var jpeg := "--jpg" in args
+	var target := ProjectSettings.globalize_path("res://../evidence/landscape/" + label + (".jpg" if jpeg else ".png"))
+	var err := image.save_jpg(target, .94) if jpeg else image.save_png(target)
 	print("Frame %s: %s. %d draw calls, %d primitives." % [target, error_string(err),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])

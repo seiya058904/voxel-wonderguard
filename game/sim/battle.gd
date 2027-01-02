@@ -27,6 +27,7 @@ const TICK := 1.0 / 60.0
 const EPSILON := 0.0000001
 const MAX_TOWERS := 160
 const MAX_ENEMIES := 512
+enum HitMode { DIRECT, PERIODIC, DISPEL }
 const TRACK := 0.39
 const LIVES := [25, 18, 12]
 const COINS := [445, 390, 345]
@@ -86,6 +87,10 @@ var _tower_counter := 0
 var _enemy_counter := 0
 var _tower_index := {}
 var _enemy_index := {}
+# Positions stay fixed from the end of movement until compaction. Keep
+# live HP, targeting priority and tie breaks on the canonical enemy list.
+var _positions := PackedVector2Array()
+var _query_count := -1
 var _impacts: Array[Dictionary] = []
 var _recruits: Array[Dictionary] = []
 var _dirty := false
@@ -389,6 +394,7 @@ func _tick() -> void:
 			_recruits.clear()
 			_compact()
 			return
+	_query_count = 0 if enemies.size() >= 24 else -1
 	# Traverse backwards so delayed secondary blasts never fire in their creation tick.
 	for i in range(_impacts.size() - 1, -1, -1):
 		_impacts[i].time -= TICK
@@ -396,6 +402,7 @@ func _tick() -> void:
 			_detonate(_impacts.pop_at(i))
 	for t in towers:
 		_aim(t)
+	_query_count = -1
 	_compact()
 	if spawned == wave_total and enemies.is_empty() and _impacts.is_empty():
 		_clear_wave()
@@ -491,8 +498,11 @@ func _overtake() -> void:
 
 
 func _locate(e: Dictionary) -> void:
+	_place_on_lane(e, e.dist, e.side, e.lane)
+
+
+func _place_on_lane(e: Dictionary, dist: float, side: int, lane: float) -> void:
 	var seg: int = e.segment
-	var dist: float = e.dist
 	var seg_count := _segments.size()
 	var prev_seg := seg
 	while seg + 1 < seg_count and _lengths[seg + 1] <= dist:
@@ -506,8 +516,6 @@ func _locate(e: Dictionary) -> void:
 	else:
 		heading = _tangents[seg].lerp(_tangents[seg + 1], along * _inv_seg_len[seg]).normalized()
 	var ortho := Vector2(-heading.y, heading.x)
-	var side: int = e.side
-	var lane: float = e.lane
 	if side != 0 and absf(lane - side * TRACK) > EPSILON:
 		var steering: float = side * (1.0 - absf(lane) / TRACK) * 0.55
 		e.dir = (heading + ortho * steering).normalized()
@@ -626,7 +634,7 @@ func _walk(e: Dictionary) -> void:
 		})
 		_retire(e)
 	else:
-		_locate(e)
+		_place_on_lane(e, dist, side, lane)
 
 
 func _ward(e: Dictionary) -> void:
@@ -698,17 +706,18 @@ func _tick_damage(e: Dictionary) -> void:
 	# Tick both elemental effects at 5 Hz, independently credited to their owners.
 	e.dot_tick = 0.20
 	if e.burn > 0.0:
-		_hit(e, e.burn_rate * minf(0.20, e.burn), "mortar", e.burn_owner, true, e.burn_skin)
+		_hit(e, e.burn_rate * minf(0.20, e.burn), "mortar", e.burn_owner, true, e.burn_skin, HitMode.PERIODIC)
 		e.burn = 0.0 if e.burn <= 0.20 + EPSILON else e.burn - 0.20
 	if e.poison > 0.0 and e.hp > 0.0:
 		var power: float = e.poison_rate * (1.0 + 0.15 * maxi(0, e.poison_stacks - 1))
-		_hit(e, power * minf(0.20, e.poison), "bloom", e.poison_owner, true, e.poison_skin)
+		_hit(e, power * minf(0.20, e.poison), "bloom", e.poison_owner, true, e.poison_skin, HitMode.PERIODIC)
 		e.poison = 0.0 if e.poison <= 0.20 + EPSILON else e.poison - 0.20
 		if e.poison == 0.0:
 			e.poison_stacks = 0
 
 
-func _hit(e: Dictionary, amount: float, source: String, id: int, bypass: bool = false, skin: int = -1) -> void:
+func _hit(e: Dictionary, amount: float, source: String, id: int, bypass: bool = false,
+		skin: int = -1, mode: HitMode = HitMode.DIRECT) -> void:
 	if e.hp <= 0.0:
 		return
 	# A conductive bubble shares the existing poison timer. Lightning from
@@ -740,6 +749,10 @@ func _hit(e: Dictionary, amount: float, source: String, id: int, bypass: bool = 
 		"type": "hit", "id": e.id, "source": source, "pos": e.pos, "amount": absorbed + wound,
 		"skin": e.skin, "source_skin": origin, "victim": e.kind,
 	}
+	if mode == HitMode.PERIODIC:
+		hit.dot = true
+	if mode == HitMode.DISPEL or (absorbed > 0.0 and e.shield <= 0.0):
+		hit.shield_break = true
 	if e.signature == 6:
 		Commanders.count_hit(e, hit)
 	events.append(hit)
@@ -1132,10 +1145,19 @@ func _choose(center: Vector2, radius_sq: float, priority: int, used: Dictionary 
 	var chosen := {}
 	var best := -INF
 	var has_used := not used.is_empty()
-	for e in enemies:
-		var distance := center.distance_squared_to(e.pos)
+	if _query_count >= 0:
+		_query_count += 1
+		if _query_count == 2:
+			if _positions.size() < enemies.size():
+				_positions.resize(nearest_po2(enemies.size()))
+			for i in enemies.size():
+				_positions[i] = enemies[i].pos
+	var cached := _query_count >= 2
+	for i in enemies.size():
+		var distance := center.distance_squared_to(_positions[i] if cached else enemies[i].pos)
 		if distance > radius_sq:
 			continue
+		var e := enemies[i]
 		if e.hp <= 0.0 or (has_used and used.has(e.id)):
 			continue
 		var score: float
@@ -1213,12 +1235,13 @@ func _strike(t: Dictionary, targets: Array[Dictionary], relay: int = 0) -> void:
 					force *= 1.45
 				if relay > 0 and i >= relay:
 					force = t.stats.damage * 0.42
+				var dispel: bool = branch == 2 and e.shield > 0.0
 				if branch == 2:
 					_stun(e, 0.22)
 					# Dispel the entire shield before applying the lightning damage.
 					t.damage += e.shield
 					e.shield = 0.0
-				_hit(e, force, "arc", t.id)
+				_hit(e, force, "arc", t.id, false, -1, HitMode.DISPEL if dispel else HitMode.DIRECT)
 				if trait_id != "jazz" or t.volley % 3 != 0:
 					damage *= 0.94 if branch == 1 else 0.86
 			"sun":

@@ -50,6 +50,7 @@ func build(host: Node3D, land: Layout, mat: Material, chimney: Vector3) -> void:
 		_lite.shader = preload("res://world/cloud_lite.gdshader")
 		_lite.set_shader_parameter("billow",_billows)
 		_lite.set_shader_parameter("sunset",land.map_id==1)
+		_lite.set_shader_parameter("twilight",land.map_id==Layout.AIRMAIL)
 		var plane := Faces.new()
 		plane.top(Vector3(0,-14.93,0),196,196,Color.WHITE)
 		_sheet = plane.attach(host,"Sky sheet",_lite)
@@ -77,11 +78,6 @@ func build(host: Node3D, land: Layout, mat: Material, chimney: Vector3) -> void:
 				_smoke(chimney)
 		6:
 			_festival_sky(host)
-		Layout.APIARY, Layout.AIRMAIL:
-			cloud.set_shader_parameter("cumulus",true)
-			for i in 13:
-				var a := i*TAU/13.
-				_cloud(Vector3(24.*cos(a),-11.23+1.663*sin(3.*a),26.*sin(a)),2.48)
 		_:
 			_lowlands(host,mat)
 			_summer(land)

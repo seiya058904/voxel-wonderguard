@@ -24,6 +24,7 @@ issues = []
 visited = []
 tracks = set()
 intervals = []
+audio_checks = []
 
 # Emscripten's IDBFS stores each complete file in one FILE_DATA value.
 READ = """async ([map,diff])=>{
@@ -87,6 +88,9 @@ def record_frames():
     log('Long browser frames [start ms, interval ms, last input] '+str(page.evaluate('window.gaps') or []))
     intervals.append(sample)
     log("rAF n/median/p95/p99/max "+str(sample))
+    levels = page.evaluate("window.mixLevels")
+    audio_checks.append(levels)
+    log("Audio output " + str(levels))
 
 def response(reply):
     if reply.status>=400:
@@ -117,13 +121,16 @@ def matrix():
     for i in ([7] if args.smoke else range(len(routes))):
         for d in ([0] if args.smoke else range(3)):
             click(362, 444 if not visited else 518,450)
-            click(316 if i<6 else 464,90,240)
+            click(275+101*(i//6),90,240)
             click(287,165+68*(i%6),750)
             if d==0:shot(f"map-{i}")
             click(194+128*d,569)
             key("Enter",830)
             key("1")
-            x,y=routes[i][0]["x"],routes[i][0]["y"]
+            # Keep the upgraded tower away from the spawn. At the entry
+            # gate it can kill the last target between F and the mouse click.
+            site=min(routes[i],key=lambda t:(t["x"]-800)**2+(t["y"]-450)**2)
+            x,y=site["x"],site["y"]
             click(x,y,230)
             click(x,y,190)
             key("u",200)
@@ -222,6 +229,38 @@ with sync_playwright() as pw:
     page.on("console",console)
     page.on("pageerror",lambda e: issues.append(str(e)))
     page.on("response",response)
+    # Observe the game mix before it reaches the device. Leave the output,
+    # game volume and autoplay state alone. No microphone or system capture.
+    page.add_init_script("""(() => {
+      const seen = new WeakSet(), probes = []
+      const states = window.mixLevels = []
+      const connect = AudioNode.prototype.connect
+      AudioNode.prototype.connect = function(dest, ...rest) {
+        const value = connect.call(this, dest, ...rest)
+        if (dest === this.context.destination && !seen.has(this)) {
+          seen.add(this)
+          const meter = this.context.createAnalyser()
+          meter.fftSize = 512
+          connect.call(this, meter, rest[0] || 0)
+          const stats = {samples:0, active:0, peak:0, state:this.context.state}
+          probes.push([meter,new Float32Array(meter.fftSize),stats])
+          states.push(stats)
+        }
+        return value
+      }
+      setInterval(() => {
+        for (const [meter,data,stats] of probes) {
+          stats.state = meter.context.state
+          if (stats.state !== 'running') continue
+          meter.getFloatTimeDomainData(data)
+          let peak = 0
+          for (const x of data) peak = Math.max(peak,Math.abs(x))
+          stats.samples++
+          if (peak > .0001) stats.active++
+          stats.peak = Math.max(stats.peak,peak)
+        }
+      }, 200)
+    })()""")
     page.add_init_script("""window.costs=[];window.gaps=[];let then=0,last="boot"
     addEventListener("keydown",e=>last=e.code,true)
     addEventListener("pointerdown",e=>last=[e.clientX,e.clientY],true)
@@ -243,6 +282,7 @@ with sync_playwright() as pw:
         else:matrix()
         log("Audio "+str(sorted(tracks)))
         assert len(tracks)>=3, "Theme or ambience requests missing"
+        assert any(meter['active'] for meter in page.evaluate("window.mixLevels")), "No non-silent game mix"
         log("PASS" if not issues else issues[:5])
         assert not issues
     except Exception:
@@ -250,5 +290,5 @@ with sync_playwright() as pw:
         raise
     finally:
         record_frames()
-        (folder/"report.json").write_text(json.dumps(dict(events=logs,issues=issues,slots=visited,raf=intervals,audio=sorted(tracks)),ensure_ascii=False,indent=2),encoding="utf8")
+        (folder/"report.json").write_text(json.dumps(dict(events=logs,issues=issues,slots=visited,raf=intervals,audio=sorted(tracks),mix=audio_checks),ensure_ascii=False,indent=2),encoding="utf8")
         browser.close()

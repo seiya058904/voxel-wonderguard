@@ -173,6 +173,10 @@ func _roof(y: float, r: float, tile: Color, trim: Color, fixed: bool) -> void:
 			var u := (k - 3) * r * 0.244
 			box(u, y + 0.44, r, 0.82, 1.23, 0.48, tile)
 			box(u * 0.9, y + 1.96, r - 1.71, 0.56, 0.78, 3.89, tile.lightened(0.07), 0, Vector3(34, 0, 0))
+		# Ridged flying eaves, rising an additional step on the upper tiers.
+		strip([Vector3(r-3.11,y+1.71,r-3.11), Vector3(r+.47,y+2.21,r+.47),
+			Vector3(r+1.71,y+3.31+rank*.34,r+1.71)], 1.34, 1.47, trim, BR, .61)
+		box(r-1.41,y-.17,r+.11,3.41,.71,.71,INK_WOOD)
 		_bell(r - 0.13, y + 0.06, r - 0.13, fixed)
 		pop()
 
@@ -372,6 +376,12 @@ func _dragon_face(hide: Color, scales: Color, energy: Color) -> void:
 		box(0, 5.11 + i * 0.24, 2.83 - i * 2.22, 4.12 - i * 0.47, 1.68, 2.68, STONE, Finish.PLUSH, Vector3(-23, 0, 0))
 	for s: int in [-1, 1]:
 		joint(J.DRAGON_HEAD)
+		# An asymmetrically swept fringe separates the head from the lightning drums.
+		for j in range(2+mini(rank,3)):
+			var p := Vector3(s*5.41,3.41-j*1.47,1.31)
+			var q := p+Vector3(s*(5.11+j*.91),1.37-j*.67,-6.41)
+			strip([p,q,q+Vector3(s*2.41,2.41,-4.11)],2.11,1.74,STONE,Finish.PLUSH,.37)
+			link(p+Vector3.UP*.91,q+Vector3.UP*.71,.77,.84,scales)
 		box(s * 2.42, 0.87, 15.69, 1.63, 1.03, 0.66, DEEP)
 		box(s * 2.44, 1.39, 14.27, 1.89, 1.03, 2.71, scales)
 		box(s * 4.55, 1.29, 6.61, 4.02, 2.74, 2.57, DEEP, 0, Vector3(0, s * 34, s * 18))
@@ -443,6 +453,11 @@ func _garden() -> void:
 		box(0, 14.76, 6.53, 10.13, 9.46, 1.09, STONE)
 		mask(0, 14.67, 7.21, 7.89, 7.72, 0.61, 1.59, GILT, BR)
 		mask(0, 14.67, 7.6, 6.65, 6.61, 0.58, 1.37, sap)
+		for s in [-1,1]:
+			var p := Vector3(5.11*s,11.11,7.11)
+			var q := Vector3(7.11*s,14.41+rank,6.11)
+			strip([p, q, q+Vector3(s*2.74,1.11,.31)], 1.34,1.11,leaves,0,.61)
+			box(q.x+s*1.71,q.y+.71,q.z+.41,2.21,1.91,1.71,petals,Finish.PLUSH,Vector3(0,0,31*s))
 		if i == 2: _flower(Vector3(0,14.79,8.14),1.24,GLINT,petals)
 		else: motif(CLOUD, Vector3(0, 14.79, 8.03), 0.61, 0.43, spark, LIT)
 		for side in [-1,1]:
@@ -647,6 +662,11 @@ func _fire_lance() -> void:
 	tip(Vector3(0, 0, end + 1.61))
 	# The cast bronze muzzle is an open-mouthed guardian lion.
 	for s: int in [-1, 1]:
+		for i in range(2+mini(rank,3)):
+			var p := Vector3(s*(bore-.41), 4.31-i*1.71, end-1.71)
+			var q := p+Vector3(s*(3.11+i*.57),1.71-i*.77,-4.71)
+			strip([p,q,q+Vector3(s*.71,2.11,-3.41)], 2.41, 2.14, trim, BR, .41)
+			box(p.x,p.y,p.z+.41,2.71,1.91,2.84,paint,Finish.ARMOUR,Vector3(0,0,s*21))
 		mask(s * 3.23, bore + 1.41, end - 3.14, 6.18, 5.09, 5.41, 1.31, BRONZE, BR)
 		box(s * 3.58, bore + 1.24, end - 0.61, 4.81, 2.31, 1.56, ore, FE, Vector3(0, 0, s * 23))
 		box(s * 3.57, bore + 1.27, end + 1.21, 3.11, 1.57, .91, JEWEL if path==0 else energy, LIT, Vector3(0, 0, s * 17))
@@ -713,7 +733,7 @@ func _fire_lance() -> void:
 func _lotus() -> void:
 	var fur := Color("f9f8ff") if path != 1 else MYRTLE
 	var tips := COOL if path == 0 else WISTERIA if path == 1 else JEWEL
-	var petal := Color("8ad9fe") if path == 0 else Color("9171d9") if path == 1 else Color("55eddf")
+	var petal := Color("4a9aea") if path == 0 else Color("9171d9") if path == 1 else Color("139fa7")
 	var root := WATER if path == 0 else PRUSSIAN if path == 1 else TEAL
 	var trim := GILT if path != 1 else GLINT
 	var collar := SCARF if path == 0 else WISTERIA if path == 1 else JADE
@@ -761,7 +781,8 @@ func _lotus() -> void:
 		var path_points: Array[Vector3] = [p, p + Vector3(f * 3.41, 0.97, -5.41),
 			Vector3(q.x * 0.74, q.y * 0.48 + 13.47, -11.63),
 			q + Vector3(-f * 0.34, -7.31, -2.71), q + Vector3(1.76, -3.91, -1.41), q]
-		strip(path_points, 5.49, 5.33, fur, Finish.PLUSH, 0.67)
+		strip(path_points, 5.24, 5.21, fur.lerp(petal,.36), Finish.PLUSH, 0.67)
+		link(path_points[2]+Vector3.BACK*1.91,path_points[3]+Vector3.BACK*1.67,1.67,1.37,petal,Finish.CRYSTAL)
 		strip([path_points[3], path_points[4], q, q + Vector3(-1.47, 2.61, 1.91)], 4.36, 4.57, tips, Finish.CRYSTAL, 0.39)
 		box(q.x - 1.47, q.y + 2.61, q.z + 1.91, 1.79, 1.87, 1.74, ICE, LIT, Vector3(0, 0, 45))
 	if rank >= 2:
@@ -789,6 +810,10 @@ func _lotus() -> void:
 	box(0, 36.31, 11.19, 0.56, 0.61, 0.36, INK_WOOD)
 	for s: int in [-1, 1]:
 		joint(J.BODY)
+		for j in 3:
+			strip([Vector3(s*5.41,38.11-j,6.11),Vector3(s*8.41,37.11-j,6.71),
+				Vector3(s*(10.71-j*.47),38.71-1.71*j,5.11)],1.67,1.91,fur,Finish.PLUSH,.54)
+		box(6.31*s,36.71,8.11,2.41,1.14,1.31,collar,Finish.PLUSH,Vector3(0,0,17*s))
 		mask(s * 3.68, 26.27, -0.07, 6.64, 5.93, 8.87, 1.29, fur, Finish.PLUSH)
 		mask(s * 2.93, 27.14, 4.83, 3.38, 7.13, 3.89, 0.67, fur, Finish.PLUSH)
 		box(s * 2.94, 25.23, 5.04, 3.71, 1.14, 4.29, trim, BR)
@@ -801,15 +826,15 @@ func _lotus() -> void:
 			box(s * (6.86 + k * 0.36), 38.36 - k * 1.29, 7.14 - k * 0.44, 2.44, 0.77, 1.26,
 				collar if k != 1 else tips, 0, Vector3(0, s * 26, s * 16))
 		joint(J.BLINK, Vector3(s * 4.41, 39.84, 8.49))
-		mask(s * 4.41, 39.84, 8.49, 3.11, 3.24, 1.32, 0.47, PRUSSIAN, Finish.EYE)
-		box(s * 4.28, 39.61, 9.21, 1.89, 1.91, 0.83, tips, LIT)
+		mask(s * 4.41, 39.84, 8.49, 3.77, 3.87, 1.47, .74, PRUSSIAN, Finish.EYE)
+		box(s * 4.28, 39.61, 9.21, 2.11, 2.14, 0.83, petal, Finish.CRYSTAL)
 		box(s * 3.81, 40.06, 9.69, 0.91, 0.77, 0.39, WHITE, CORE)
 		joint(J.FOX_EAR, Vector3(s * 5.04, 42.76, 0.41))
 		push(Vector3(s * 5.04, 42.76, 0.41), Vector3(-7, s * 14, -s * 23))
 		for k in 4:
 			var w := 6.47 - 1.41 * k
 			box(0, k * 2.31, 0, w, 3.23, 3.47 - k * 0.51, fur, Finish.PLUSH)
-			box(0, 0.34 + k * 2.11, 1.81 - k * 0.24, w * 0.56, 2.27, 0.87, petal, Finish.CRYSTAL)
+			box(0, 0.34 + k * 2.11, 1.81 - k * 0.24, w * 0.67, 2.47, .97, petal, Finish.CRYSTAL)
 		box(0, 8.14, 0, 1.61, 2.41, 1.31, tips, Finish.CRYSTAL)
 		pop()
 	joint(J.BODY)
@@ -921,6 +946,12 @@ func _mirror() -> void:
 	# Broken and unbroken strokes of the eight trigrams rotate on one rim.
 	for i in 8:
 		push(Vector3.ZERO, Vector3(0, 0, 45 * i))
+		if i%2==0 or rank>=2:
+			box(0,12.71,.41,3.71,4.11,2.41,trim,BR,Vector3(0,0,45))
+			box(0,12.71,1.77,2.41,2.41,1.37,enamel,Finish.PORCELAIN,Vector3(0,0,45))
+			if rank>=3:
+				for s in [-1,1]:
+					link(Vector3(0,12.71,1.41),Vector3(s*3.11,15.11,.31),1.31,1.71,trim,BR)
 		for j in 3:
 			var y := 8.19 + j * 1.29
 			if i & (1 << j):

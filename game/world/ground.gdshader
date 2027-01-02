@@ -67,6 +67,23 @@ void fragment() {
 	}
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.24;
+	if (biome == 9 && cap > .9) {
+		// Patched boiler plates with inset bolts on the copper replacements.
+		vec2 plate = world_pos.xz * .5;
+		plate.x += .5*mod(floor(plate.y),2.);
+		vec2 corner = abs(fract(plate)-.5);
+		float copper = step(.733,hash(floor(plate)));
+		float bevel = max(corner.x,corner.y);
+		float bolt = length(corner-.402);
+		float stud = (1.-smoothstep(.033,.051,bolt))*copper;
+		vec3 rust = vec3(.66,.215,.067)*(.74+.21*fleck+.196*pixel);
+		ALBEDO = mix(ALBEDO,rust,copper*.793);
+		ALBEDO *= 1.-.531*smoothstep(.481,.499,bevel);
+		ALBEDO += vec3(.096,.061,.05)*(1.-smoothstep(.001,.013,abs(bevel-.478)));
+		ALBEDO = mix(ALBEDO,vec3(.977,.539,.142),stud);
+		ROUGHNESS = .767-.296*copper;
+		METALLIC = copper*.287;
+	}
 	if (biome == 10 && cap > .9) {
 		// Faded winged postmarks on the three quays. Keep the silhouette
 		// flat so a tower placed over the ink sits flush on the ground.
@@ -85,14 +102,20 @@ void fragment() {
 		ALBEDO = mix(ALBEDO,vec3(.91,.991,.79),.222*max(ink,wings));
 	}
 	if (biome == 11 && cap>.9) {
-		// Sparse cobalt quatrefoils on a quiet celadon glaze.
-		vec2 tile = abs(fract(world_pos.xz*.5)-.5);
-		vec2 petal = vec2(min(tile.x,tile.y),max(tile.x,tile.y));
-		float leaf = abs(length(petal-vec2(.044,.099))-.071);
-		float stamp = 1.-smoothstep(.009,.024,leaf);
-		float line = smoothstep(.471,.492,petal.y);
-		ALBEDO *= 1.-.232*stamp-.153*line;
-		EMISSION = earth*.081;
-		ROUGHNESS = .5;
+		// Three cloud scrolls in pale jade. The curls stay flush with the deck.
+		vec2 pt = world_pos.xz;
+		vec2 hub = pt.x < -6. ? vec2(-9.623,1.21) : (pt.x>3. ? vec2(8.321,1.817) : vec2(-.729,2.415));
+		vec2 q = pt-hub;
+		q.y += .184*q.x;
+		q.x -= .242*q.y;
+		float hook = abs(length(q+vec2(.56,.0))-.488);
+		float coil = abs(length(q+vec2(.424,.0))-.223);
+		float tail = abs(q.y-.136*sin(5.52*q.x)+.244);
+		float scroll = min(max(hook,-.151-q.y),max(coil,q.y-.117));
+		scroll = min(scroll,max(tail,abs(q.x-.616)-.914));
+		float ink = 1.-smoothstep(.061,.152,scroll);
+		ALBEDO = mix(ALBEDO,vec3(.833,.888,.437),ink*.561);
+		EMISSION = earth*.154;
+		ROUGHNESS = .674;
 	}
 }

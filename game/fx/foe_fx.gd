@@ -29,6 +29,7 @@ const STATIONS:=[3,1,3,2,3,3,3,3]
 const LANDING:=[.115,.115,.115,.221,.165,.142,.174,.113]
 const WARNING:=[1.,.87,1.1,1.27,.79,1.11,1.,1.]
 var sprinting:Dictionary={}
+var gathering:Dictionary={}
 var fx
 var strikes := {}
 var plates:Array[Color]=[]
@@ -75,14 +76,40 @@ func _curl(at:Vector3,hue:Color,count:int,rad:float,lift:float,life:float,delay:
 		var dim:float=fx._rng.randf_range(.031,.078)
 		fx._box(at,d,Vector3(dim,dim*1.15,dim*fx._rng.randf_range(2.2,5.8)),hue if j%4 else fx.WHITE,life,11 if reverse else 10,2.05,delay+j*.002)
 
+func status(e:Dictionary)->void:
+	# One strike per real tick, including the final one that expires a status.
+	var p:Vector3=fx._ground(e.pos,fx.actors.enemy_height(e.victim))
+	var size:=1.87 if e.victim=="boss" else 1.
+	if e.has("dot"):
+		var side:Vector3=fx._angle(e.id*2.4+fx.clock*7.1)
+		if e.source=="mortar":
+			fx._box(p+side*.31*size,side*.29+Vector3.UP*1.93,Vector3(.133,.331,.133)*size,fx.AMBER,.28,3)
+		else:
+			# Blisters detach from the poisoned surface. Preserve the
+			# conductive bubble and copper tell on their respective ticks.
+			var hue:Color=fx.ICE if e.source_skin==6 else fx.GOLD if e.source_skin==9 else fx.MINT
+			fx._box(p+side*.33*size,side*.57+Vector3.UP*1.27,Vector3.ONE*.107*size,hue,.41,9,1.51)
+	if e.has("shield_break"):
+		fx._halo(p,.91*size,fx.ICE,.214,17,1.41)
+		var n:int=maxi(3,fx._rate(6))
+		for j in n:
+			var ray:Vector3=fx._angle(TAU*j/n)
+			var velocity:=ray*2.28+Vector3.UP*(.91+float(j%3)*.67)
+			fx._box(p+ray*.32*size,velocity,Vector3(.094,.194,.061)*size,fx.ICE if j%2 else fx.BLUE,.314,0)
+		fx.voice("crack",2,p,1.38,-2.4)
+
+func depart(id:int)->void:
+	strikes.erase(id)
+	sprinting.erase(id)
+	gathering.erase(id)
+
 func death(e:Dictionary) -> void:
 	var p:Vector3=fx._ground(e.pos,fx.actors.enemy_height(e.kind))
 	var source:Color=fx.COLORS.get(e.source,fx.AMBER)
 	var key:int=7*e.skin+maxi(0,KINDS.find(e.kind))
 	if e.has("seed_to"):
 		fx._box(p,fx._ground(e.seed_to,.6)-p,Vector3(.17,.17,.32),fx.MINT,.22,7,2.55)
-	strikes.erase(e.id)
-	sprinting.erase(e.id)
+	depart(e.id)
 	if e.kind=="boss":
 		if fx.motion:fx.freeze=.074
 		fx.audio.play("slam",.86)
@@ -202,7 +229,7 @@ func arrive(e:Dictionary) -> void:
 
 func pulse(e:Dictionary) -> void:
 	var p:Vector3=fx._ground(e.pos,.088)
-	var c:Color=ESSENCE[e.skin] if e.kind=="boss" else fx.LILAC
+	var c:Color=ESSENCE[e.skin] if e.kind=="boss" else fx.LILAC.lerp(ESSENCE[e.skin],.39)
 	fx._halo(p,e.radius*1.1,c,.62,0,.91)
 	if e.kind=="boss":
 		strikes[e.id]=[fx.clock+LANDING[e.skin],e.skin]
@@ -211,7 +238,8 @@ func pulse(e:Dictionary) -> void:
 		_curl(p,c,15,e.radius,.65,.64)
 	else:
 		# Shield pulses follow a radial front with a short cascade of blue facets.
-		fx._sparks(p+Vector3.UP*.86,c,9,3.25)
+		fx._halo(p+Vector3.UP*.63,.72,c,.38,16,1.17,.0,Vector3.UP*1.18)
+		fx._sparks(p+Vector3.UP*.86,c,5,3.25)
 		for j in fx._rate(9):
 			var radial:Vector3=fx._angle(j*2.4)*fx._rng.randf_range(1.2,2.8)
 			fx._box(p+radial,Vector3.UP*.99,Vector3(.105,.247,.08),fx.ICE,.39,9,1.55,radial.length()*.085)
@@ -374,6 +402,13 @@ func _arcade_over(p:Vector3)->void:
 		fx._box(at+dir,dir*2.274+Vector3.UP*.693,Vector3(.222,.056,.089),fx.WHITE,.432,9,2.17,.059+.022*i)
 
 func idle(e:Dictionary) -> void:
+	# Gather into the actual moving emitter once per command. The release
+	# stays tied to the pulse event if crowd control delays the cast.
+	if e.get("pulse",1.)<.56 and e.get("calls",5)<5 and gathering.get(e.id,-1)!=e.calls:
+		gathering[e.id]=e.calls
+		var origin:Vector3=fx.actors.boss_stack(e.id,0)
+		if not origin.is_zero_approx():
+			_curl(origin,ESSENCE[e.skin],8,.78,.47,clampf(e.pulse,.16,.52),.0,true)
 	if e.get("rage",false) and not sprinting.has(e.id):
 		sprinting[e.id]=true
 		var pos:Vector3=fx._ground(e.pos,.105)

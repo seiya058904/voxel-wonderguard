@@ -37,7 +37,12 @@ void fragment(){
 		float flakes = smoothstep(0.93,0.99,crumb)*smoothstep(0.039,0.56,wave+ridge*0.46);
 		c = mix(c,cream,0.163+0.307*ridge+wave*0.159+0.21*flakes);
 		c *= 0.853+wave*0.087+ridge*0.062+flakes*0.114;
-		gloss = ridge*0.169;
+		// Flattened sugar wafer lattice, lightly caramelised at the seams.
+		vec2 wafer = abs(fract(vec2(uv.x+uv.y,uv.x-uv.y)*.54)-.5);
+		float border = smoothstep(.399,.493,max(wafer.x,wafer.y));
+		float glaze = smoothstep(.324,.572,wave+.078*tile);
+		c = mix(c,c*vec3(.979,.759,.562)*(1.08-.227*border),glaze);
+		gloss = ridge*.169+glaze*.143;
 	} else {
 		float h = floor(pos.y*26.0)/26.0;
 		float d = floor(uv.x*13.0)/13.0;

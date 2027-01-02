@@ -15,7 +15,7 @@ void vertex(){
 		float rise=INSTANCE_CUSTOM.w;
 		float age=t;
 		bool tracer=id<9 || id==11 || id==13 || id==15 || id==16 || (id>=18 && id<24)
-			|| (id>=30 && id<=40) || id==43 || id==44 || id==46 || id==47;
+			|| (id>=30 && id<=40) || id==43 || id==44 || id>=46;
 		if(tracer) age=min(1.,t*1.21);
 		vec3 delta=MODEL_MATRIX[0].xyz;
 		// An upright launch, a guided turn, then a vertical dive. The same
@@ -37,6 +37,8 @@ void vertex(){
 		mat3 basis=mat3(x,y,dir);
 		float a=age*(id==1?1.94:4.45)+.31;
 		if(id==19)a=age*16.45;
+		if(id==30 || id==32)a=.24*sin(PI*age)-.45;
+		if(id==51)a=age*9.7;
 		if(id==22 || id==23 || id==27)a=.22*sin(age*PI*2.);
 		if(id==20 || id==39)a=(id==20?1.:-1.)*(age*3.14-2.49);
 		if(id==40)a=-t*1.72;

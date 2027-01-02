@@ -46,14 +46,15 @@ jobs:
           done
           godot --headless --path game --script res://qa/touch_test.gd -- full |& tee evidence/touch_test.log
           if grep -E '^(SCRIPT )?ERROR:' evidence/*.log; then exit 1; fi
-      - name: Bake and compare all twelve islands and build Web icons
+      - name: Bake and compare all sixteen islands and build Web icons
         shell: bash
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           set -euo pipefail
           xvfb-run -a godot --path game --audio-driver Dummy --rendering-method gl_compatibility --resolution 480x270 --script res://qa/bake.gd |& tee evidence/bake.log
-          test "$(grep -c '^BAKE ' evidence/bake.log)" -eq 12
+          test "$(grep -c '^BAKE ' evidence/bake.log)" -eq 16
+          godot --headless --path game --script res://qa/content_test.gd |& tee evidence/baked-content.log
           python3 -m venv "$RUNNER_TEMP/web-font"
           "$RUNNER_TEMP/web-font/bin/python" -m pip install --no-index --no-deps --only-binary=:all: --require-hashes -r tools/requirements-font.txt
           "$RUNNER_TEMP/web-font/bin/python" tools/web_font.py
@@ -69,7 +70,7 @@ jobs:
           godot --headless --path game --export-release Web ../build/web/index.html |& tee evidence/web.log
           if grep -E '^(SCRIPT )?ERROR:' evidence/*.log; then exit 1; fi
           for log in evidence/windows.log evidence/web.log; do
-            for map in {0..11}; do grep -Fq "res://baked/isle$map.scn" "$log"; done
+            for map in {0..15}; do grep -Fq "res://baked/v21_isle$map.scn" "$log"; done
             if grep -F 'res://qa/' "$log"; then exit 1; fi
           done
           if grep -E 'res://(audio/.*[.]ogg|ui/lineup_.*[.]png)' evidence/web.log; then exit 1; fi

@@ -76,7 +76,7 @@
   await press("Enter",13)
   const counts = [pairs.length]
   const visited = [window.wonderIsland]
-  for (let i=1;i<=11;i++){
+  for (let i=1;i<16;i++){
     await press("ArrowRight",39)
     await frames(3)
     visited.push(window.wonderIsland)
@@ -86,8 +86,8 @@
   await press("Enter",13)
   await frames(6)
   await press("Digit1",49)
-  await click(508,517)
-  await click(508,517)
+  await click(485,566)
+  await click(485,566)
   await press("KeyU",85)
   await press("Escape",27)
   await press("Space",32)

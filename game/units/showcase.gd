@@ -151,8 +151,8 @@ func _targets(stats: Dictionary) -> void:
 		target.max_shield = target.shield
 		target.max_hp = target.hp
 
-func _locate(e: Dictionary) -> void:
-	super._locate(e)
+func _place_on_lane(e: Dictionary, dist: float, track: int, lane: float) -> void:
+	super._place_on_lane(e, dist, track, lane)
 	if not specimen:
 		# Four short parallel aisles keep secondary beams and chain links in
 		# view. Forward distance and all status effects still use battle ticks.

@@ -31,7 +31,7 @@ func prepare(light)->void:
 		"res://fx/command.gdshader": CommandFx._grid(),
 		"res://fx/ammunition.gdshader": AmmoFx.new(null)._mesh(0),
 		"res://fx/ripple.gdshader": quad,
-		"res://fx/ribbon.gdshader": quad,
+		"res://fx/ribbon.gdshader": preload("res://fx/batch.gd").ribbon_mesh(),
 		"res://fx/scorch.gdshader": quad,
 		"res://fx/chips.gdshader": box,
 	}

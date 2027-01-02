@@ -230,6 +230,15 @@ func _glass_wings(tone:Color,shade:Color,panel:Color,trim:Color,flare:Color,lift
 				box(.0,.0,.09*d,1.93,w*.41,d*.61,flare,GEM)
 			pop()
 
+		# Two shorter vanes form a swept tail below the long solar blades.
+		for i in (1 if rank<=2 else 2):
+			var p:=elbow+Vector3(s*(1.79+i*2.11),-3.17+i*1.27,-1.41)
+			var q:=p+Vector3(s*(3.11+rank*.61),-4.31-i*1.11,-1.71)
+			var r:=q+Vector3(s*(2.41+rank),-1.74,-3.61)
+			strip([p,q,r],2.47,2.77,trim,BR,.71)
+			strip([p+Vector3(0,0,.94),q+Vector3(0,0,1.11),r],1.67,2.04,tone,Finish.SOLAR)
+			box(r.x,r.y,r.z,1.14,1.37,1.77,flare,LIT)
+
 func _twin_pods(shade:Color,panel:Color,trim:Color,flare:Color,lift:float) -> void:
 	for s:int in [-1,1]:
 		var port:=Vector3(s*(7.47+.21*rank),23.91+lift,4.61)
@@ -484,6 +493,14 @@ func _lion_face(cloth:Color,dark:Color,fur:Color,light:Color) -> void:
 			var a:=TAU*i/10
 			box(sin(a)*4.17,cos(a)*4.31,3.17,3.11,2.87,3.44,fur,PELT,Vector3(.0,.0,27*i))
 		pop()
+		# Brocade tails and a tiny bell below each ear.
+		var tassel:=Vector3(s*16.87,2.51-rank,-1.81)
+		strip([Vector3(s*12.11,6.41,-1.61),tassel,tassel+Vector3(s*1.11,-3.61,-2.37)],2.41,2.94,dark,PELT)
+		for k in (2 if rank>1 else 1):
+			var end:=tassel+Vector3(s*(1.11-k*2.61),-4.11-k*1.11,-2.11-k*2.41)
+			link(tassel,end,1.87,1.31,cloth,PELT)
+			box(end.x,end.y,end.z,2.07,2.17,2.27,YOLK,BR,Vector3(0,0,45))
+			box(end.x,end.y-1.11,end.z,1.27,1.37,1.41,light,GEM)
 		# The pupils look towards the drum, under thick scalloped eyebrows.
 		push(Vector3(6.61*s,2.01,9.87),Vector3(-3,14*s,0))
 		mask(.0,.0,.0,11.11,10.17,3.31,2.41,dark)
@@ -753,6 +770,11 @@ func _muzzle(robe:Color,stitch:Color,shine:Color) -> void:
 		for i in 4:
 			box(s*(8.77-.37*i),-.41-i*1.71,4.61+.37*i,3.21,2.27,3.44,
 				TOAST.lerp(BISCUIT,.19*i),PELT,Vector3(0,0,-s*(11+i*7)))
+		for j in (2 if rank==1 else 3):
+			var root:=Vector3(8.41*s,.21-1.74*j,5.17)
+			var end:=root+Vector3((3.07+.44*rank-.47*j)*s,-1.41-j,-1.41)
+			link(root,end,2.21,2.17,WALNUT if j<1 else BISCUIT,PELT)
+			box(end.x,end.y,end.z,1.61,1.71,1.81,TOAST if j==0 else ALMOND,PELT,Vector3(0,0,s*39))
 		push(Vector3(4.44*s,1.47,8.11),Vector3(.0,s*16,0))
 		joint(J.OTTER_EYE)
 		mask(.0,.0,.0,5.31,5.47,2.84,1.27,ALABASTER,PELT)
@@ -1115,6 +1137,16 @@ func _fedora(felt:Color,suit:Color,bow:Color,trim:Color,pulse:Color) -> void:
 	slab(.0,2.71,.0,16.67,7.67,14.91,3.41,felt,PELT)
 	slab(.0,6.41,.0,14.41,2.81,13.84,3.41,suit,PELT)
 	slab(.0,.91,.0,17.47,2.71,15.37,3.44,WALNUT,PELT)
+	# A miniature quaver pinned over the velvet band.
+	push(Vector3(5.14,3.11,7.17),Vector3(0,24,-13))
+	var stem:=3.67+rank*.77
+	box(0,stem*.5-1.47,0,.77,stem,.91,trim,BR)
+	box(-.97,-1.47,0,2.61,1.77,1.11,pulse,GEM,Vector3(0,0,23))
+	box(1.21,stem-1.97,0,3.11,1.27,1.11,trim,BR,Vector3(0,0,-21))
+	if rank>=2:
+		box(2.41,stem*.5-1.97,0,.77,stem,.91,trim,BR)
+		box(1.67,-1.97,0,2.11,1.64,1.11,pulse,GEM,Vector3(0,0,23))
+	pop()
 	push(Vector3(-4.43,2.74,7.47),Vector3(0,-34,0))
 	_zigzag(Vector3.ZERO,1.14,trim)
 	pop()
@@ -1440,6 +1472,13 @@ func _dragon_skull(plate:Color,crest:Color,r:float) -> void:
 			var a:=Vector3(s*5.37,4.61-i*2.41,-.14)
 			var b:=a+Vector3(s*(5.61+rank),3.41-1.67*i,-7.61-i*1.21)
 			_jade_flame(a,b,3.07,crest if i%2==0 else plate)
+		# Raised golden cheek scales rake up towards the antlers.
+		for k in mini(rank+1,4):
+			var u:=Vector3(s*(5.91+.41*k),3.17-2.11*k,5.41)
+			var v:=u+Vector3(s*(3.11+rank*.37),3.47-.71*k,-3.74)
+			var w:=v+Vector3(s*1.61,2.61,-3.17)
+			strip([u,v,w],1.74,2.27,GOLD,BR,.54)
+			link(u+Vector3(s*.44,0,.61),v+Vector3(s*.47,0,.71),.87,1.11,crest,GEM)
 		for i in 3:
 			var length:=4.11 if i==2 else 2.21
 			var z:=9.61+1.97*i
@@ -1828,12 +1867,17 @@ func _lizard_head(skin:Color,stripe:Color,light:Color) -> void:
 		for i in 4:
 			box(s*(8.41+i*.21),-1.41+i*.91,-3.11+i*1.81,2.41,2.37,2.44,
 				light if i%2==0 else skin,PELT,Vector3(.0,11*s,45))
+		# Flush of colour under the eyes, breaking up the green cheek.
+		for k in mini(rank+1,4):
+			var p:=Vector3(s*(7.47+k*.87),-2.41+.11*k,8.17-k*1.14)
+			box(p.x,p.y,p.z,1.77,1.47,1.91,BLUSH if k%2==0 else light,PELT,Vector3(0,-32*s,45))
+		box(s*7.11,-1.97,9.21,1.14,.67,1.37,FEATHER,Finish.EYE)
 		push(Vector3(6.71*s,2.17,6.67),Vector3(.0,27*s,0))
 		mask(.0,.0,.0,8.74,8.61,6.41,2.11,stripe,PELT)
 		mask(.0,.0,1.11,8.11,7.91,6.11,1.87,skin,PELT)
 		mask(.0,.0,3.74,6.61,6.27,2.41,1.47,FEATHER,PELT)
 		joint(J.LIZARD_EYE)
-		mask(.0,.11,4.91,4.11,4.41,1.87,1.01,TIDAL,GEM)
+		mask(.0,.11,4.91,4.77,4.84,1.87,1.01,TIDAL,GEM)
 		mask(.0,.21,5.61,2.97,3.14,1.44,.67,NIGHT,GEM)
 		box(.47,.77,6.47,1.17,1.11,.41,FEATHER,Finish.EYE)
 		joint(J.LASH,Vector3(.0,2.11,4.11))

@@ -106,6 +106,8 @@ func _cake() -> void:
 				sheet.quad(a+l,a-l,a-l+dy,a+l+dy,Color.WHITE)
 				if bed:
 					continue
+				if other == Layout.VOID and layout.road2_at(x,z)>1.91:
+					_pipe_edge(a,n)
 				var drip := rng.randf_range(0.153,0.395)
 				blocks.box(a-n*0.041-Vector3.UP*drip*0.5,Vector3(0.196 if d.x else 0.482,drip,0.196 if d.y else 0.482),CREAM)
 				if rng.randf() < 0.261:
@@ -136,6 +138,39 @@ func _cake() -> void:
 	_wafer_bridge()
 	_jelly.attach(root,"Peppermint drops",cordial)
 	_jelly = null
+
+func _pipe_edge(edge: Vector3,n: Vector3) -> void:
+	# A fluted ribbon goes around the exposed upper lip. It projects out
+	# from the cake, well inside the moving train's sweep on the viaduct.
+	var along := n.cross(Vector3.UP)
+	var tilt := Basis(Vector3.UP,atan2(n.x,n.z))
+	var phase := edge.x*1.61+edge.z*1.517
+	var icing := ROSE.lerp(CREAM,.52+.38*cos(phase))
+	var p := edge+n*.084
+	blocks.box(p-Vector3.UP*.147,Vector3(.512,.19,.144),JAM,tilt)
+	blocks.box(p-Vector3.UP*.042,Vector3(.477,.184,.218),icing,tilt)
+	for j in range(-1,2):
+		var rib := p+along*(j*.146)+Vector3.UP*(.059-.043*absi(j))
+		blocks.detail().box(rib,Vector3(.157,.142,.206),CREAM,tilt*Basis(Vector3.BACK,.37))
+	if cos(phase)>.71:
+		blocks.box(p+Vector3.UP*.171,Vector3(.267,.179,.251),CHERRY,tilt)
+		blocks.box(p+Vector3.UP*.27,Vector3(.198,.071,.182),ROSE,tilt)
+		blocks.box(p+tilt*Vector3(.107,.337,0),Vector3(.239,.071,.125),LEAF,tilt*Basis(Vector3.BACK,.419))
+	elif sin(phase*3.51)>.436:
+		blocks.box(p+n*.047+Vector3.DOWN*.237,Vector3(.162,.253,.134),icing,tilt)
+	if n.z>.5 and edge.z>5.82:
+		# Scalloped icing swags follow the real exposed face, so they stop at
+		# the two mint spillways instead of spanning their open channels.
+		for i in 4:
+			var q := p+Vector3(.126*(i-1.5),0,.079)
+			var a := q.x*PI*.986
+			var axis := Basis(Vector3.BACK,-.526*sin(a))
+			q.y -= .308+.261*(1.-cos(a))
+			blocks.box(q,Vector3(.148,.153,.141),CREAM,axis)
+			blocks.detail().box(q+Vector3(0,-.13,.018),Vector3(.146,.067,.117),ROSE,axis)
+			if absf(sin(a*.5))<.095:
+				blocks.box(q+Vector3.BACK*.086,Vector3(.266,.244,.194),JAM,Basis(Vector3.BACK,.785))
+				blocks.box(q+Vector3(.024,.036,.193),Vector3(.137,.129,.073),CUSTARD,Basis(Vector3.BACK,.785))
 
 func _wafer_bridge() -> void:
 	var prev := blocks.frame
@@ -340,7 +375,7 @@ func _whip(p: Vector3, r: float) -> void:
 			var tint := CREAM.lerp(ALMOND,0.11+0.097*sin(side*1.98))
 			var center := drift+turn*Vector3(0,0,radius*0.748)
 			var size := Vector3(radius*0.491+0.024,1.224/bands,radius*0.559)
-			blocks.box(center,size,tint,turn*Basis(Vector3.BACK,-0.48))
+			blocks.detail().box(center,size,tint,turn*Basis(Vector3.BACK,-0.48))
 	blocks.put(0.144,0.971,-0.047,0.09,0.176,0.079,CREAM,Basis(Vector3.BACK,-0.339))
 	blocks.frame = prev
 
@@ -348,6 +383,18 @@ func _station() -> void:
 	var p := Vector3(12.01,0,-5.566)
 	var home := Transform3D(Basis(Vector3.UP,-0.123),p)
 	blocks.frame = home
+	# Two spiral wafer chimneys sit on the far slope. Their ridges and
+	# chocolate cores share the shadow batch with the rest of the station.
+	for s: float in [-1.,1.]:
+		var top := 4.316 if s>0 else 3.961
+		var stem := Vector3(1.114*s,top,-.931)
+		disk(stem-Vector3.UP*.849,.267,1.695,ALMOND,8)
+		for j in 27:
+			var a := Basis(Vector3.UP,j*TAU/11.)
+			var q := stem+a*Vector3(0,-.112-j*.054,.253)
+			blocks.box(q,Vector3(.177,.164,.069),CHERRY if s>0 else CHOCOLATE,a*Basis(Vector3.BACK,-.33))
+		disk(stem,.327,.13,CHOCOLATE,8)
+		tube(Transform3D(Basis.IDENTITY,stem+Vector3.UP*.082),.354,.091,.129,CREAM,12)
 	blocks.put(0,0.181,0,4.589,0.424,3.151,MOCHA)
 	blocks.put(0,0.276,0,4.646,0.115,3.204,CREAM)
 	blocks.put(0,1.162,0,4.301,1.726,2.963,CARAMEL)

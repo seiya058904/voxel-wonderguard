@@ -60,6 +60,16 @@ void fragment() {
 			ALBEDO += vec3(0.077,0.039,0.019) * brim;
 			ROUGHNESS = 0.394-0.098*temper;
 			SPECULAR = 0.341;
+		} else if (design == 6) {
+			// A pair of scalloped bands echoes the scales below the garden.
+			float u = (fract(c.x*1.68)-.5)*.595;
+			float wave = length(vec2(u,border-.631));
+			float aa = clamp(fwidth(c.x),.006,.057);
+			float ribs = min(abs(wave-.297),abs(border-.605));
+			float stroke = 1.-smoothstep(.014,.021+.51*aa,ribs);
+			float motif = stroke*smoothstep(.28,.36,border);
+			ALBEDO = mix(pigment,vec3(.617,.213,.043),.61*motif);
+			ROUGHNESS = .63-.173*motif;
 		} else if (design >= 8) {
 			float edge = smoothstep(0.56,0.62,border);
 			float aa = min(0.09,max(fwidth(c.x),fwidth(c.y)));
@@ -85,11 +95,13 @@ void fragment() {
 				ALBEDO *= 1.-.32*max(stud,line);
 			} else if (design == 10) {
 				float stamp = 1.-smoothstep(.017,.017+width,abs(x+border*.828));
-				ALBEDO = mix(ALBEDO,vec3(.157,.319,.54),max(line,stamp*(1.-smoothstep(.24,.29,border)))*.67);
+				ALBEDO = mix(ALBEDO,vec3(.887,.399,.109),max(line,stamp*(1.-smoothstep(.24,.29,border))*.44));
+				EMISSION = vec3(.14,.091,.067)*line;
+				ROUGHNESS = .471;
 			} else {
-				float bud = 1.-smoothstep(.008,.008+width,abs(length(vec2(x,border-.138))-.11));
-				ALBEDO = mix(ALBEDO,vec3(.073,.242,.591),max(line,bud*.62));
-				EMISSION = pigment*.092;
+				float bud = 1.-smoothstep(.008,.008+width,abs(length(vec2(x,border-.482))-.072));
+				ALBEDO = mix(ALBEDO,vec3(.741,.414,.151),max(line,bud*.52));
+				EMISSION = pigment*.113+vec3(.167,.106,.047)*line;
 				ROUGHNESS = .431;
 			}
 		}

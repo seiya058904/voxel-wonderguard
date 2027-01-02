@@ -170,7 +170,7 @@ func _coated_row(x: float,y: float,rib: Vector4,radius: float,tone: Color,top: f
 		var dot := .068+.035*rand_tint(x,y)
 		var side := center+s*(radius-.067)
 		var col := c.lerp(PORCELAIN,.014+.042*rand_tint(y,x))
-		shell.put(x,y,side,w-.006,h-.007,.139+dot,col)
+		shell.detail().put(x,y,side,w-.006,h-.007,.139+dot,col)
 
 func rand_tint(a: float,b: float) -> float:
 	return .5+.5*sin(a*27.619+b*19.393)

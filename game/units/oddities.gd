@@ -182,11 +182,11 @@ func _chef() -> void:
 	slab(0, 28.83, 0, 16.63, 7.67, 14.71, 2.87, skin)
 	slab(0, 32.61, 0, 14.11, 4.04, 13.43, 3.21, skin)
 	slab(0, 34.81, 0, 10.61, 1.71, 10.61, 2.44, MANGO)
-	_grin(Vector3(0, 24.17, 8.16), 0.97)
+	_grin(Vector3(0, 24.17, 8.16), 1.11)
 	for s: int in [-1, 1]:
 		push(Vector3(s * 4.49, 27.09, 8.21))
 		joint(J.CHEF_EYE)
-		motif(SMILE, Vector3.ZERO, 0.79, 0.71, TAR)
+		motif(SMILE, Vector3.ZERO, 0.91, 0.84, TAR)
 		pop()
 	joint(J.CHEF)
 	push(Vector3(0, 31.81, 0), Vector3(-4, 0, 7))
@@ -198,6 +198,9 @@ func _chef() -> void:
 		motif(DAISY, Vector3(s * 3.41, 0, -8.29), .51, .39, SAPPHIRE, PLUSH)
 		mask(9.21 + s * 1.91, 1.67, 3.71, 4.09, 3.31, 3.46, 0.83, GLAZE, PLUSH)
 		box(9.41 + s * 2.19, 2.53, 4.69, 4.39, 2.11, 1.51, CLOUD, PLUSH, Vector3(0, 0, 33))
+	for j in range(2+mini(rank,3)):
+		box(9.71+1.41*j, 1.71+j*.74, 3.91-j, 2.71, 1.71, 4.11, CLOUD, PLUSH, Vector3(0,0,21))
+		box(10.41+1.41*j, 2.41+j*.74, 5.91-j, 1.41, 1.37, .87, SAPPHIRE)
 	mask(9.01, 0.61, 5.16, 3.71, 3.37, 2.31, 0.84, GLAZE)
 	pop()
 	pop()
@@ -205,7 +208,7 @@ func _chef() -> void:
 		var a := i * 60.0 + 30.0
 		push(Vector3.ZERO, Vector3(0, a, 0))
 		joint(J.TENTACLE, Vector3(0, 21.11, 5.91))
-		var shift := 2.06 if i % 2 else -2.06
+		var shift := (2.14 + .21*rank) * (1 if i % 2 else -1)
 		strip([Vector3(0, 21.11, 5.91), Vector3(0, 21.64, 8.13), Vector3(0.27, 20.87, 10.53),
 			Vector3(shift * 0.46, 18.61, 11.03), Vector3(shift, 17.54, 12.08),
 			Vector3(shift * 1.56, 18.13, 13.16), Vector3(shift * 1.73, 19.44, 13.61)],
@@ -409,13 +412,13 @@ func _starchart(silk: Color) -> void:
 	pop()
 
 func _cat_head() -> void:
-	var fur := Color("2f213f")
+	var fur := Color("493467")
 	joint(J.BODY)
 	slab(0, 19.19, 0, 16.31, 2.41, 15.47, 3.31, SAPPHIRE, BR)
 	slab(0, 20.33, 0, 16.64, 1.19, 15.76, 3.61, HONEY, BR)
 	box(0, 18.83, 7.71, 3.97, 3.94, 1.54, GOLD, BR, Vector3(0, 0, 45))
 	_rivet(0, 18.86, 8.49, 2.97, DRAGON if path != 2 else COOL)
-	push(Vector3(0, 26.93, 0), Vector3(-12, 0, -4))
+	push(Vector3(0, 26.93, 0), Vector3(-19, 0, -4))
 	joint(J.CAT)
 	slab(0, 0, 0, 16.91, 10.31, 13.21, 2.76, INDIGO, PLUSH)
 	slab(0, 0.44, 0.66, 16.03, 8.76, 12.43, 2.41, fur, PLUSH)
@@ -424,7 +427,9 @@ func _cat_head() -> void:
 		push(Vector3(s * 5.67, 5.11, 3.46), Vector3(7, s * 14, -s * 16))
 		box(0, 0.81, 0, 5.39, 4.06, 4.53, TAR, PLUSH)
 		box(0, 2.74, 0, 3.44, 3.36, 3.87, INDIGO, PLUSH)
-		box(0, 4.61, 0, 1.76, 2.07, 3.31, INDIGO, PLUSH)
+		box(0, 4.61, 0, 2.11, 3.07, 3.31, INDIGO, PLUSH)
+		box(0, 5.71, .41, 1.91, 1.37, 2.71, HONEY, BR)
+		box(0, 4.31, 1.71, 1.44, 1.47, 1.11, ROSE, PLUSH)
 		box(0, 0.91, 2.29, 3.61, 3.41, 0.83, Color("bd485f"), PLUSH)
 		box(0, 2.23, 2.07, 1.94, 3.36, 0.81, ROSE, PLUSH)
 		pop()
@@ -432,8 +437,9 @@ func _cat_head() -> void:
 			box(s * (6.81 + i * 0.51), -1.34 - i * 1.09, 5.89, 2.47, 0.57,
 				0.67, ROYAL, PLUSH, Vector3(0, 0, s * (i * -17 + 6)))
 		box(s * 0.73, 0.07, 7.01, 1.33, 0.81, 0.69, FLAX, PLUSH, Vector3(0, 0, s * 21))
-	_grin(Vector3(0, -1.46, 7.04), 0.67, false)
-	box(0, 0.61, 7.33, 1.09, 0.71, 0.51, ROSE)
+		mask(s*2.14,-1.71,6.54,4.64,3.71,1.71,.91,Color("e7cece"),PLUSH)
+	_grin(Vector3(0, -1.46, 7.51), 0.71, false)
+	box(0, .14, 7.51, 1.41, .97, .77, ROSE)
 	for s: int in [-1, 1]:
 		push(Vector3(s * 4.04, 0.86, 6.97), Vector3(0, 0, 12))
 		joint(J.CAT_EYE)
@@ -441,6 +447,11 @@ func _cat_head() -> void:
 		box(0, 0, 0.39, 1.64, 1.63, 0.54, LEMON, CORE, Vector3(0, 0, 45))
 		pop()
 	joint(J.CAT)
+	for s: int in [-1,1]:
+		for j in 3:
+			strip([Vector3(s*4.61,-1.11-j*.47,6.71),Vector3(s*7.71,-.91-j*.91,5.91),
+				Vector3(s*(10.11+rank*.41),.41-j*1.71,4.47)], .61, .61, HONEY, BR, .54)
+		box(s*5.71,-1.44,6.94,2.61,1.41,.91,ROSE,PLUSH)
 	# The visor has an open centre, with a refracting rim and glints on the dome.
 	for i in range(-6, 7):
 		var alpha := i * 16.0
@@ -614,6 +625,14 @@ func _scholar() -> void:
 		box(s * 1.19, -7.54, 0, 1.43, 1.77, .86, DRAGON, PLUSH, Vector3(0, 0, s * 29))
 	pop()
 	joint(J.SCHOLAR)
+	# Folded pages escaping the binding on either side of the stack.
+	for s: int in [-1,1]:
+		for j in range(1+mini(rank,3)):
+			push(Vector3(s*9.71,17.11+j*2.17,-4.11),Vector3(-14,0,s*(7+j*11)))
+			box(s*2.71,0,0,6.71,.77,7.11,PEARL)
+			box(s*5.71,.21,0,.71,.54,7.34,cover)
+			box(s*4.11,.41,0,1.71,.37,3.71,WHEAT,BR)
+			pop()
 	push(Vector3(-7.49, 17.14, 8.61), Vector3(-11, -13, -14))
 	for i in 4:
 		ring(0.67 * i, 3.01 + 1.26 * i, 0.67 * cos(i), 0.73, 0.49, 0.71, GOLD, BR, 6)
@@ -795,9 +814,9 @@ func _paper_dragon(at: Vector3, species: int, tone: Color) -> void:
 		box(s * 1.51, 2.93, 4.23, 0.71, 0.71, 0.83, INK)
 		joint(J.KITE_WING)
 		for i in 4:
-			var x := (1.87 + 1.37 * i) * s
-			var y := i * 1.16 + .69
-			var d := 5.63 - i * .73
+			var x := (1.87 + 1.47 * i) * s
+			var y := i * 1.37 + .69
+			var d := 6.14 - i * .69
 			box(x, y, -.81 + .36 * i, 1.93, .69, d, PEARL if i % 2 else WHEAT,
 				0, Vector3(-16, 0, s * 39))
 			box(x, y + .71, 1.97, 1.93, .83, .77, tone, 0, Vector3(0, 0, s * 39))
@@ -915,6 +934,10 @@ func _storm_clouds(wool: Color) -> void:
 	# Low trailing condensate and detached droplets are present in every form.
 	joint(J.FLOAT, Vector3(0, 16, -9.21))
 	for s: int in [-1, 1]:
+		for j in range(1+mini(rank,3)):
+			var p := Vector3(s*(13.11+j*1.61),21.71+j*1.31,-6.71+j*1.47)
+			box(p.x,p.y,p.z,5.11-j*.61,4.41,5.31,wool.lightened(.04*j),PLUSH,Vector3(0,0,21*s))
+			box(p.x+s*1.41,p.y-.71,p.z+2.41,1.21,1.71,1.31,COOL,GEM)
 		_tuft(Vector3(s * 12.31, 19.74, -7.43), 6.41, wool)
 		_tuft(Vector3(s * 15.26, 17.81, -7.31), 4.47, wool.lightened(0.09))
 		_droplet(Vector3(s * 15.61, 14.51, -7.44))
@@ -1096,7 +1119,7 @@ func _sun_feathers(back: Color, throat: Color) -> void:
 	if path == 2: palette = [PLUM, VIOLET, COBALT, AZURE, ICE]
 	for i in range(-3, 4):
 		joint(J.PENNANT, Vector3(i, 19.91, -3.11))
-		var length := 15.47 - 1.86 * absf(i)
+		var length := 14.41+rank*1.11 - 1.86 * absf(i)
 		var root := Vector3(i * 1.04, 19.91, -3.11)
 		var target := root + Vector3(i * 1.97, -length * 0.61, -length)
 		along(root, target)
@@ -1118,8 +1141,8 @@ func _sun_feathers(back: Color, throat: Color) -> void:
 			var root := Vector3(s * 4.37, 23.61 - j * 1.37, -1.97 * (1 - j))
 			joint(J.PRIMARY if j == 0 else J.SECONDARY, root)
 			for i in 6:
-				var a := deg_to_rad(57.0 - 6.67 * i if j == 0 else 11.0 - 7.33 * i)
-				var length := (16.87 if j == 0 else 12.73) - i * 1.06 + 1.14 * rank
+				var a := deg_to_rad(49.0 - 6.67 * i if j == 0 else 8.0 - 7.33 * i)
+				var length := (18.31 if j == 0 else 13.71) - i * .91 + 1.34 * rank
 				var delta := Vector3(s * cos(a), sin(a), -0.21 + 0.046 * i)
 				var pos := root + Vector3(0, (2.63 - i) * 0.64, i * 0.46 - 0.81)
 				var end := pos + delta * length
@@ -1280,10 +1303,15 @@ func _panda_face(silk: Color, trim: Color) -> void:
 		mask(0, 0.06, 1.49, 4.81, 5.34, 2.19, 1.23, COCOA, PLUSH)
 		box(0, -0.31, 2.71, 2.41, 2.71, 0.97, ROSE, PLUSH)
 		pop()
+		for j in 3:
+			var cheek := Vector3(s*6.11,-.11-j*1.34,4.47)
+			var tip_at := cheek+Vector3(s*(4.11-j*.61),.71-j*.77,1.71)
+			strip([cheek,tip_at,tip_at+Vector3(s*1.41,.91,-1.11)],2.41,2.11,
+				BONE if j!=1 else CEDAR, PLUSH,.41)
 		mask(s * 5.34, -1.74, 3.89, 7.31, 6.47, 6.61, 1.87, BONE, PLUSH)
 		box(s * 4.81, -1.81, 7.13, 2.29, 4.47, 1.73, CEDAR, PLUSH, Vector3(0, 0, s * 21))
 		box(s * 5.36, -0.71, 7.77, 2.26, 1.19, 1.06, ROSE, PLUSH)
-		motif(SMILE, Vector3(s * 4.01, 1.39, 7.66), 0.76, 0.71, TAR)
+		motif(SMILE, Vector3(s * 4.01, 1.39, 7.66), 0.87, 0.81, TAR)
 		box(s * 3.87, 3.37, 7.19, 2.29, 1.21, 0.96, BONE, PLUSH, Vector3(0, 0, -s * 23))
 	_grin(Vector3(0, -2.76, 8.73), 0.84, false)
 	box(0, -0.31, 8.87, 1.81, 0.91, 0.71, SHADOW)

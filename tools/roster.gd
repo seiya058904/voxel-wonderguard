@@ -5,7 +5,7 @@ const Battle=preload("res://sim/battle.gd")
 const Cast=preload("res://units/cast.gd")
 const Ink=preload("res://ui/ink.gd")
 const SERIES:=["机械工坊","山门奇术","极地潮汐","奇趣食堂","林间精灵","星际远征","灯会乐团","深潜炮台",
-	"蜜风温室","赤铜矿峡","云鲸邮局","月莲瓷庭","发条乐团","星夜魔术","星海哨站","重装防线"]
+	"沙漏工坊","熔龙矿城","鲸落天河","龙环月庭","发条乐团","星夜魔术","星海哨站","重装防线"]
 
 func _initialize()->void:
 	var battle:=Battle.new()

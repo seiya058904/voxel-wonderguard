@@ -2,9 +2,9 @@ extends RefCounted
 ## A material pair and a silhouette per workshop. Thin opaque cores keep the
 ## shot readable on Web without relying on wide transparent ribbons.
 const Ammo=preload("res://fx/ammunition.gd")
-const ENAMEL:=[Color("ff9e12"),Color("27c9c4"),Color("4de0ff"),Color("ff96c1"),Color("ffd24a"),Color("d678ff")]
-const TRIM:=[Color("fff29d"),Color("ff801f"),Color("ff6652"),Color("78aaff"),Color("fb5381"),Color("66ffe7")]
-const CREST:=[12,17,16,8,18,17]
+const ENAMEL:=[Color("ff7806"),Color("09afa7"),Color("1dbeff"),Color("ff5b9e"),Color("ffaf18"),Color("ad40ff")]
+const TRIM:=[Color("ffe55b"),Color("ff590b"),Color("ff3731"),Color("487bff"),Color("fa2655"),Color("28ffd5")]
+const CREST:=[21,17,22,8,18,17]
 const GLASS:=Color("baf6ff")
 var fx
 
@@ -89,9 +89,13 @@ func shot(p:Vector3,e:Dictionary,size:float)->void:
 			if fx.quality>0:
 				fx._ribbon(p+side*.13,tip,.35,Color("4867ed"),.259,1,1.13,.018)
 			_petals(tip,paint,.83,6,.48,.16)
-		else:_tracer(p,ground,.074*size,frost,.22,[2,6,1,4,5,3][group])
+		else:_tracer(p,ground,.041*size,frost,.22,[2,6,1,4,5,3][group])
 		fx._halo(ground,r,frost,.52,0,1.14)
 		var count:int=maxi(3,fx._rate(9))
+		if group==2:
+			fx.foes._curl(ground,frost,7,r*.72,.47,.34)
+		elif group==5:
+			fx._halo(ground+Vector3.UP*.53,.91,frost,.362,16,1.16)
 		for j in count:
 			var shift:float=TAU*j/count
 			var dir:Vector3=fx._angle(shift)
@@ -101,18 +105,21 @@ func shot(p:Vector3,e:Dictionary,size:float)->void:
 				0: # Two hanging bells and falling dew
 					fx._box(end+Vector3.UP*.73,-Vector3.UP*1.9,Vector3(.125,.23,.125),frost,.4,9,1.36,stagger)
 				1: # Mineral cluster
-					fx._box(end,Vector3.UP*(1.8+j%3),Vector3(.13,.44,.14),frost,.34,1,1.7,stagger)
+					var shard:=Vector3.UP*(.38+.27*(j%3))+.34*dir
+					fx.lances.spawn(end,shard,Vector3(.154,0.,0.),Color("3d6cff"),fx.clock+stagger,.441,0,1.)
 				2: # A sweeping windmill
-					fx._line(ground+Vector3.UP*.16,end+Vector3.UP*.3,.051,frost,.28,1.7,stagger)
+					if j%2==0:fx._line(ground+Vector3.UP*.16,end+Vector3.UP*.3,.037,frost,.24,1.58,stagger)
 				3:
 					fx._box(end,dir*.52+Vector3.UP*2.,Vector3(.17,.072,.35),paint,.62,12,1.65,stagger)
 				4:
-					var x:float=(float(j)/(count-1)-.5)*r
+					var x:float=(float(j)/(count-1)-.5)*1.41*r
 					var pin:=ground+side*x
 					fx._line(pin,pin+Vector3.UP*(.35+.85*sin(PI*j/count)),.041,GLASS,.31,1.64,stagger)
+					if j%4==1:fx._halo(pin+Vector3.UP*.54,.31,trim if j%8==1 else paint,.4,18,1.34,stagger,Vector3.UP*1.61)
 				5:
 					fx._halo(end+Vector3.UP*.41,.28,frost,.34,17,1.34,stagger,Vector3.UP*.61)
-		_stamp(ground+Vector3.UP*.28,group,.57,.02)
+		if group==2:fx._halo(ground,r*.73,frost,.37,5,1.11,.02)
+		else:_stamp(ground+Vector3.UP*.28,group,.57,.02)
 		fx._lamp(ground+Vector3.UP*.65,frost,2.6,.83,.23)
 		return
 	var a:=p
@@ -128,8 +135,14 @@ func shot(p:Vector3,e:Dictionary,size:float)->void:
 				if poison:hue=hue.lerp(Color("5efa89"),.41)
 				fx.ammo.shoot((Ammo.SEED if poison else Ammo.DART)+group,p,b,fx.clock+wait,life,size*.94,.24 if poison else .0)
 				if poison:
-					fx._box(p,b-p,Vector3(.064,.064,.18)*size,hue,life*.82,5,.24)
-					_petals(b,hue,.56,5,.39,beat)
+					# Sample the parabola of the actual vial, seed or quill.
+					var at:=p.lerp(b,.56)+Vector3.UP*.237
+					if group==2:
+						fx._box(at,Vector3.DOWN*.83,Vector3(.11,.18,.11),Color("491fc1"),.216,9,1.3,wait+life*.46)
+						if e.get("proc",false):fx._halo(b,.59,Color("ff3138"),.31,13,1.52,beat)
+					elif group in [1,4]:
+						fx._halo(at,.23,hue,.284,16 if group==1 else 18,1.24,wait+life*.46,Vector3.UP*.82)
+					else:_petals(b,hue,.56,4,.39,beat)
 				else:
 					_tracer(p,b,.033*size,hue,life,[3,6,2,4,5,3][group],wait)
 				if i==0:
@@ -147,19 +160,31 @@ func shot(p:Vector3,e:Dictionary,size:float)->void:
 				fx._sparks(b,hue,4,3.26,.69,beat)
 			"arc":
 				var thick:=.059*size/(1.+.09*i)
-				if group in [1,2]:fx._arc(a,b,thick,hue,wait)
+				if group in [1,2]:fx._arc(a,b,thick,hue,wait,2 if group==1 else 1)
 				else:_tracer(a,b,thick,hue,.19,[2,0,0,1,5,4][group],wait)
-				if group==0:fx._box(b,Vector3.UP*1.7,Vector3.ONE*.116,trim,.33,9,2.,wait)
-				if group==3:fx._halo(b,.39,trim,.27,16,1.26,wait)
-				if i==0 or i==e.points.size()-1:_stamp(b,group,.47,wait)
+				if group==0:
+					fx._box(b,Vector3.UP*1.7,Vector3.ONE*.116,trim,.33,9,2.,wait)
+					if i==e.points.size()-1:fx._halo(b,.58,paint,.43,12,1.61,wait,Vector3.UP*1.17)
+				elif group==3:
+					fx._halo(a,.47,trim,.22,20,1.21,wait,a.direction_to(b)*4.28)
+				elif group==5 and i%3==2:
+					fx._halo(Vector3(b.x,.07,b.z),.72,paint,.41,4,1.26,wait)
+				if i==0 or i==e.points.size()-1:
+					if group==2:fx._halo(b,.45,GLASS,.22,12,1.27,wait)
+					else:_stamp(b,group,.47,wait)
 				if i==0:fx._lamp(b,paint,1.81,.77,.14)
 				a=b
 			"sun":
 				var heat:=minf(1.,float(e.heat)/8.)
-				var width:=size*(.045+.025*heat)
-				_tracer(p,b,width,hue,.171,[1,6,2,4,5,4][group])
+				var width:=size*(.039+.026*heat)
+				if group==1:hue=Color("ff5512").lerp(Color("ffc62c"),heat)
+				_tracer(p,b,width,hue,.171,[1,6,8,4,5,4][group])
 				if i==0:
 					fx._halo(p,.31+.26*heat,hue,.16,2,.96)
+					if group==1 and e.get("proc",false):
+						fx._billow(b,Vector3.UP*.73,Vector3(.38,.66,.38),Color("ffda8a"),.205,0,.73,.0)
+					if group==0 and e.heat%3==0:
+						fx._halo(ground,.85,paint,.32,10,1.32)
 					if group==2:
 						var lift:=side*.16+Vector3.UP*.11
 						fx.ammo.shoot(Ammo.LETTER,p+lift,b+lift,fx.clock,.193,size*.93,.11)
@@ -169,7 +194,7 @@ func shot(p:Vector3,e:Dictionary,size:float)->void:
 					if fx.quality>0 and group in [2,3,5]:
 						for signum in [-1.,1.]:
 							fx._line(p+side*signum*(.11+.14*heat),b,.018,trim,.157,1.21)
-					if e.heat%3==0:_stamp(b,group,.42,.014)
+					if e.heat%3==0 and group!=0:_stamp(b,group,.42,.014)
 				fx._sparks(b,trim,3,2.13,.57)
 
 func lob(p:Vector3,b:Vector3,life:float,group:int,size:float,branch:int=0)->void:
@@ -210,6 +235,13 @@ func detonate(p:Vector3,e:Dictionary)->void:
 	fx._halo(core,.8*r,TRIM[group],.22,2,.97)
 	fx._lamp(core+Vector3.UP*.6,hue,r*1.4,1.81,.21)
 	_stamp(core,group,.79,.061)
+	if group==0:
+		fx._halo(p,r*.69,hue,.571,21,1.28,.052)
+	elif group==1:
+		fx._halo(p,r*.35,TRIM[group],.239,15,1.64)
+	elif group==2:
+		# The parcel does extra damage outside the half-radius.
+		fx._halo(p,r*.5,TRIM[group],.36,0,1.48,.047)
 	if group==1:fx._shatter(core,13,TRIM[group],1.35)
 	elif group==4:fx._halo(p,r*.84,hue,.47,15,1.37,.062)
 	elif group in [3,5]:_petals(core,hue,r,12,.57,.031)
@@ -220,7 +252,7 @@ func detonate(p:Vector3,e:Dictionary)->void:
 		var tint:Color=hue if i%3 else TRIM[group]
 		var dims:=Vector3(.13,.15,.32) if group in [1,4] else Vector3.ONE*.178
 		fx._box(core+dir*r*.22,v,dims,tint,.54,0 if group in [0,2] else 1,1.7,.012*(i%4))
-		if group in [0,2] and i%3==0:fx._halo(core+dir*r*.51,.47,tint,.34,16,1.28,.034,Vector3.UP*1.28)
+		if group in [0,2] and i%4==0:fx._halo(core+dir*r*.51,.39,tint,.34,12 if group==0 else 22,1.28,.034,Vector3.UP*1.28)
 
 # Fleet artillery and atmospheric emitters. The second skin has only a
 # railgun and a howitzer, so these never index the six-workshop palettes.
@@ -423,14 +455,17 @@ func _barrage_impact(p:Vector3,e:Dictionary)->void:
 		fx.foes._curl(core,hue,9,r*.73,.86,.28,.0,true)
 	fx._halo(p,r,hue,.31 if e.echo else .44,0,1.36)
 	fx._halo(core,.64*r,hue,.229,2,1.13)
-	fx._box(core,Vector3.UP*.93,Vector3.ONE*size,hue,.274,3)
+	# The charge drives a compact hot column, leaving both edges of
+	# the formation visible. Even Low gets a shaded plume here.
+	fx._billow(core,Vector3.UP*.73,Vector3(.69,.96,.69)*size,Color("ffe7bc"),.246,0,1.12,.0)
 	fx._sparks(core,hue,6 if e.echo else 12,5.14,size)
 	if fx.quality==0:return
 	fx._lamp(core,hue,r*1.4,1.62,.23)
-	var count:int=fx._rate(3 if e.echo else 6)
+	var count:int=fx._rate(3 if e.echo else 5)
 	for j in count:
 		var dir:Vector3=fx._angle(2.39996*j)
-		var v:=dir*1.17+Vector3.UP*(.4+.41*(j%3))
+		var v:=dir*1.12+Vector3.UP*(.49+.42*(j%3))
 		var ash:=j%3==2
 		var tint:=Color("514849") if ash else hue
-		fx._billow(core+dir*.39*size,v,Vector3.ONE*.91*size,tint,.53 if ash else .31,1 if ash else 0,.91,.024*j)
+		var plume:=Vector3(.53,.67,.53) if ash else Vector3(.43,.64,.43)
+		fx._billow(core+dir*.27*size,v,plume*size,tint,.53 if ash else .29,1 if ash else 0,.91,.03*j)

@@ -1,9 +1,10 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, blend_add, depth_draw_never, skip_vertex_transform;
 uniform float gain=1.;
+uniform float tick;
 varying flat int kind;
 varying flat vec3 hue;
-varying flat vec3 sample_data;
+varying flat vec2 sample_data;
 varying float rim;
 
 // All surfaces share the same UV grid. Coordinates are kept in world space
@@ -12,8 +13,7 @@ void vertex(){
 	kind=int(INSTANCE_CUSTOM.z+.5);
 	float t=clamp(INSTANCE_CUSTOM.x,.0,1.);
 	float phase=INSTANCE_CUSTOM.y;
-	float tick=INSTANCE_CUSTOM.w;
-	sample_data=vec3(t,phase,tick);
+	sample_data=vec2(t,phase);
 	vec3 axis=MODEL_MATRIX[0].xyz;
 	vec3 dims=MODEL_MATRIX[1].xyz;
 	hue=MODEL_MATRIX[2].xyz;
@@ -101,7 +101,6 @@ float trace(float d,float thickness){
 void fragment(){
 	float t=sample_data.x;
 	float phase=sample_data.y;
-	float tick=sample_data.z;
 	float angle=UV.x*TAU;
 	float h=UV.y;
 	vec3 ink=hue;

@@ -130,11 +130,18 @@ func _bow() -> void:
 		for i in 4:
 			var x: float = (10.+2.57*i)*s
 			var z := 8.71-i*1.41
-			link(Vector3(x,35.,z),Vector3(x+s*4.11,32.+i*.44,z+1.14),1.74,1.14,GOLD,BR)
+			var quill:=Vector3(x+s*(5.41+rank),32.+i*.44,z+1.14)
+			strip([Vector3(x,35.,z),quill,quill+Vector3(s*1.91,1.71,-.41)],2.54,1.71,GOLD,BR,.51)
+			link(Vector3(x,35.71,z+.81),quill+Vector3.UP*.71,1.37,1.17,BUTTER,BR)
+			if rank>=3:
+				link(quill,quill+Vector3(s*3.41,3.71,-.71),1.31,1.14,arrow,CUT)
 		# Phoenix head, beak and swept head feathers at the bent limb.
 		mask(21.*s,40.,-4.41,6.44,4.71,4.71,1.11,GILT,BR)
 		box(s*19.17,39.91,-2.11,2.84,1.71,1.74,BUTTER,BR)
-		box(20.64*s,40.47,-1.91,.94,.91,.67,INK)
+		box(20.64*s,40.47,-1.91,1.47,1.34,.97,INK)
+		box(20.51*s,40.71,-1.31,.74,.71,.47,arrow,LIT)
+		strip([Vector3(s*19.11,39.91,-2.11),Vector3(s*17.11,40.11,.41),
+			Vector3(s*16.84,38.74,1.74)],1.47,1.47,GOLD,BR,.71)
 		for i in 3:
 			link(Vector3(22.*s,40.,-4.41),Vector3((25.+i*.73)*s,42.+i*1.71,-5.41+i*.71),
 				1.77,1.67,GILT,BR)
@@ -217,7 +224,7 @@ func _kettle() -> void:
 		_bead_eye(0,1.,1.81,4.77,INK)
 		pop()
 		joint(J.PETAL_L if s>0. else J.PETAL_R,Vector3(9.*s,30.,5.))
-		for j in 4:
+		for j in range(4+mini(rank,3)):
 			var x: float = s*(9.61+j*1.71)
 			box(x,29.-j*.77,4.71-j,2.11,2.44,7.71-j*.54,fin if j%2 else color,GLAZE,Vector3(11,0,0))
 			box(x,28.41-j*.77,7.87-j*1.24,2.14,1.71,1.41,BISQUE,GLAZE)
@@ -229,15 +236,22 @@ func _kettle() -> void:
 	joint(J.PENDULUM,Vector3(6.41,0,0))
 	for s in SIDES:
 		for j in 5:
-			var x := 7.11+j*1.41
+			var x := 6.31+j*1.71
 			var y: float = s*(1.11+j*2.41)
 			box(x,y,0,5.71,3.11,3.67,fin if j%2 else color,GLAZE)
 			box(x+2.71,y,0,2.17,2.91,3.71,BISQUE,GLAZE)
+			for t in SIDES:
+				box(x,y,t*2.11,4.91,2.11,.91,fin,GLAZE,Vector3(0,0,s*21))
+				if rank>=2:
+					box(x-2.71,y,t*2.57,1.11,2.31,.71,GILT,BR)
+		for i in range(2+mini(rank,3)):
+			box(13.11-i*1.71,s*(12.11+i*.77),0,2.71,2.91,4.11,color if i%2 else fin,GLAZE)
+			box(13.11-i*1.71,s*(13.71+i*.77),0,2.71,1.37,4.14,BISQUE,GLAZE)
 	pop()
 	joint(J.PUMP_ROD,Vector3(0,44.,0))
 	slab(0,44.11,0,16.,1.64,16.,3.64,GILT,BR)
 	slab(0,45.11,0,13.,1.31,13.,3.41,BUTTER,BR)
-	_bud(Vector3(0,46.71,0),1.61,LOTUS_PINK)
+	_bud(Vector3(0,46.71,0),1.61+.14*rank,LOTUS_PINK)
 	for x in ([-3.41,3.41] if path==1 else [0.]):
 		push(Vector3(x,34.11,11.47),Vector3(-9.,0,0))
 		joint(J.TRUNNION)
@@ -318,6 +332,13 @@ func _rabbit() -> void:
 			box(0,2.77,0,2.41,6.11,2.74,light,CUT)
 			box(0,6.41,0,1.67,2.17,1.67,ICE,CUT)
 			pop()
+		for j in range(2+mini(rank,3)):
+			push(Vector3(s*8.71,11.71,3.11-j*2.41),Vector3(0,s*(41.+j*21.),0))
+			slab(0,0,3.71,6.31,1.41,8.71,1.47,JADE,GLAZE)
+			box(0,.71,3.71,.61,.41,7.71,MINT,GLAZE)
+			pop()
+		if rank>=2:
+			_bud(Vector3(s*13.41,12.71,-1.71),1.41,LOTUS_PINK)
 		_bud(Vector3(9.71*s,11.41,7.44),1.14,LOTUS_PINK)
 		_pendant(Vector3(11.74*s,10.17,10.14),RED)
 	# A separate luminous moon and orbit rim frame the lifted lotus.
@@ -327,8 +348,11 @@ func _rabbit() -> void:
 		var w := 2.*sqrt(9.47*9.47-i*i*4.)
 		box(0,2.*i,0,w,2.04,4.41,moon,GLAZE)
 		box(0,2.*i,2.11,w-1.11,2.07,1.67,moon,CUT)
-	for i in 4:
-		box(4.11-2.71*(i%3),4.77-2.31*i,3.,2.47,1.61,.67,moon.darkened(.11),GLAZE)
+	for i in 5:
+		box(4.11-2.71*(i%3),4.77-2.31*i,3.,2.47,1.61,.67,moon.darkened(.21),GLAZE)
+	for i in mini(rank,3):
+		var p:=Vector3(6.41+i*2.41,6.41-i*2.41,2.41)
+		strip([p,p+Vector3(3.41,1.11,0),p+Vector3(6.41,.71,0)],1.91,1.61,MILK,GLAZE,.71)
 	push(Vector3(0,0,-2.34),Vector3(0,180,0))
 	ring(0,0,.11,8.38,.58,.71,GILT,BR,16)
 	motif([".......xx","..xxx.x..",".x...x...",".x.xx.x..","..x...x..","xx...x...","..xxxxxxx"],Vector3(0,-2.77,.17),.93,.47,JADE,GLAZE)
@@ -366,11 +390,11 @@ func _rabbit() -> void:
 			4.17,4.41,BISQUE,GLAZE,.84)
 		box(s*5.+4.,26.,11.,4.41,3.44,4.14,MILK,GLAZE)
 		box(s*5.31,33.11,5.81,4.11,4.81,3.17,BISQUE,GLAZE)
-		var eye := Vector3(s*5.11,33.61,7.31)
+		var eye := Vector3(s*5.11,33.61,7.67)
 		joint(J.BUTTON_EYE,eye)
-		_bead_eye(eye.x,eye.y,eye.z,4.11,INDIGO)
+		_bead_eye(eye.x,eye.y,eye.z,4.41,INDIGO)
 		joint(J.BODY)
-		box(s*6.43,31.21,7.26,2.24,1.,1.,BLUSH,GLAZE)
+		mask(s*6.43,31.21,7.61,3.11,1.51,1.57,.41,BLUSH,GLAZE)
 		box(s*.77,29.11,9.71,1.71,.41,.64,COPPER,BR,Vector3(0,0,19*s))
 		push(Vector3(s*3.41,36.,-1.),Vector3(-17.,0,56. if s<0. else -9.))
 		joint(J.PORCELAIN_EAR)
@@ -388,6 +412,8 @@ func _rabbit() -> void:
 			joint(J.PENDULUM,Vector3(s*3,26.,-6.))
 			strip([Vector3(s*3,26,-6),Vector3(s*9,27,-12),Vector3(s*14,24,-16),Vector3(s*16,27,-19)],
 				3.91,1.44,ink,GLAZE)
+			strip([Vector3(s*16,27.,-19.),Vector3(s*19.,29.,-16.),Vector3(s*21.,27.,-11.),
+				Vector3(s*20.,24.11,-7.)],3.41,1.41,ink,GLAZE,.67)
 			box(s*16,27.,-19.,4.11,1.67,2.11,GILT,BR)
 	joint(J.BODY)
 	for i in range(-3,4):
@@ -446,20 +472,28 @@ func _chimes() -> void:
 			motif([".xxxx.","x....x","x.xx.x","x..x.x",".xx..x"],Vector3(i*5.7*s,0,0),.82,.77,GILT,BR)
 		pop()
 		_guardian_lion(s,glow)
+		joint(J.BODY)
+		for i in range(1+mini(rank,3)):
+			box(s*(15.11+i*2.21),41.31+i*1.41,0,2.91,2.71,7.71,ink,ENAMEL)
+			box(s*(15.11+i*2.21),42.71+i*1.41,0,2.91,.91,7.91,GILT,BR)
+		if rank>=3:
+			_pendant(Vector3(s*22.11,43.71,1.41),glow)
 		_roof_dragon(s)
 		for j in 2:
 			joint(J.BODY)
 			var y := 23.71+j*11.77
 			box(s*14.31,y,0,13.11,2.31,3.41,ink,ENAMEL)
 			box(s*20.47,y,0,2.71,2.91,3.91,GILT,BR)
-			for k in 3:
+			for k in range(2 if rank==1 else 3):
 				var x: float = s*(8.77+k*3.57)
 				push(Vector3(x,y-1.11,0))
 				joint(J.PENDULUM)
 				var h := 4.31-k*.57+j*.47
 				box(0,-1.,0,.67,2.41,.71,GILT,BR)
 				box(0,-1.91-h*.5,0,2.61,h,2.91,bronze,ENAMEL)
-				box(0,-1.91-h,0,3.17,.97,3.17,GILT,BR)
+				box(0,-1.91-h,0,3.41,.97,3.41,GILT,BR)
+				box(0,-2.41,0,2.71,.94,2.97,COPPER,BR)
+				box(0,-1.91-h*.54,1.51,2.71,.61,.41,GILT,BR)
 				_stud(0,-2.11-h*.47,1.47,1.11)
 				box(0,-2.47-h,0,1.,1.41,1.,glow,CUT)
 				pop()
@@ -541,7 +575,10 @@ func _roof_dragon(s: float) -> void:
 		Vector3(-s*2.11,2.11,0),Vector3(-s*3.14,5.71,0)],2.77,2.71,GILT,BR)
 	mask(-s*3.41,6.41,0,5.44,3.91,3.61,.81,GILT,BR)
 	box(-s*6.14,5.67,0,2.77,1.47,2.91,BUTTER,BR)
-	box(-s*4.47,6.74,1.84,.84,.84,.71,RUBY)
+	box(-s*4.47,6.74,1.84,1.21,1.21,.91,RUBY)
+	for i in range(1+mini(rank,3)):
+		var a:=Vector3(-s*(3.11-i*1.31),7.41,0)
+		strip([a,a+Vector3(s*1.61,2.74,0),a+Vector3(s*5.71,3.94-i*.81,0)],1.61,1.71,GOLD,BR,.51)
 	for i in 3: box(-s*1.71,5.71+i*1.47,0,4.71,1.11,2.11,BUTTER,BR,Vector3(0,0,s*27.))
 	pop()
 
@@ -632,6 +669,22 @@ func _shrine() -> void:
 		pop()
 	motif(["...xxx..","..x...x.","xx.xxx.x","x.x.x..x","x..xxxx.",".xxx...."],Vector3(-10.71,-2.41,3.07),.96,.81,BUTTER,BR)
 	motif(["...xx.","..x..x","xx.xx.","x.x...","..xxx."],Vector3(-6.47,-7.37,3.14),.94,.81,BUTTER,BR)
+	# Chamfered lunar rim and staggered cloud curls.
+	for s in SIDES:
+		for i in range(1,3+mini(rank,3)):
+			var a:float=s*.31*i
+			box(-13.84*cos(a),13.84*sin(a),2.71,1.71,3.41,1.54,GOLD,BR,Vector3(0,0,-rad_to_deg(a)))
+		# The cloud bank follows the eaves, with the taller curl on the windward side.
+		var height:float=-23.11+s*1.97
+		push(Vector3(9.11*s,height,7.67),Vector3(0,13*s,3*s))
+		for i in mini(rank+1,4):
+			var q:=Vector3(s*(i*3.11+1.11),1.61*sin(i*2.47),1.11-i*.71)
+			var size:=5.74-.51*i
+			mask(q.x,q.y,q.z,size,size,3.11,size*.23,BISQUE,GLAZE)
+			mask(q.x,q.y+.47,q.z+.81,size-.67,size-.67,2.91,size*.21,MILK,GLAZE)
+			if i==1 or i==3:
+				motif([".xxx.","x...x","x.xxx",".xx.."],q+Vector3(0,.47,2.41),.74,.61,HONEY,BR)
+		pop()
 	_bell_lantern(ink,glow)
 	if rank>=2:
 		for s in SIDES: _pendant(Vector3(s*11.11,-21.91,4.),glow)
@@ -713,6 +766,13 @@ func _vase() -> void:
 		var r: float = radius[i]
 		var y := 11.11+i*2.14
 		slab(0,y,0,2.*r,2.17,2.*r,r*.44,porcelain,GLAZE)
+		for s in SIDES:
+			for t in SIDES:
+				box(s*r*.705,y,t*r*.705,r*.63,2.18,r*.42,porcelain,GLAZE,Vector3(0,s*t*45.,0))
+		if i in [1,5,9]:
+			push(Vector3(0,y-.81,0),Vector3(90,0,0))
+			ring(0,0,0,r+.17,.91,.57,GILT if i==9 else GLAZE_BLUE,BR if i==9 else GLAZE,8)
+			pop()
 		var crack := Vector3(gild[i],y,r+.26)
 		if i>0:
 			# Follow the horizontal step before climbing the next band.
@@ -745,7 +805,7 @@ func _vase() -> void:
 	for i in 5:
 		push(Vector3(0,34.41,0),Vector3(0,i*72.+27.,0))
 		joint(J.COROLLA,Vector3(0,0,1.14))
-		var reach := 15.31+float(i%2)*4.
+		var reach := 13.71+float(i%2)*4.+rank*1.31
 		var leaf: Array[Vector3] = [Vector3.ZERO, Vector3(0,5.,4.), Vector3(0,7.11,reach*.54),
 			Vector3(0,6.81,reach*.81), Vector3(0,4.11,reach), Vector3(0,-.41,reach),
 			Vector3(0,-2.64,reach-2.44), Vector3(0,-1.61,reach-4.71)]
@@ -768,6 +828,14 @@ func _vase() -> void:
 			joint(J.COROLLA)
 			mask(0,1.71,0,3.77,5.31,3.61,.91,orchid,GLAZE)
 			box(0,-.14,0,3.61,1.71,3.77,GILT,BR)
+			pop()
+	if rank>=3:
+		strip([Vector3(-2.31,42.,-.41),Vector3(-10.71,46.11,-4.11),
+			Vector3(-17.47,53.71,-3.71)],1.71,1.71,SEA,GLAZE,.77)
+		for i in 3:
+			push(Vector3(-11.11-i*3.11,46.71+i*3.17,-3.71),Vector3(0,0,23.))
+			mask(0,1.61,0,4.14,6.71,4.11,1.14,orchid,GLAZE)
+			box(0,-.71,0,3.41,1.41,4.21,GILT,BR)
 			pop()
 	_orchid(bloom,Vector3(-25.,-33.,17.),1.17,orchid,dew)
 	_orchid(second,Vector3(-27.,-7.,-7.),.89,orchid,dew)
