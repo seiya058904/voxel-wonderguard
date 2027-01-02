@@ -14,7 +14,7 @@ if (part >= 451 && part <= 454) {
 		offset += heave;
 		pose = around_y(yaw) * around_x(pitch);
 		if (part == 453) {
-			pose *= around_x(.029 * breath + .114 * windup + .143 * kick);
+			pose *= around_x(.097 + .053 * breath + .184 * windup + .203 * kick - .017 * sin(t*5.03));
 		} else if (part == 454) {
 			offset += (pose - mat3(1.)) * (pivot - vec3(.0, 1.95, .10));
 			pose *= 1. + .064 * breath + .23 * windup - .19 * kick;
@@ -41,7 +41,8 @@ if (part >= 451 && part <= 454) {
 		offset.y += flight;
 		if (part == 458) {
 			float span = smoothstep(.29, 1.34, abs(VERTEX.x));
-			float wave = .26 * sin(3.41 * t - 1.17 * span + .84) + .29 * windup - .26 * kick;
+			float lag = 1. - smoothstep(-.41,.44,VERTEX.z);
+			float wave = .32 * sin(3.21 * t - 1.79 * span + .84 - .57*lag) + .29 * windup - .26 * kick;
 			pose *= around_z(sign(pivot.x) * wave * span);
 			offset += (bank - mat3(1.)) * (pivot - vec3(.0, 1.61, .0));
 		} else if (part == 459) {

@@ -64,10 +64,12 @@ void vertex() {
 			VERTEX.z += motion*.526*cos(1.116*moment+pivot.z*.766+VERTEX.y*.664);
 		} else if (motion < -1.5) {
 			// A short wave travels from the mantle to each of the curled arms.
-			float phase = moment*1.631 - 6.229*shade - motion*4.773;
-			VERTEX.x += .116*shade*sin(phase);
-			VERTEX.z += .146*shade*cos(phase);
-			VERTEX.y += .064*shade*(1.0+sin(phase-.613));
+			float phase = moment*1.497 - 5.287*shade - motion*4.431;
+			float reach=shade*shade;
+			float draw=.5+.5*sin(moment*.917+motion*4.1);
+			VERTEX.x += shade*.107*sin(phase)+reach*.239*draw*cos(phase-.38);
+			VERTEX.z += shade*.093*cos(phase)+reach*.241*sin(phase-.781);
+			VERTEX.y += reach*(.147+.316*draw)*(1.0+sin(phase-.613));
 			shade = .097;
 		}
 		pigment = (OUTPUT_IS_SRGB ? sqrt(COLOR.rgb) : COLOR.rgb) * (1.0-shade*(1.0-w));
@@ -97,10 +99,10 @@ void fragment() {
 		float ripples = .5+.5*sin(2.612*p.y+1.728*sin(2.3*p.x-.6*p.y));
 		float sand = salt(floor(p*19.273)).x;
 		float ribbon = smoothstep(.62,.96,ripples+.08*sand);
-		base *= (.791 + .096*ripples + .081*(sand-.5));
+		base *= (.687 + .128*ripples + .14*(sand-.5));
 		base = mix(base,vec3(.139,.446,.394),.24*ribbon);
 		glow += base*.061;
-		light *= 1.177;
+		light *= .817+.187*cos(p.y*.79+p.x*.427);
 	} else if (substrate == 2 && at.y>.026) {
 		// Fan-shaped shell mosaics follow arc-length UVs around every turn.
 		float x = (fract(UV.x*.741)-.5)*1.35;
@@ -132,9 +134,13 @@ void fragment() {
 		float specular_rim = pow(max(0.0,dot(ray,normalize(vec3(-.332,.561,.711)))),22.0);
 		float film = dot(ray,vec3(4.171,5.133,2.92))+.419*sin(at.x*3.67+at.z*3.97);
 		vec3 pearl = .5+.5*cos(film+vec3(.0,2.05,4.2));
-		glow += (.056+fresnel*.092)*pearl+.413*specular_rim+.325*base*vec3(1.0,.335,.179);
-		base *= vec3(1.0,.736,.68);
-		roughness = .336;
+		glow += (.027+fresnel*.053)*pearl+.533*specular_rim+.246*base*vec3(1.0,.335,.179);
+		float patina=salt(floor(at.xy*8.71+at.z*2.87)).y;
+		float opal=smoothstep(.663,.971,patina)*(.171+.274*fresnel+.642*specular_rim);
+		vec3 shell_ice=vec3(.104,.62,.873)*opal;
+		base = base*vec3(.947,.629,.492)*(.797+.219*patina) + shell_ice*.85;
+		glow+=shell_ice*.591+vec3(1.06,.44,.131)*smoothstep(.961,.997,patina)*.229;
+		roughness = .274+.176*patina;
 	}
 	glow += (vec3(.156,.211,.169)+base*.374)*light;
 	float haze = (1.0-smoothstep(-9.478,-.117,at.y))*.734;

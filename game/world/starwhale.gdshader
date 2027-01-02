@@ -3,6 +3,7 @@ render_mode world_vertex_coords, diffuse_burley;
 
 uniform float moment;
 uniform bool postal=false;
+uniform float wheel_angle=0.;
 varying vec3 point;
 varying float glimmer;
 varying float depth;
@@ -15,27 +16,45 @@ void vertex() {
 	glimmer=INSTANCE_CUSTOM.g;
 	depth=INSTANCE_CUSTOM.b;
 	if(OUTPUT_IS_SRGB){COLOR.rgb=sqrt(max(COLOR.rgb,vec3(0.)));}
-	if(mode>3.5){
+	if(mode>5.5){
+		vec3 center=MODEL_MATRIX[3].xyz;
+		float phase=fract(.79*moment+13.71*center.x+5.43*center.z+center.y);
+		float rise=phase*(1.-phase);
+		VERTEX=center+(point-center)*(.083+rise*4.);
+		VERTEX+=vec3(.28*sin(center.x*82.)*phase,.72*phase-1.732*phase*phase,.61*phase);
+	}else if(mode>4.5){
+		// Skin and catchlights fold into a curved eyelid with a long opening.
+		float pulse=mod(moment+(postal?1.312:.0),7.38);
+		float shut=smoothstep(2.64,2.81,pulse)*(1.-smoothstep(2.88,3.263,pulse));
+		float crease=-2.027+.137*(point.x-12.34);
+		VERTEX.y=mix(point.y,crease,shut*.961);
+		VERTEX.z-=sign(point.z)*shut*.059;
+	}else if(mode>3.5){
 		// Each wheel is modelled around its axle. Rotate all six sets
 		// in one batch at the locomotive's actual speed divided by radius.
 		vec3 center=MODEL_MATRIX[3].xyz;
 		vec3 axle=normalize(MODEL_MATRIX[1].xyz);
 		vec3 delta=point-center;
-		float angle=-moment*.98/.291;
+		float angle=wheel_angle;
 		VERTEX=center+delta*cos(angle)+cross(axle,delta)*sin(angle)+axle*dot(axle,delta)*(1.-cos(angle));
 		NORMAL=NORMAL*cos(angle)+cross(axle,NORMAL)*sin(angle)+axle*dot(axle,NORMAL)*(1.-cos(angle));
 	}else if(mode>2.5){
 		VERTEX.z+=smoothstep(.0,2.41,-point.y)*.107*sin(moment*3.18+point.y*2.21+point.x);
 	}else if(mode>.5 && mode<1.5){
-		float travel=max(0.,abs(point.z)-7.);
-		float open=smoothstep(.0,6.8,travel);
-		VERTEX.y+=open*(1.17*sin(moment*.892-travel*.283)+.23*cos(moment*1.81-point.x*.421));
-		VERTEX.z+=sign(point.z)*open*.39*sin(moment*.91-travel*.269);
+		float travel=max(0.,abs(point.z)-7.)+.245*max(0.,6.-point.x);
+		float open=smoothstep(.0,10.7,travel);
+		float stroke=moment*.93-travel*.202+sign(point.z)*.28;
+		float fall=sin(stroke)+.211*sin(stroke*2.+.72);
+		VERTEX.y+=open*(1.68*fall+.25*cos(moment*1.81-point.x*.421));
+		VERTEX.z+=sign(point.z)*open*(.47*cos(stroke)-.37*fall*fall);
+		NORMAL=normalize(NORMAL+vec3(.089,0.,-.214*sign(point.z))*cos(stroke)*open*NORMAL.y);
 	}else if(mode>1.5){
 		float travel=max(0.,-point.x-15.)+.47*abs(point.z);
-		float open=smoothstep(.0,7.8,travel);
-		VERTEX.y+=open*(.86*sin(moment*.98-travel*.31)+.214*sin(moment*1.83-point.z*.31));
-		VERTEX.x+=.529*open*cos(moment*.982-travel*.27);
+		float open=smoothstep(.0,5.7,travel+.67*max(.0,point.y));
+		float phase=moment*.868-.252*travel-.191*point.y;
+		VERTEX.y+=open*(.829*sin(phase)+.181*sin(moment*1.744-point.z*.31));
+		VERTEX.x+=.731*open*cos(phase);
+		VERTEX.z+=open*(.294*point.y+.32)*sin(phase);
 	}
 }
 
@@ -78,6 +97,32 @@ void fragment(){
 		float speck=(1.-smoothstep(.047,.14,d))*step(.946,gate);
 		EMISSION+=coat*speck*vec3(1.71,1.64,2.43)*(.73+.327*cos(gate*71.+1.84*moment));
 	}
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	if(coat>.03 && axial<2.5) {
+		// Diffuse star nursery beneath a darker glass skin. The bright
+		// current and tiny points follow model space through the fin stroke.
+		float fin=step(.5,axial);
+		vec2 p=vec2(point.x+.33*point.y,point.z*.61+point.y*1.14);
+		float d=sin(p.x*.381+p.y*1.123+sin(.928*p.x+moment*.117));
+		float f=abs(d+.173*sin(dot(p,vec2(2.417,2.612)))+.141*cos(3.73*p.y-p.x));
+		vec2 cell=floor(p*11.7);
+		vec3 rnd=fract(cell.xyx*vec3(.1081,.2183,.0973));
+		rnd+=dot(rnd,rnd.yzx+33.33);
+		float seed=fract((rnd.x+rnd.y)*rnd.z);
+		float milk=exp(-3.74*f)*(.197+.803*seed);
+		float pin=step(.976,seed)*(.62+.39*sin(.913*moment+107.*seed));
+		vec3 blue=postal?vec3(.66,.097,.93):vec3(.083,.48,.83);
+		EMISSION*=.66+.242*fin;
+		EMISSION+=coat*(.441+.844*fin)*(milk*blue+vec3(.83,.83,1.28)*pin*(.52+milk));
+	}
+#endif
+	if(axial<2.5) {
+		float pearl=smoothstep(.19,.51,c.r)*smoothstep(.283,.68,c.b)*(1.-alloy);
+		float dark=smoothstep(-8.62,-3.02,point.y);
+		ALBEDO*=mix(vec3(.702,.646,.79),vec3(.921,1.,1.),dark);
+		EMISSION+=pearl*vec3(.095,.098,.156)*dark;
+		EMISSION+=alloy*(vec3(.53,.211,.071)*(.51*glint+.245*rim)+vec3(.122,.068,.024)*bevel);
+	}
 	float warmth=smoothstep(2.,6.44,-point.y)*smoothstep(6.,15.,point.x);
-	EMISSION+=warmth*c*vec3(.882,.394,.111);
+	EMISSION+=warmth*c*vec3(1.027,.453,.157);
 }

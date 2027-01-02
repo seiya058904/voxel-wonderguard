@@ -45,7 +45,7 @@ const FORESTS := [
 	Vector4(15.282,3.983,.051,.87), Vector4(13.117,6.648,.088,1.133),
 	Vector4(7.897,8.935,.056,1.021), Vector4(2.616,9.451,.058,.82),
 	Vector4(-4.327,6.789,.054,.675), Vector4(-6.344,6.419,.071,.817),
-	Vector4(-13.307,3.862,.019,1.263), Vector4(-3.256,-.506,.018,.701),
+	Vector4(-13.307,3.862,.019,.964), Vector4(-3.256,-.506,.018,.701),
 	Vector4(1.898,2.831,.051,.649)
 ]
 var polyps := Voxels.new()
@@ -76,6 +76,7 @@ func _draw(_torrent: Material) -> void:
 		_kelp(p,stem.w)
 	_rocks()
 	_eelgrass()
+	_coral_gardens()
 	for star: Vector4 in [
 		Vector4(-11.21,4.429,.269,.353),Vector4(-7.652,6.171,.321,.425),
 		Vector4(-2.227,7.668,.124,.439),Vector4(2.127,9.813,.186,.462),
@@ -121,7 +122,7 @@ func _boulder(p: Vector3,r: float) -> void:
 
 func _rocks() -> void:
 	for spec: Vector4 in [
-		Vector4(-11.946,-3.039,.471,.367),Vector4(-14.727,-1.814,.854,.627),
+		Vector4(-11.946,-3.039,.471,.367),Vector4(-15.286,-2.119,.854,.61),
 		Vector4(-10.98,-3.607,.331,.452),Vector4(-8.237,-6.592,.313,.571),
 		Vector4(-6.171,-7.489,.236,.492),Vector4(-2.376,-8.317,.452,.643),
 		Vector4(-.262,-8.913,.723,.631),Vector4(1.884,-8.87,.632,.713),
@@ -275,3 +276,76 @@ func _eelgrass() -> void:
 				if j%2==0:
 					bits.box(point+Vector3(.092,.027,-.051),Vector3(.084,.064,.074),
 						CHALK.lerp(PEARL,rng.randf()))
+
+func _coral_gardens()->void:
+	# Limestone collar beneath the shell. The outer seating of rocks is
+	# split into vertical blades so the long edge reads as a natural reef.
+	for i in 31:
+		var a:=i*TAU/31.
+		var pos:=Vector3(11.394+2.093*cos(a)+.179*sin(i),.217+.134*cos(i*1.483),-6.31+1.579*sin(a))
+		var spin:=Basis(Vector3.UP,a)
+		blocks.box(pos-Vector3.UP*.619,Vector3(.749,1.316,.748),SHALE.lerp(SLAB,.173+.166*sin(a)),spin)
+		blocks.box(pos,Vector3(.686,.141,.761),CHALK.lerp(SLAB,.434),spin)
+		if i%2:
+			var crown:=pos+Vector3(.274*cos(a),.081,.274*sin(a))
+			blocks.box(crown,Vector3(.438,.192,.411),CHALK,spin)
+			_laminar(crown+Vector3.UP*.034,.447+.086*sin(a),i)
+	for cluster:Vector4 in [Vector4(4.148,.616,-9.012,.73),Vector4(-.313,.117,-8.763,.741),
+			Vector4(-15.664,.271,-.678,.664),Vector4(15.146,.441,-3.934,.743),
+			Vector4(13.613,.164,5.617,.53),Vector4(1.853,.063,1.634,.499),
+			Vector4(-3.914,.216,-1.307,.467),Vector4(4.369,.17,9.541,.621),
+			Vector4(-16.42,-.231,-1.361,.991),Vector4(-6.187,.013,6.194,.573)]:
+		var p:=Vector3(cluster.x,cluster.y,cluster.z)
+		_boulder(p,cluster.w*.94)
+		_tube_coral(p,cluster.w)
+		_laminar(p+Vector3(cluster.w*.311,.0,.234),cluster.w*.83,cluster.x)
+	for bank:Vector4 in [Vector4(-17.14,-2.763,-4.211,2.76),Vector4(-15.443,-2.131,-7.661,2.571),
+			Vector4(15.627,-1.132,-7.572,3.17),Vector4(16.157,-1.753,-3.427,2.438),
+			Vector4(16.343,-1.887,4.661,2.019),Vector4(14.531,-2.503,7.816,2.514),
+			Vector4(12.291,-4.937,10.592,2.31),Vector4(.971,-5.723,13.639,2.13),
+			Vector4(-3.397,-5.641,13.114,2.67),Vector4(-15.611,-5.367,11.064,2.991)]:
+		var p:=Vector3(bank.x,bank.y,bank.z)
+		var h:=bank.w
+		for j in 23:
+			var factor:=sqrt(j/23.)
+			var r:=h*factor*.557
+			var q:=p+Vector3(cos(j*2.39)*r,-2.197*factor+.333*cos(j*4.212),sin(j*2.39)*r)
+			var shade:=SLAB.lerp(SHALE,.716+.29*sin(j*1.984))
+			blocks.box(q-Vector3.UP*3.383,Vector3(.716,6.79,.723),shade)
+			blocks.box(q,Vector3(.737,.139,.737),shade.lerp(FOAM,.334))
+			if j%9==1:_tube_coral(q,.822)
+		_fan(p,h*.623,bank.x)
+		_laminar(p+Vector3(-.416,-.317,.426),h*.866,bank.z)
+		_flower(p+Vector3(.591,-.419,.256),1.381)
+		_kelp(p+Vector3(-.611,-.482,-.417),h*1.239)
+
+func _laminar(p:Vector3,h:float,seed:float)->void:
+	for i in 5:
+		var axis:=Basis(Vector3.UP,seed+i*1.279)
+		var base:=p+axis*Vector3(.0,-.07,.056*h)
+		var peak:=h*(.737+.231*cos(i*4.03))
+		for j in 9:
+			var u:=(j+.5)/9.
+			var turn:=.726*u+.214*cos(8.87*u)
+			var point:=base+axis*Vector3(.11*h*sin(6.419*u),u*peak,h*(u*.41+.056*sin(5.31*u)))
+			var size:=Vector3(.136*h*pow(sin(PI*u),.47)+.017,peak*.179,.076)
+			var rot:=axis*Basis(Vector3.RIGHT,turn)*Basis(Vector3.BACK,-.616*cos(6.419*u))
+			plants.sway=.116*u*h
+			plants.box(point,size,EEL.lerp(SAGE,u*.691),rot)
+			plants.detail().box(point+rot*Vector3.BACK*.041,Vector3(.021,peak*.163,.019),LIME,rot)
+	plants.sway=.0
+
+func _tube_coral(p:Vector3,h:float)->void:
+	for j in 6:
+		var a:=Basis(Vector3.UP,j*2.393)
+		var pole:=p+a*Vector3(.0,.024,.314*h)
+		var tilt:=a*Basis(Vector3.RIGHT,.136+.313*sin(j*.313))
+		var span:=h*(.516+.279*sin(j*2.061+p.z))
+		var r:=.109*h
+		polyps.sway=.031
+		polyps.box(pole+tilt*Vector3.UP*span*.491,Vector3(r*1.421,span,r*1.414),WINE.lerp(FIRE,.531),tilt)
+		for k in 7:
+			var turn:=tilt*Basis(Vector3.UP,TAU*k/7.)
+			polyps.box(pole+turn*Vector3(.0,span,r*.714),Vector3(r*.972,r*.944,r*.617),TIPS,turn)
+		polyps.box(pole+tilt*Vector3.UP*span,Vector3(r*.931,.043,r*.897),WINE,tilt)
+	polyps.sway=.0

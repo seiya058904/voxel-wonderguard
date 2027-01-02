@@ -133,6 +133,13 @@ static func school(host: Node3D, lake_level: float = 0.) -> ShaderMaterial:
 				fish.put(s*.227*sin(angle),.0,.322*cos(angle),.078,.013,.013,Color("86ded8"),
 					Basis(Vector3.UP,s*angle))
 			fish.glow = 0.
+		if lake_level>=0.:
+			for i in 17:
+				var r:=.1+.137*absf(sin(i*4.31))
+				var a:=i*2.399
+				fish.glow=1.03+.883*absf(cos(2.117*i))
+				fish.detail().put(cos(a)*r,.0,sin(a)*r,.031,.051,.027,Color("b5f4ff"))
+			fish.glow=.0
 	var shoal := ShaderMaterial.new()
 	shoal.shader = Koi
 	shoal.set_shader_parameter("lake_level",lake_level)
@@ -140,7 +147,7 @@ static func school(host: Node3D, lake_level: float = 0.) -> ShaderMaterial:
 	if lake_level<0.:
 		node.multimesh.custom_aabb = AABB(Vector3(-13,lake_level-.49,8.),Vector3(26,.984,6.12))
 	else:
-		node.multimesh.custom_aabb = AABB(Vector3(-13,-.87,-3.71),Vector3(26,.894,10.883))
+		node.multimesh.custom_aabb = AABB(Vector3(-13,-.87,-3.71),Vector3(26,1.641,10.883))
 	return shoal
 
 func quay_lights(host: Node3D, lamps: PackedVector3Array) -> void:

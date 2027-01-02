@@ -5,11 +5,11 @@
 
 <p align="center">
   <a href="https://seiya058904.github.io/voxel-wonderguard/"><strong>Play in your browser</strong></a>　·　
-  <a href="https://github.com/seiya058904/voxel-wonderguard/releases/download/v2.1.0/VoxelWonderguard-2.1.0-Windows-x64.zip"><strong>Download for Windows</strong></a>　·　
-  <a href="https://github.com/seiya058904/voxel-wonderguard/releases/download/v1.1.0/VoxelWonderguard-1.1.0-Gameplay.mp4"><strong>1.1 gameplay film ↗</strong></a>
+  <a href="https://github.com/seiya058904/voxel-wonderguard/releases/download/v2.2.0/VoxelWonderguard-2.2.0-Windows-x64.zip"><strong>Download for Windows</strong></a>　·　
+  <a href="https://github.com/seiya058904/voxel-wonderguard/releases/download/v2.2.0/VoxelWonderguard-2.2.0-Islands.mp4"><strong>Watch the 16 islands</strong></a>
 </p>
 
-[![The islands of Voxel Wonderguard, captured in Godot](docs/media/cover.jpg)](https://seiya058904.github.io/voxel-wonderguard/)
+[![The sky whale carrying a clockwork post office in Godot 4.8](docs/media/airmail.jpg)](https://seiya058904.github.io/voxel-wonderguard/)
 
 [![Build and publish](https://github.com/seiya058904/voxel-wonderguard/actions/workflows/publish.yml/badge.svg)](https://github.com/seiya058904/voxel-wonderguard/actions/workflows/publish.yml)
 [![Release](https://img.shields.io/github/v/release/seiya058904/voxel-wonderguard?color=127973)](https://github.com/seiya058904/voxel-wonderguard/releases/latest)
@@ -17,9 +17,9 @@
 
 Watch the waterwheel turn while you find a bend that covers two lanes. Place a cannon, freeze the crowd, then choose how your defenders evolve. Every fifth wave brings a boss. Clear wave 20 to keep the same defenses and take on endless mode.
 
-## Eight worlds in 2.1
+## The islands in motion · 2.2
 
-A dragon curls through the gates of a mountain shrine. A sorting line carries letters through a submarine. A locomotive crosses the crease between sea and sky. Each board below is a separate playable level, captured in Godot.
+Watch the whale push against the current with its fins, follow a parcel through the ship’s sorting room, or trace a locomotive’s return through the tunnel. These are in-game views from the Windows renderer. The paths and build sites still accept saves from 2.1.
 
 | Hourglass Workshop | Furnace Dragon Mine |
 | :--: | :--: |
@@ -31,7 +31,7 @@ A dragon curls through the gates of a mountain shrine. A sorting line carries le
 | **Starwhale City** | **Storm Sails** |
 | [![A city of mail and starlight](docs/media/whale-city.jpg)](docs/media/whale-city.jpg) | [![The postal fleet rides out the storm](docs/media/storm-sails.jpg)](docs/media/storm-sails.jpg) |
 
-The first four replace the scenery on the four 2.0 boards. Their routes and build sites still accept existing saves. The last four have new lanes and encounters. The original eight islands have also been retouched.
+All 16 maps have new scenery and motion. This pass revisits the shapes, joints and effects of **37 defenders** across five forms, plus the silhouettes and movement of **56 enemies and bosses**. The other 55 defenders share the new lighting and materials. [See the illustrated review in Chinese](docs/ArtReview.md) or [compare frame times](docs/ArtChecks.md).
 
 Build a six-unit roster from **92 defenders**. Try the windmill on a straightaway to interrupt a dash, or place an ink bottle near a slowing tower to mark enemies for extra gold. A poisoned target stays poisoned longer when the lily bells ring. All 16 worlds share the full roster. Rapid fire and artillery have 16 choices each. The other four roles have 15 each.
 
@@ -54,6 +54,10 @@ The in-game field guide plays out each of the **460 defender forms** and **56 en
 | **Frosting express** | **Koi lanterns** | **Conch reef** |
 | ![Train](docs/media/candy.jpg) | ![Koi](docs/media/kites.jpg) | ![Reef](docs/media/reef.jpg) |
 
+| Maple Skyroad | Aurora Harbour |
+| :--: | :--: |
+| ![Maple leaves on a high mountain causeway](docs/media/skyroad.jpg) | ![Ice cliffs and a working harbour](docs/media/fjord.jpg) |
+
 [Original title screen](docs/media/title.jpg) · [Scripted 1.1 battle and camera tour](https://github.com/seiya058904/voxel-wonderguard/releases/download/v1.1.0/VoxelWonderguard-1.1.0-Gameplay.mp4)
 
 </details>
@@ -75,7 +79,7 @@ The in-game field guide plays out each of the **460 defender forms** and **56 en
 
 **Windows x64** · High quality is the default for a new profile. Extract the whole archive, then run `VoxelWonderguard.exe` beside `VoxelWonderguard.pck`. This unsigned build works offline with Forward+ lighting and the full set of character shaders. The interface is in Simplified Chinese on both platforms.
 
-**Returning players** · Close earlier versions and back up your saves. 2.1 reads 2.0 and 1.1.2 progress. The eclipse dragon takes over the peacock’s slot and keeps its level and evolution. Its third consecutive beam begins piercing nearby targets. Avoid opening newer saves with an older build. The Windows game copies valid records from `%APPDATA%\Chimeward` into missing slots in `%APPDATA%\VoxelWonderguard`. It leaves the original directory intact. Back up both folders before moving PCs. Desktop and browser saves are independent.
+**Returning players** · Close earlier versions and back up your saves. 2.2 accepts 2.1 saves and keeps the existing 2.0 and 1.1.2 migration paths. The eclipse dragon takes over the peacock’s slot and keeps its level and evolution. Its third consecutive beam begins piercing nearby targets. Avoid opening newer saves with an older build. The Windows game copies valid records from `%APPDATA%\Chimeward` into missing slots in `%APPDATA%\VoxelWonderguard`. It leaves the original directory intact. Back up both folders before moving PCs. Desktop and browser saves are independent.
 
 ## Build from source
 
@@ -107,6 +111,6 @@ python -m http.server 8124 --bind 127.0.0.1 --directory build/site
 
 Open [the local build](http://127.0.0.1:8124/). The single-threaded browser build uses the Compatibility renderer. [Build and publish](.github/workflows/publish.yml) checks the engine downloads, runs gameplay and content tests, verifies all baked islands, packages Windows and deploys Pages from main.
 
-[2.1 benchmarks](docs/Benchmarks.md)　·　[Historical results](docs/Performance.md)　·　[Asset credits](docs/Credits.md)　·　[Engine and font notices](licenses/)
+[2.2 validation](docs/ArtChecks.md)　·　[2.1 benchmarks](docs/Benchmarks.md)　·　[Historical results](docs/Performance.md)　·　[Asset credits](docs/Credits.md)　·　[Engine and font notices](licenses/)
 
 © seiya058904. All rights reserved for original work. Public source for inspection and personal play. See [LICENSE](LICENSE) for terms.

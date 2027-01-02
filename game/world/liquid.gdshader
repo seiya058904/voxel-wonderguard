@@ -34,8 +34,10 @@ void fragment() {
 	if (kind == 0) {
 		vec3 ink = mix(vec3(0.002,0.011,0.084),vec3(0.002,0.048,0.581),shine);
 		ALBEDO = ink*0.39;
-		EMISSION = ink*0.519 + vec3(0.057,0.324,1.0) * (streak*1.08 + glitter*1.874);
+		EMISSION = ink*0.647 + vec3(0.057,0.324,1.0) * (streak*2.319 + glitter*4.641);
 		EMISSION += vec3(0.037,0.131,0.624) * smoothstep(0.813,0.959,trail);
+		float curl=1.-smoothstep(.119,.581,abs(roll+.126*sin(moment+pos.x)));
+		EMISSION+=vec3(.018,.137,.763)*curl*(.73+.32*ring);
 		if (pos.y < -2.045 && top > 0.5) {
 			vec2 dr = pos.xz - vec2(0.0,9.078);
 			dr.x -= clamp(dr.x,-0.711,0.711);
@@ -55,7 +57,16 @@ void fragment() {
 		splash *= (1.0-smoothstep(0.64,1.29,agitation))*(1.0-fall);
 		ALBEDO = mix(vec3(0.043,0.008,0.011),vec3(0.204,0.043,0.019),0.31+0.34*shine+0.25*rib*fall);
 		EMISSION = vec3(0.731,0.253,0.097)*(0.11*fall+0.28*streak + glitter*0.26 + 0.25*splash);
-		EMISSION += vec3(0.55,0.28,0.19)*crease*(0.28+shine*0.113);
+		vec2 wheel=p.xz-vec2(-12.58,-.527);
+		float impact=length(vec2(dot(wheel,vec2(.887,-.463)),dot(wheel,vec2(.463,.887))*1.467));
+		float wash=.14+.093*cos(moment*4.87-impact*2.1);
+		float ripple=(1.-smoothstep(.167,1.713,impact))*smoothstep(.641,.961,cos(impact*18.17-moment*4.87+ring*.281));
+		EMISSION+=vec3(1.,.472,.248)*ripple*wash;
+		float flow=.89+.31*cos(3.37*pos.y+t*3.79+.61*ring);
+		float curl=cos(1.816*p.y+moment*1.86+1.811*rib);
+		EMISSION += vec3(.619,.235,.131)*crease*(.11+.137*flow);
+		EMISSION += vec3(1.1,.651,.481)*smoothstep(.839,.993,curl)*(.231+.731*crease)*fall;
+		EMISSION+=vec3(.44,.189,.121)*splash*max(0.,ring);
 	} else if (kind == 3) {
 		float falls = smoothstep(7.27,9.01,p.z);
 		float ore = sin(5.18*b+1.46*roll+cos(v*3.72-t*2.31));
@@ -63,11 +74,12 @@ void fragment() {
 		float white = 1.-smoothstep(.046,.234,abs(ore));
 		float veins = smoothstep(.708,.943,trail)*smoothstep(-.061,.84,roll);
 		float slag = smoothstep(.38,.76,ore)*.69*(1.-falls);
-		float heat = .58+.19*roll+.16*grain+.16*falls-slag;
+		float heat = .57+.23*roll+.14*grain+.048*falls-slag;
 		vec3 magma = vec3(1.684,.174,.004)*max(.14,heat);
 		magma += vec3(1.71,.811,.036)*max(white,veins);
 		ALBEDO = magma*.11;
-		EMISSION = magma*mix(.51,1.319,smoothstep(-7.27,-4.41,p.y));
+		float depth = smoothstep(-7.19,-4.484,p.y);
+		EMISSION = magma*mix(.177,1.247,depth)+vec3(.241,.093,.231)*(1.-depth);
 	} else {
 		ALBEDO = mix(vec3(0.023,0.161,0.136),vec3(0.095,0.718,0.621),shine);
 		EMISSION = vec3(0.419,0.887,0.862)*(0.49*streak + glitter*0.73);

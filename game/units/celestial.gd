@@ -106,9 +106,9 @@ func _crypt(ice: Color, glow: Color) -> void:
 		box(p.x,p.y,p.z,.94,1.61,.91,ice,LIT,Vector3(0,0,45))
 
 func _crystal(r: float, h: float, tint: Color) -> void:
-	box(0,.31*h,0,1.57*r,.64*h,1.57*r,tint,CUT,Vector3(0,45,0))
-	box(0,.71*h,0,1.11*r,.24*h,1.11*r,tint.lightened(.21),CUT,Vector3(0,45,0))
-	box(0,.91*h,0,.54*r,.24*h,.54*r,ICE,LIT,Vector3(0,45,0))
+	taper(0,.33*h,0,Vector2(1.17,1.17)*r,Vector2(1.61,1.61)*r,.67*h,tint,CUT,Vector3(0,45,0))
+	taper(0,.83*h,0,Vector2(1.61,1.61)*r,Vector2(.13,.13)*r,.36*h,tint.lightened(.34),CUT,Vector3(0,45,0))
+	taper(0,.99*h,0,Vector2(.31,.31)*r,Vector2(.11,.11)*r,.14*h,ICE,LIT,Vector3(0,45,0))
 
 # A socket on every vertebra lets the head lift without sliding off the neck.
 func _spine(ice: Color) -> void:
@@ -136,7 +136,8 @@ func _spine(ice: Color) -> void:
 			var out := Vector3(0,q.z-p.z,p.y-q.y).normalized()
 			var a := center+out*3.17
 			var b := center+out*6.31
-			strip([a,b,b+Vector3(0,.71,-3.11)],2.41,2.67,ice,CUT,.51)
+			plume([a,b,b+Vector3(0,1.47,-4.51)],[Vector2(3.44,3.17),Vector2(2.77,2.17),Vector2(.23,.31)],
+				[ice,GLACIER],CUT,Vector3.RIGHT)
 			if rank>=3:
 				box(b.x,b.y,b.z-2.61,1.14,1.11,2.31,ICE,LIT)
 		if rank>=3 and i in [2,3,4]:
@@ -163,7 +164,8 @@ func _skull(ice: Color, glow: Color) -> void:
 		# White maxilla against violet temples, with a long swept cheek spur.
 		var cheek := Vector3(s*7.41,2.11,3.31)
 		var horn := Vector3(s*(9.71+rank),.41,-3.41-rank)
-		strip([cheek,horn,horn+Vector3(s*1.73,2.11,-3.11)],2.73,2.11,FOSSIL,GLAZE,.51)
+		plume([cheek,horn,horn+Vector3(s*1.73,2.11,-3.11)],
+			[Vector2(3.17,3.47),Vector2(2.81,2.11),Vector2(.21,.11)],[FOSSIL,CHALK],GLAZE,Vector3.UP)
 		link(cheek+Vector3.DOWN,horn+Vector3.DOWN,.91,1.11,ice,CUT)
 		if rank>=2:
 			strip([cheek,Vector3(s*9.31,-2.41,3.71),Vector3(s*13.71,-5.11,-.81)],
@@ -174,7 +176,8 @@ func _skull(ice: Color, glow: Color) -> void:
 		box(0,0,1.87,4.49,2.81,1.14,RUNE,CUT)
 		box(s*.17,.17,2.41,1.67,1.64,.61,glow,CORE,Vector3(0,0,45))
 		box(s*.31,.11,2.71,.67,1.91,.17,ICE,LIT)
-		box(0,2.61,1.17,8.11,1.77,2.47,CHALK,GLAZE,Vector3(0,0,s*9.))
+		plume([Vector3(-s*4.71,1.17,1.47),Vector3(s*1.61,2.61,1.71),Vector3(s*6.71,3.61,.21)],
+			[Vector2(1.47,1.87),Vector2(2.67,2.11),Vector2(.44,.31)],[CHALK,FOSSIL],GLAZE)
 		box(0,-2.47,1.11,7.31,1.44,2.44,FOSSIL,GLAZE)
 		pop()
 		strip([Vector3(6.41*s,2.47,1.31),Vector3(7.31*s,.71,4.71),
@@ -190,9 +193,9 @@ func _skull(ice: Color, glow: Color) -> void:
 			Vector3(s*5.41,11.31,-1.71)],2.14,2.11,FOSSIL,GLAZE,.47)
 		for j in 6:
 			var z := 9.31+j*1.97
-			var x: float = (4.11-.14*j)*s
+			var x: float = (4.41-.14*j)*s
 			box(x,3.01,z,1.97,1.77,2.11,CHALK,GLAZE)
-			_fang(Vector3(x,2.41,z),-1.,5.07 if j in [1,5] else 2.31+.51*(j%2))
+			_fang(Vector3(x,2.41,z),-1.,5.61 if j in [1,5] else 3.14+.51*(j%2))
 		_fang(Vector3(s*1.41,3.71,19.41),-1.,1.77)
 		_antler(s,ice)
 	if rank>=2:
@@ -206,8 +209,9 @@ func _skull(ice: Color, glow: Color) -> void:
 			pop()
 
 func _fang(at: Vector3, up: float, length: float) -> void:
-	box(at.x,at.y+up*length*.29,at.z,1.41,length*.67,1.44,CHALK,GLAZE)
-	box(at.x,at.y+up*length*.81,at.z,.79,length*.49,.74,ICE,GLAZE)
+	var fang_tip:=at+Vector3(-signf(at.x)*.31,up*length,-length*.23)
+	plume([at,at+Vector3(0,up*length*.49,-.03),fang_tip],
+		[Vector2(1.57,1.87),Vector2(1.11,1.31),Vector2(.14,.19)],[CHALK,ICE],GLAZE)
 
 # Forked crystal tines. The long lower spur ends in a hanging icicle.
 func _antler(s: float, ice: Color) -> void:
@@ -217,22 +221,25 @@ func _antler(s: float, ice: Color) -> void:
 		Vector3(s*17.47,13.71,-25.41),Vector3(s*16.91,15.91,-26.17),
 		Vector3(s*15.11,17.77,-25.11)]
 	# A forked rack of antlers grows in three distinct sheds.
-	var ends:=5 if rank==1 else 7 if rank==2 else arc.size()
+	var ends:=6 if rank==1 else 8 if rank==2 else arc.size()
 	for i in range(1,ends):
 		var a := arc[i-1]
 		var b := arc[i]
 		var w := 4.64-.373*i
-		var middle := a.lerp(b,.46)
-		link(a,middle,w,w,ice.darkened(.24),CUT)
-		link(middle,b,w*.96,w*.94,ice,CUT)
-		box(b.x,b.y,b.z,w*.91,w*.91,w,ice,CUT)
-		if i<7: link(a+Vector3.UP*w*.47,b+Vector3.UP*w*.47,w*.44,.77,GLACIER,CUT)
+		var middle := a.lerp(b,.56)
+		wedge(a,middle,Vector2(w+.44,w),Vector2(w,w*.94),ice.darkened(.31),CUT,Vector3.RIGHT)
+		wedge(middle,b,Vector2(w,w*.94),Vector2(w-.14,w*.84),ice,CUT,Vector3.RIGHT)
+		mask(b.x,b.y,b.z,w*.91,w*.91,w,w*.19,ice,CUT)
+		if i<7: link(a+Vector3.UP*w*.47,b+Vector3.UP*w*.47,w*.44,.61,GLACIER,CUT)
+		if i in [2,4,5,6]:
+			var length:=3.17+float((i*7+rank)%4)*1.51
+			taper(b.x,b.y-length*.5,b.z,Vector2(.14,.14),Vector2(1.57,1.31),length,ice,CUT)
+			taper(b.x,b.y-length*.91,b.z,Vector2(.11,.11),Vector2(.47,.44),length*.31,ICE,LIT)
 		if i in [3,5] and i<ends-1:
 			var tip_at := b+Vector3(s*2.37,6.17,-2.41)
-			strip([b,b+Vector3(s*.61,2.71,.41),tip_at,tip_at+Vector3(-s*.41,1.17,-1.61)],
-				w*.96,w*.94,ice,CUT,.41)
-			box(b.x,b.y-w,b.z,.67,w*2.31,.71,ice,CUT)
-			box(b.x,b.y-w*2.31,b.z,.37,w,.41,ICE,LIT)
+			plume([b,b+Vector3(s*.61,2.71,.41),tip_at,tip_at+Vector3(-s*.41,1.77,-2.61)],
+				[Vector2(w,w),Vector2(w*.84,w*.97),Vector2(w*.57,w*.74),Vector2(.14,.11)],
+				[ice,ice,GLACIER],CUT,Vector3.RIGHT)
 		if i==ends-1:
 			strip([b,b+Vector3(s*.41,1.71,-2.87),b+Vector3(-s*1.13,2.47,-4.71)],
 				w*.93,w*.87,GLACIER,CUT,.38)
@@ -241,7 +248,6 @@ func _antler(s: float, ice: Color) -> void:
 		if rank>=3 and i in [4,6]:
 			strip([b,b+Vector3(s*1.31,-1.91,-2.74),b+Vector3(s*1.64,-.71,-5.31)],
 				1.77,1.61,ice,CUT,.54)
-			box(b.x,b.y-4.14,b.z,.71,6.71,.71,ice,CUT)
 	if path==1:
 		strip([arc[2],arc[2]+Vector3(-s*2.,6.41,-3.41),arc[2]+Vector3(-s*1.11,10.71,-7.11)],
 			2.61,2.47,ice,CUT,.51)
@@ -256,15 +262,19 @@ func _lower_jaw(ice: Color) -> void:
 		var jaw: Array[Vector3] = [Vector3(s*5.74,-1.31,2.14),Vector3(s*5.47,-4.47,6.74),
 			Vector3(s*4.71,-7.44,12.74),Vector3(s*3.44,-9.11,17.11),
 			Vector3(s*2.41,-9.41,19.11)]
-		strip(jaw,2.14,2.67,FOSSIL,GLAZE,.81)
+		plume(jaw,[Vector2(3.11,3.41),Vector2(2.91,2.77),Vector2(2.11,2.31),Vector2(1.81,2.41),
+			Vector2(2.47,2.44)],[FOSSIL,FOSSIL,CHALK,FOSSIL],GLAZE,Vector3.UP)
+		push(Vector3(s*7.51,-1.,2.84),Vector3(0,90*s,0))
+		ring(0,0,0,1.91,.74,1.11,MARROW,FE,8)
+		mask(0,0,.27,2.71,2.71,1.41,.61,ice,CUT)
+		pop()
 		for j in 6:
 			var z := 8.11+2.07*j
 			var x: float = (5.11-.37*j)*s
 			var y := -4.77-.77*j
 			_fang(Vector3(x,y,z),1.,2.41 if j%2==0 else 1.71)
 			if j in [2,5]:
-				box(x,y-2.91,z,.71,3.74,.71,ice,CUT)
-				box(x,y-5.17,z,.37,1.47,.37,ICE,LIT)
+				taper(x,y-3.41,z,Vector2(.11,.11),Vector2(1.27,1.31),5.41,ice,CUT)
 		if path==2:
 			strip(jaw,3.31,1.14,GILT,BR)
 			_gem(Vector3(s*6.91,-2.11,3.61),1.91,ice)
@@ -274,9 +284,14 @@ func _lower_jaw(ice: Color) -> void:
 func _breath_stone(glow: Color) -> void:
 	push(Vector3(0,-2.71,14.71))
 	joint(J.WYRM_BREATH)
-	for i in range(-3,4):
-		var w := 2.*sqrt(4.34*4.34-i*i*1.41)
-		slab(0,i*1.21,0,w,1.31,w,w*.23,Color("1457d5"),CUT)
+	for i in 8:
+		push(Vector3.ZERO,Vector3(0,i*45,0))
+		panel(Vector3(-1.77,0,4.11),Vector3(1.77,0,4.11),
+			Vector3(.14,4.44,.31),Vector3(-.14,4.44,.31),.41,Color("0c77e9") if i%2 else RUNE,CUT)
+		panel(Vector3(-1.77,0,4.11),Vector3(1.77,0,4.11),
+			Vector3(.14,-4.44,.31),Vector3(-.14,-4.44,.31),.41,Color("132bc4"),CUT)
+		pop()
+	ring(0,0,3.81,3.41,.41,.61,glow,LIT,12)
 	for i in 3:
 		push(Vector3.ZERO,Vector3(0,90.*(i-1),0))
 		mask(0,0,4.11,5.17,5.17,.77,1.14,glow if i==1 else RUNE,CUT)
@@ -340,8 +355,8 @@ func _mantle(glint: Color, seam: Color) -> void:
 		var z := 1.31-i*6.11
 		var y := 36.47-i*1.41
 		box(0,y,z,2.41,2.17,4.71,VEIL,Finish.NEBULA)
-		for j in 4:
-			box(0,y+.87+j*1.11,z-j*1.11,2.17-.47*j,1.61,3.17-j*.54,GILT,BR)
+		plume([Vector3(0,y-.41,z+1.77),Vector3(0,y+2.41,z-1.11),Vector3(0,y+3.87,z-5.31)],
+			[Vector2(2.44,2.11),Vector2(1.81,2.41),Vector2(.17,.34)],[GILT,BUTTER],BR,Vector3.UP)
 	if path==2:
 		for s in SIDES:
 			mask(4.37*s,37.71,0,2.61,4.41,4.71,.71,UMBRA,CUT)
@@ -359,28 +374,35 @@ func _mantle(glint: Color, seam: Color) -> void:
 		var q := Vector3(0,25.21,2.94)+bend*Vector3(8.51,0,6.37)
 		var v := Vector3(0,19.74,4.71)+lower*Vector3(6.17,0,3.81)
 		var end := WELL + Vector3(0,0,-3.54)+lower*Vector3(4.47,0,2.54)
-		link(p,q,5.91,4.17,VEIL,Finish.NEBULA)
-		link(q,v,4.71,3.51,Color("762464") if i%2 else UMBRA,CUT)
-		link(v,end,3.41,2.31,Color("b93753"),CUT)
+		plume([p,q,v,end],[Vector2(5.71,3.41),Vector2(4.71,2.71),Vector2(3.11,1.61),
+			Vector2(1.74,1.21)],[VEIL,Color("762464") if i%2 else UMBRA,Color("b93753")],CUT,radial)
 		var edge := [p+radial*2.64,q+bend*2.34,v+lower*1.87,end+lower*1.41]
 		link(edge[0],edge[1],.84,.71,NOVA if i%2 else glint,LIT)
-		link(edge[1],edge[2],.96,.84,ORANGE if i%2 else NOVA,LIT)
-		link(edge[2],edge[3],1.21,1.04,BUTTER,CORE)
+		link(edge[1],edge[2],.76,.71,ORANGE if i%2 else NOVA,LIT)
+		wedge(edge[2],edge[3],Vector2(.91,.71),Vector2(.47,.36),ORANGE if i%3 else BUTTER,LIT)
 
 func _fin(s: float, glint: Color, seam: Color) -> void:
 	joint(J.RAY_WING,Vector3(s*7.11,SADDLE.y,0))
+	var front:=Vector3(s*6.91,32.91,11.31)
+	var back:=Vector3(s*6.91,32.91,-9.14)
 	for i in 9:
 		var x := (8.11+2.41*i)*s
 		var y: float = 32.41+[.41,.21,-.17,-1.11,-2.71,-3.71,-3.41,-1.74,1.11][i]
 		var d: float = [20.71,19.41,18.41,17.71,16.71,15.41,14.41,11.41,7.71][i]
 		var z := 1.64-i*1.11
 		var h := 5.31-i*.41
-		box(x,y,z,2.84,h,d,ABYSS,Finish.NEBULA)
-		box(x,y+.41*h,z,2.71,1.44,d*.74,VEIL if i%2 else ABYSS,Finish.NEBULA)
-		box(x,y-h*.41,z,2.64,.94,d+.41,seam,CUT)
-		for q in SIDES:
-			box(x,y-.11*h,z+d*.49*q,2.61,h*.67,1.36,UMBRA,CUT)
-			box(x,y-.31*h,z+d*.51*q,2.67,1.04,1.31,glint,LIT)
+		var a:=Vector3(x,y,z+.5*d)
+		var b:=Vector3(x,y,z-.5*d)
+		var upper:=Vector3.UP*h*.54
+		var mid:=a.lerp(b,.47)+upper
+		var root:=front.lerp(back,.47)+Vector3.UP*(h+.41)*.54
+		panel(front,root,mid,a,1.61,ABYSS,Finish.NEBULA)
+		panel(root,back,b,mid,1.61,VEIL,Finish.NEBULA)
+		panel(front,back,b,a,1.31,seam,CUT)
+		link(front,a,1.21,1.14,glint,LIT)
+		link(back,b,1.17,.91,glint,LIT)
+		front=a
+		back=b
 		# Small white, pink and electric-blue lights form a constellation.
 		for j in 2:
 			var px := x+.81*sin(i*2.17+j*4.71)
@@ -392,6 +414,9 @@ func _fin(s: float, glint: Color, seam: Color) -> void:
 			box(x,oy,z,.78,.71,6.28,glint,LIT)
 			box(x,oy,z,5.17,.67,.86,glint,LIT)
 			box(x,oy+.11,z,1.78,1.28,1.78,ICE,CORE,Vector3(0,45,0))
+	var tip_at:=Vector3(s*30.17,38.31,-9.41)
+	panel(front,back,tip_at,tip_at,1.76,VEIL,Finish.NEBULA)
+	wedge(front,tip_at,Vector2(1.41,1.67),Vector2(.31,.27),glint,LIT)
 	# The curling wingtip carries an inset angular spiral on both faces.
 	strip([Vector3(s*8.11,32.41,10.47),Vector3(s*12.71,32.11,8.91),
 		Vector3(s*17.71,30.11,5.91),Vector3(s*22.11,29.11,2.91),
@@ -438,15 +463,15 @@ func _stinger(glint: Color, seam: Color) -> void:
 	for i in range(1,tail_end):
 		var a := path_points[i-1]
 		var b := path_points[i]
-		var w := 5.71-.32*i
+		var w := 5.41-.31*i
 		var tip := glint if i>=8 else seam
-		link(a,b,w,w*.77,ABYSS if i<7 else UMBRA,Finish.NEBULA)
+		wedge(a,b,Vector2(w+.37,w*.87),Vector2(w-.21,w*.74),ABYSS if i<7 else UMBRA,Finish.NEBULA)
 		box(b.x,b.y,b.z,w,w*.76,w,UMBRA if i>6 else VEIL,Finish.NEBULA)
 		link(a-Vector3.UP*w*.37,b-Vector3.UP*w*.37,w*.77,.71,tip,CUT)
 		box(b.x,b.y+w*.41,b.z,.91,.61,.94,glint,LIT)
 		if i==tail_end-1:
 			var dir:=(b-a).normalized()
-			link(b,b+dir*3.67,w*.91,w*.67,seam,CUT)
+			wedge(b,b+dir*5.61,Vector2(w*.91,w*.67),Vector2(.17,.14),seam,CUT)
 			for s in SIDES:
 				strip([b,b+dir*2.11+Vector3.UP*s*2.,b+dir*5.47],
 					1.34,1.39,glint,LIT,.37)

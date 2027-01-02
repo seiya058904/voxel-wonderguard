@@ -1,7 +1,29 @@
 // Coils maintain their cross-section through a shared hinge. The head and
 // the forked tongue follow the crest instead of floating above it.
-if (part <= 112) {
-	vec3 brace = vec3(0., .65, .43);
+if (part == 518) {
+	float cycle = 3.81*t;
+	pose = around_y(.139*cos(cycle)-.043*windup);
+	pose *= around_x(.067*sin(cycle)+.039*windup-.066*kick);
+	pose *= around_z(.081*cos(cycle-.81));
+} else if (part == 519) {
+	float cycle = 3.81*t;
+	pose = around_y(cycle);
+	offset.y += .014*sin(2.*cycle+pivot.x) + .024*windup;
+	pulse += .14*windup + .09*kick;
+} else if (part == 512) {
+	float flow = fract(1.18*t + pivot.x*7.3 + pivot.z*1.67);
+	offset.y -= .25*flow*flow;
+	offset.z += .14*flow;
+	pose *= .93*sin(flow*3.14159);
+	pose[1].y *= 1.+flow*2.2;
+	pulse += .37*windup + .21*flow;
+}
+else if (part == 516) {
+	pose = around_z(sign(pivot.x)*(.66*t+windup-.46*kick));
+	offset.y += .071*sin(3.16*t+pivot.x);
+}
+else if (part <= 112 || part == 514) {
+	vec3 brace = vec3(0., .77, .69);
 	mat3 heave = around_x(.042 * sin(t * 2.07) - .19 * windup + .13 * kick);
 	heave *= around_y(.084 * cos(t * 1.77));
 	offset += heave * (pivot - brace) - (pivot - brace);
@@ -10,9 +32,15 @@ if (part <= 112) {
 		pose = around_x(.17 * sin(t * 2.47 + pivot.x * 7.33) - .36 * kick);
 		pose *= around_z(.088 * cos(t * 3.41 + pivot.x * 9.7));
 	}
+	if (part == 514 || part == 112) {
+		vec3 hinge = vec3(.03,.99,.98);
+		mat3 bite = around_x(.047+.038*sin(2.07*t+.4)+.06*windup+.18*kick);
+		offset += heave * (bite*(pivot-hinge)-(pivot-hinge));
+		pose = bite * pose;
+	}
 	pose = heave * pose;
 }
-else if (part <= 116) {
+else if (part <= 116 || part == 515) {
 	float rise = smoothstep(.84, 1.83, pivot.y);
 	float uncoil = sin(2.46 * t - 1.6 * min(1.83, pivot.y));
 	mat3 coil = around_x(rise * (.077 * uncoil - .13 * windup + .195 * kick));
@@ -24,6 +52,9 @@ else if (part <= 116) {
 	if (part == 116) {
 		pose[2].z = .36 + .72 * smoothstep(-.6, .52, sin(t * 4.63)) + .57 * windup;
 		pose = around_y(.19 * sin(t * 13.68) + .14 * kick) * pose;
+	}
+	if (part == 515) {
+		pose = around_x(.061+.041*sin(2.46*t)+.17*windup+.06*kick);
 	}
 	pose = coil * pose;
 }
@@ -54,12 +85,25 @@ else if (part <= 122 || (part == 129 && pivot.y > 1.84)) {
 	vec3 neck = vec3(.0, 1.83, .0);
 	mat3 nod = around_x(.056 * breath - .13 * windup + .21 * kick) * around_y(.14 * cos(t * 1.63));
 	offset += nod * (pivot - neck) - (pivot - neck);
+	if (part == 121 && pivot.y < 1.6) {
+		// The scarf pins the first cut. Each ring of the throat follows
+		// progressively more of the skull's turn without a sliding seam.
+		float weight = smoothstep(1.53, 1.95, VERTEX.y);
+		offset -= (1. - weight) * (nod * (VERTEX - neck) - (VERTEX - neck));
+	}
 	if (part == 122) { pose[1].y -= .92 * smoothstep(.977, .996, cos(1.87 * t + .84)); }
 	if (part == 129) { pose = around_x(.17 * sin(t * 3.61 + pivot.x * 7.67) - .21 * kick); }
 	pose = nod * pose;
 }
 else if (part == 123) {
-	pose = around_z(sign(pivot.x) * (.11 * breath - .12 * windup + .24 * kick));
+	if (pivot.y < 1.1) {
+		pose = around_x(.105 * sin(2.13*t + .36) + .17 * windup - .29 * kick);
+	} else {
+		float fold = smoothstep(.04,.41,length(VERTEX - pivot));
+		float flap = .14 * breath - .22 * windup + .33 * kick;
+		pose = around_z(sign(pivot.x)*flap*fold);
+		pose *= around_x((.091*sin(2.71*t)-.16*kick)*fold);
+	}
 }
 else if (part == 124) {
 	float distance_back = max(.0, pivot.z - VERTEX.z);
@@ -102,14 +146,15 @@ else if (part == 133) {
 	pose = drift;
 }
 else if (part <= 138) {
-	vec3 tug = vec3(-.177, -.061, -.124) * windup + vec3(.112, .061, .114) * kick;
+	vec3 tug = vec3(-.21, -.071, -.161) * windup + vec3(.14, .069, .19) * kick;
+	tug.y += .014*sin(2.73*t-.27);
 	vec3 flung = vec3(-.051, .03, .041) * windup + vec3(.073, .069, .142) * kick;
-	flung.y += .033 * sin(t * 2.73);
+	flung.y += .053 * sin(t * 2.73);
 	if (part <= 135) {
 		float weight = smoothstep(.0, .48, length(VERTEX - pivot));
 		offset += weight * (part == 134 ? flung : tug);
 	} else if (part == 137) {
-		offset += mix(tug, flung, clamp((VERTEX.y - 1.0305) / .465, .0, 1.));
+		offset += mix(tug, flung, clamp((VERTEX.y - 1.0305) / .595, .0, 1.));
 	} else {
 		offset += flung;
 		pose = around_z(.18 * breath - .21 * windup);
@@ -127,16 +172,24 @@ else if (part == 139) {
 	pose = around_z(t * 2.41) * around_x(t * 1.79) * sin(u * 3.14159);
 }
 
-else if (part <= 145) {
+else if (part <= 145 || part == 513) {
 	vec3 flight = vec3(.0, 1.68, .0);
 	mat3 glide = around_x(.047 * sin(t * 3.26) - .16 * windup + .21 * kick);
 	glide *= around_z(.064 * sin(t * 2.13));
 	vec3 lift = vec3(.0, .069 * sin(t * 3.31) + .054 * windup + .155 * kick, .0);
-	if (part == 141) {
+	if (part == 513) {
+		float side = sign(pivot.x);
+		float reach = sin(3.31*t + .81*side);
+		pose = around_z(.13*side*reach+.11*kick);
+		pose *= around_x(.22*side*reach-.24*windup+.43*side*kick);
+	}
+	else if (part == 141) {
 		pose[1].y -= .92 * smoothstep(.978, .996, cos(t * 1.97 + 2.14));
 	} else if (part == 142) {
-		float flap = sin(t * 10.41 - pivot.y * 6.16);
-		pose = around_y(sign(pivot.x) * (.31 * flap + .21 + .43 * windup - .24 * kick));
+		float reach = length(VERTEX - pivot);
+		float flap = sin(t * 10.41 - pivot.y * 4.16 - reach*1.43);
+		offset.z += .093 * reach * cos(10.41*t - reach*2.31);
+		pose = around_y(sign(pivot.x) * (.34 * flap + .017 + .39 * windup - .27 * kick));
 		pose *= around_z(sign(pivot.x) * (.16 * flap + .09 * windup));
 	} else if (part == 143 || part == 144) {
 		float s = sign(pivot.x);
@@ -156,7 +209,7 @@ else if (part == 146 && pivot.y > 1.3) {
 	mat3 orbit = around_y(t * 1.46 + .34 * windup - .58 * kick);
 	vec3 shard = orbit * pivot;
 	shard.xz *= 1. - .17 * windup + .19 * kick;
-	shard.y += .29 * shard.z + .22 * shard.x + .077 * breath + .13 * windup;
+	shard.y += -.26 * shard.z + .077 * shard.x + .047 * breath + .093 * windup;
 	offset += shard - pivot;
 	pose = orbit * around_z(.22 * sin(3.87*t+pivot.x) - .31*kick);
 }
@@ -165,7 +218,7 @@ else if (part == 146) {
 	pose = around_y(a) * around_x(.061 * sin(t * 3.11 + a) - .21 * windup + .44 * kick) * around_y(-a);
 }
 
-else if (part <= 150) {
+else if (part <= 150 || part == 517) {
 	if (part == 149) {
 		pose = around_z(sign(pivot.z) * (.11 * cos(3.01 * t) + .13 * kick));
 		pose *= around_x(.14 * sin(t * 2.76 + pivot.y * 5.33));
@@ -176,8 +229,8 @@ else if (part <= 150) {
 		offset += seek * (pivot - stem) - (pivot - stem);
 		if (part == 147 && abs(pivot.x) > .11) {
 			pose[1].y -= .91 * smoothstep(.972, .996, cos(1.57 * t + .87));
-		} else if (part == 148) {
-			pose = around_z(t * .47 + .16 * windup);
+		} else if (part == 148 || part == 517) {
+			if (part == 148) { pose = around_z(t * .47 + .16 * windup); }
 			offset.z += .041 * sin(t * 4.16) + .109 * windup - .057 * kick;
 			pulse += .037 * heat + .33 * windup;
 		} else if (part == 150) {

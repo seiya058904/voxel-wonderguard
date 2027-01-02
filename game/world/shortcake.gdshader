@@ -75,7 +75,7 @@ void fragment(){
 		EMISSION = c * (0.079+0.16*gloss);
 	}
 	float grain = 0.937+crumb*0.054+sand*0.046+0.074*(tile-0.46);
-	ALBEDO = c*grain * (1.0 - seam*0.082) * COLOR.rgb;
+	ALBEDO = c*grain * (1.0 - seam*0.082) * (OUTPUT_IS_SRGB ? sqrt(max(COLOR.rgb,vec3(.0))) : COLOR.rgb);
 	ROUGHNESS = 0.783-gloss;
 	SPECULAR = 0.319 + 0.157*gloss;
 }

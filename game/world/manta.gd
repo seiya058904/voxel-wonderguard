@@ -2,8 +2,8 @@ extends "res://world/atelier.gd"
 ## One deforming mesh for the whole ray. Its nose points along local +Z.
 ## Each transverse section stores X, leading Z, trailing Z and half thickness.
 const RIBS := [
-	Vector4(0.,1.757,-2.427,.648),Vector4(.437,1.804,-2.063,.607),
-	Vector4(.974,1.718,-1.599,.498),Vector4(1.493,1.374,-1.174,.341),
+	Vector4(0.,1.769,-2.427,.762),Vector4(.437,1.804,-2.063,.713),
+	Vector4(.974,1.718,-1.599,.578),Vector4(1.493,1.374,-1.174,.403),
 	Vector4(2.192,.998,-.768,.231),Vector4(3.16,.627,-.482,.137),
 	Vector4(4.08,.221,-.294,.103),Vector4(4.643,-.217,-.362,.05)
 ]
@@ -47,19 +47,19 @@ func set_quality(q: int) -> void:
 
 func animate(t: float) -> void:
 	# Broad turns show the eyes and leading lobes before rolling one wing up.
-	var p := Vector3(-8.658+1.228*sin(t*.214-.572),1.905+.126*cos(t*1.438),
-		-8.673+.284*sin(t*.293))
-	var axis := Basis(Vector3.UP,.551+.173*sin(t*.301))
-	axis = axis*Basis(Vector3.BACK,.086*cos(t*1.438-.587))
-	axis = axis*Basis(Vector3.RIGHT,.076*sin(t*1.436)-.163)
+	var p := Vector3(-8.364+1.898*sin(t*.246-.572),2.384+.317*cos(t*1.438),
+		-9.631+.779*sin(t*.293))
+	var axis := Basis(Vector3.UP,.563+.304*sin(t*.273+.461))
+	axis = axis*Basis(Vector3.BACK,.148*cos(t*.718-.441))
+	axis = axis*Basis(Vector3.RIGHT,.116*sin(t*1.436)-.239)
 	ray.transform = Transform3D(axis,p)
 	skin.set_shader_parameter("rig",ray.transform)
 	skin.set_shader_parameter("moment",t)
 	for i in fish.size():
 		var a: float = t*[.297,.184,.156,.639][i]+[.313,1.883,.619,.943][i]
-		var centre := [Vector3(-7.951,.236,-8.839),Vector3(-14.928,-.129,-10.337),
+		var centre := [Vector3(-7.151,.642,-8.839),Vector3(-14.928,-.129,-10.337),
 			Vector3(13.112,-1.213,8.946),Vector3(-1.142,-1.02,-.016)][i] as Vector3
-		var radii := [Vector2(3.214,1.391),Vector2(3.746,1.714),
+		var radii := [Vector2(3.676,1.097),Vector2(3.746,1.714),
 			Vector2(3.167,1.554),Vector2(.397,2.217)][i] as Vector2
 		var frame := Basis(Vector3.UP,.676 if i==3 else .0)
 		var local := Vector3(radii.x*sin(a),.133*sin(2.363*a+i),radii.y*cos(a))
@@ -116,6 +116,7 @@ func _wings() -> void:
 			if i==cuts-1:
 				blocks.put(x,spine,z-stride*.481,PITCH+.007,.121,.073,SKY.lerp(PEARL,rng.randf()))
 	_shoulders()
+	_silver_rays()
 
 func _shoulders() -> void:
 	# Two pale shoulder marks curve in from the leading edge.
@@ -125,7 +126,7 @@ func _shoulders() -> void:
 			var rib := _section(x)
 			var t := .46-.041*j
 			var z := lerpf(rib.y,rib.z,t)
-			var y := .071*sin(1.622*z)+.089*cos(1.41*x)-.093*x/4.643
+			var y:=.071*sin(1.622*z)+.089*cos(1.41*x)-.093*x/4.643
 			y += rib.w*pow(sin(PI*t),.652)+.061
 			blocks.glow = .447
 			blocks.put(x*side,y,z,.141,.047,.157,SKY)
@@ -169,11 +170,11 @@ func _mask() -> void:
 		blocks.put(.073,-.074,.289,.051,.047,.048,TURQUOISE)
 		blocks.glow = 0.
 		blocks.frame = cube
-		for j in 9:
-			var u := j/8.
-			var z := 1.66+.743*u
-			var x := (.556+.126*sin(u*4.)) * side
-			var y := -.149+.27*u*u
+		for j in 13:
+			var u:=j/12.
+			var z:=1.66+.984*u
+			var x:=(.617+.246*sin(u*3.619))*side
+			var y:=-.176+.502*u*u-.093*sin(PI*u)
 			var twist := Basis(Vector3.BACK,-side*(.233+u*.613))
 			blocks.put(x,y,z,.289-.163*u,.149-.059*u,.132,PEARL,twist)
 			blocks.put(x+.054*side,y+.111,z,.247-.139*u,.142-.047*u,.129,LAPIS,twist)
@@ -223,3 +224,38 @@ func _shoal(n: int) -> void:
 		if n!=0:
 			school.put(0,.001,.054,.091,.117,.054,PEARL)
 	fish.append(school.attach(root,"Anthias school",material,false))
+
+func _silver_rays()->void:
+	# Pearl-white wing margins sweep back into lines of photophores.
+	# The leading band and the membrane travel under the same deformation.
+	for s:float in [-1.,1.]:
+		for j in range(9,36):
+			var x:=j*PITCH
+			var rib:=_section(x)
+			var d:=rib.y-rib.z
+			var u:=(x-1.161)/3.482
+			var p:=Vector3(x*s,.0,rib.y)
+			p.y=.071*sin(1.622*p.z)+.089*cos(1.41*x)-.093*x/4.643
+			var tilt:=Basis(Vector3.UP,atan2(rib.y-_section(x+PITCH).y,PITCH)*s)
+			blocks.box(p+Vector3(.0,.013,.019),Vector3(.173,.103,.081),IVORY.lerp(TURQUOISE,u*.527),tilt)
+			blocks.box(p-Vector3(.0,.058,.079),Vector3(.163,.089,.194),PEARL,tilt)
+			for k in 3:
+				var f:=.137+.091*k+.035*cos(u*6.433+.801*k)
+				var z:=rib.y-d*f
+				var y:=.071*sin(1.622*z)+.089*cos(1.41*x)-.093*x/4.643
+				y+=rib.w*pow(sin(PI*f),.652)+.063
+				var tint:=TURQUOISE.lerp(SKY,.51+.459*sin(.773*j+k))
+				var key:=j%6==0 and k==0
+				var radius:=.103 if key else .041+.028*sin(2.21*j+k)
+				blocks.glow=1.13 if key else .617
+				blocks.box(Vector3(x*s,y,z),Vector3(radius,.046,radius),tint,Basis(Vector3.UP,.79))
+				if key:
+					blocks.detail().put(x*s,y+.02,z,.034,.067,.237,IVORY)
+					blocks.detail().put(x*s,y+.02,z,.221,.074,.031,TURQUOISE)
+				blocks.glow=.0
+		for k in 9:
+			var z:=-1.601+.131*k
+			var x:=(.151+.279*sin(PI*k/8.))*s
+			var y:=.095*cos(k*.618)
+			blocks.put(x,y,z,.481,.157,.174,LAPIS,Basis(Vector3.BACK,.313*s))
+			blocks.put(x+.193*s,y+.062,z,.091,.037,.161,SKY)

@@ -8,6 +8,7 @@ varying float fall;
 varying float splinter;
 
 void vertex() {
+	if (OUTPUT_IS_SRGB) { COLOR.rgb=sqrt(max(COLOR.rgb,vec3(.0))); }
 	vec3 center = MODEL_MATRIX[3].xyz;
 	float h = max(0.001, length(MODEL_MATRIX[1].xyz));
 	fall = 0.5 - (VERTEX.y - center.y) / h;

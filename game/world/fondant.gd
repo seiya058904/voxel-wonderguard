@@ -1,30 +1,9 @@
-extends "res://world/atelier.gd"
+extends "res://world/sugar_works.gd"
 ## Confectionery railway. The sponge, fillings and two liquids are made
 ## from the same support cells the simulation uses for placement.
 const SugarRail := preload("res://world/sugar_rail.gd")
 const Crust := preload("res://world/shortcake.gdshader")
 const WindowShader := preload("res://world/pastry_window.gdshader")
-const TABLE := -3.10
-const BASE := -2.477
-const COCOA_Y := -0.643
-const MINT_Y := -0.842
-const CHERRY := Color("ed2541")
-const JAM := Color("bf1732")
-const ROSE := Color("fe758a")
-const CREAM := Color("fff3e1")
-const CARAMEL := Color("da782d")
-const COOKIE := Color("ffa944")
-const CUSTARD := Color("ffdb89")
-const COCOA := Color("622931")
-const MOCHA := Color("9c482c")
-const CHOCOLATE := Color("773327")
-const ALMOND := Color("ffce99")
-const MINT := Color("2fbfa0")
-const PISTACHIO := Color("238d7b")
-const MELON := Color("9bd637")
-const LEAF := Color("388823")
-const SPRINKLES := [CHERRY,ROSE,CREAM,MINT,CUSTARD,COOKIE]
-
 var _train := SugarRail.new()
 var _wheel: Node3D
 var _fan: Node3D
@@ -46,12 +25,14 @@ func _draw(_torrent: Material) -> void:
 	_garnish()
 	_train.build(root,material)
 	_bakery()
+	_production()
 
 func animate(t: float) -> void:
 	super.animate(t)
 	_train.animate(t)
+	_work(t,_train.locomotive())
 	if _wheel:
-		_wheel.basis = Basis(Vector3.UP,0.486)*Basis(Vector3.BACK,-t*0.367)
+		_wheel.basis = Basis(Vector3.UP,.481)*Basis(Vector3.BACK,-t*.487)
 	if _fan:
 		_fan.rotation.z = t*0.851
 	if _swirl:
@@ -300,25 +281,27 @@ func _cask() -> void:
 	_flows.append(splash)
 	spray.attach(root,"Cocoa pearls",splash,false).extra_cull_margin = 1.41
 
-func _wafer(p: Vector3, size: Vector3) -> void:
-	blocks.box(p,size,CARAMEL)
-	var step := 0.123
-	var nx := maxi(2,roundi(size.x/step))
-	var ny := maxi(2,roundi(size.y/step))
-	var nz := maxi(2,roundi(size.z/step))
-	for j in nx+1:
-		var x := (float(j)/nx-0.5)*size.x
-		blocks.box(p+Vector3.RIGHT*x,Vector3(0.029,size.y+0.039,size.z+0.039),COOKIE)
-	for j in ny+1:
-		var y := (float(j)/ny-0.5)*size.y
-		blocks.box(p+Vector3.UP*y,Vector3(size.x+0.038,0.027,size.z+0.038),COOKIE)
-	for j in nz+1:
-		var z := (float(j)/nz-0.5)*size.z
-		blocks.box(p+Vector3.BACK*z,Vector3(size.x+0.041,size.y+0.041,0.029),COOKIE)
+func _wafer(p:Vector3,size:Vector3)->void:
+	# Raised biscuit lattice on all six faces. Full-height interlocking
+	# slabs used to cover up the recesses when seen along a normal.
+	blocks.box(p,size,BRONZE)
+	for axis in 3:
+		var across:=(axis+1)%3
+		var count:=maxi(2,roundi(size[axis]/.126))
+		for i in count+1:
+			var base:=Vector3.ZERO
+			base[axis]=(float(i)/count-.5)*size[axis]
+			for face in [across,(axis+2)%3]:
+				var cross:=Vector3.ONE*.034
+				cross[3-axis-face]=size[3-axis-face]+.031
+				for s:float in [-1.,1.]:
+					var offset:=base
+					offset[face]=s*(size[face]*.5+.012)
+					blocks.box(p+offset,cross,COOKIE if axis!=1 else TOFFEE)
 
 func _waffle_wheel() -> void:
-	var hub := Vector3(-13.861,0.879,-0.124)
-	var side := Basis(Vector3.UP,0.486)
+	var hub := Vector3(-12.58,.973,-.527)
+	var side := Basis(Vector3.UP,.481)
 	var prev := blocks
 	blocks = Voxels.new()
 	tube(Transform3D(Basis(Vector3.RIGHT,PI/2),Vector3.ZERO),1.101,0.477,0.142,CHOCOLATE,24)
@@ -329,7 +312,9 @@ func _waffle_wheel() -> void:
 		blocks.put(0,0.696,0.158,0.115,1.189,0.151,COOKIE)
 		blocks.put(0,1.03,0.249,0.183,0.183,0.069,GOLD,Basis(Vector3.BACK,0.785))
 		blocks.put(0,1.029,0.288,0.08,0.08,0.046,COCOA)
-		_wafer(Vector3(0,1.425,0),Vector3(0.579,0.343,0.706))
+		blocks.put(.0,1.183,.0,.279,.248,.337,CHOCOLATE)
+		blocks.put(.0,1.274,.0,.413,.061,.449,TOFFEE)
+		_wafer(Vector3(.0,1.48,.0),Vector3(.577,.443,.761))
 	blocks.frame = Transform3D.IDENTITY
 	tube(Transform3D(Basis(Vector3.RIGHT,PI/2),Vector3(0,0,0.166)),0.341,0.638,0.201,GOLD)
 	for s in [-1.0,1.0]:
@@ -340,10 +325,19 @@ func _waffle_wheel() -> void:
 	blocks.frame = Transform3D(side,hub)
 	blocks.put(0,0,0,0.319,0.314,1.913,CHOCOLATE)
 	for s in [-1.0,1.0]:
-		blocks.put(0,-0.698,s*0.673,0.234,1.791,0.261,CHOCOLATE)
+		blocks.put(.0,-.821,s*.673,.263,2.247,.286,CHOCOLATE)
+		var foot:=Vector3(.0,-1.717,.669*s)
+		blocks.beam(foot+Vector3.LEFT*1.647,foot+Vector3.RIGHT*1.647,.267,.357,COCOA)
+		blocks.beam(foot+Vector3.LEFT*1.553,Vector3(.0,-.068,.673*s),.189,.193,MOCHA)
+		blocks.beam(foot+Vector3.RIGHT*1.553,Vector3(.0,-.068,.673*s),.189,.193,MOCHA)
+		blocks.put(.0,.0,s*.867,.258,.274,.168,CHOCOLATE)
+		blocks.put(.0,.0,s*.946,.139,.164,.074,COOKIE)
 		blocks.put(0,-0.619,s*0.673,0.292,0.106,0.322,BRASS)
 		blocks.put(0,-1.051,s*0.673,0.361,0.331,0.378,MOCHA)
 		blocks.put(0,0,s*0.713,0.395,0.392,0.257,BRASS,Basis(Vector3.BACK,PI*0.25))
+		for x:float in [-1.596,1.596]:
+			blocks.put(x,-1.691,s*.669,.284,.359,.393,CARAMEL)
+			blocks.put(x,-1.531,s*.669,.339,.068,.425,COOKIE)
 	blocks.frame = Transform3D.IDENTITY
 
 func _window(x: float, y: float, z: float, w: float, h: float) -> void:
@@ -395,9 +389,45 @@ func _station() -> void:
 			blocks.box(q,Vector3(.177,.164,.069),CHERRY if s>0 else CHOCOLATE,a*Basis(Vector3.BACK,-.33))
 		disk(stem,.327,.13,CHOCOLATE,8)
 		tube(Transform3D(Basis.IDENTITY,stem+Vector3.UP*.082),.354,.091,.129,CREAM,12)
-	blocks.put(0,0.181,0,4.589,0.424,3.151,MOCHA)
-	blocks.put(0,0.276,0,4.646,0.115,3.204,CREAM)
-	blocks.put(0,1.162,0,4.301,1.726,2.963,CARAMEL)
+	# Split the station around an open oven. The path meets a hot hearth
+	# below the clock instead of running into a luminous front panel.
+	blocks.put(.0,1.006,-1.249,4.334,1.93,.617,CARAMEL)
+	for s:float in [-1.,1.]:
+		blocks.put(s*1.618,.181,.0,1.357,.424,3.151,MOCHA)
+		blocks.put(s*1.639,.276,.0,1.369,.115,3.204,CREAM)
+		blocks.put(s*1.545,1.162,.0,1.263,1.726,2.963,CARAMEL)
+		for j in 7:
+			for i in 4:
+				blocks.put(.884*s,.176+j*.215,-.864+.649*i+.083*(j%2),
+					.166,.198,.633,CHOCOLATE if (j+i)%3 else MOCHA)
+		for j in 16:
+			blocks.put(s*.793,.128,j*.163-.945,.078,.159,.136,BRASS)
+			blocks.put(s*.811,.216,j*.163-.945,.126,.049,.149,TOFFEE)
+	for i in 16:
+		blocks.put(.0,.024,i*.164-.911,1.637,.065,.159,CHOCOLATE if i%3 else COCOA)
+	for j in 13:
+		var a:=(j+.5)*PI/13
+		var spin:=Basis(Vector3.BACK,a)
+		var v:=Vector3(.0,1.119,.0)+spin*Vector3(.911,.0,.0)
+		blocks.box(v,Vector3(.172,.211,3.134),CHOCOLATE if j%2 else BRONZE,spin)
+		blocks.box(v+Vector3.BACK*1.57,Vector3(.211,.208,.249),CARAMEL,spin)
+		blocks.glow=.529
+		blocks.box(v+Vector3.BACK*1.661,Vector3(.211,.168,.122),COOKIE,spin)
+		blocks.glow=.0
+	var fire:=ShaderMaterial.new()
+	fire.shader=preload("res://world/bread_oven.gdshader")
+	_flows.append(fire)
+	var wall:=Faces.new()
+	wall.quad(home*Vector3(-.973,2.11,-.89),home*Vector3(.973,2.11,-.89),
+		home*Vector3(.973,.054,-.89),home*Vector3(-.973,.054,-.89),CREAM)
+	wall.uv=PackedVector2Array([Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN])
+	wall.attach(root,"Firebox",fire)
+	accent(home*Vector3(.0,.846,.131),3.453,2.874,Color("ff8328"),1)
+	for i in 7:
+		var shade:=Color("ff8531") if i%2 else Color("ffcf33")
+		blocks.glow=2.17
+		blocks.put((i-3.)*.217,.124,-.675+.163*sin(i),.311,.193,.311,shade,Basis(Vector3.RIGHT,.187*i))
+		blocks.glow=.0
 	blocks.put(0,1.929,0,4.387,0.243,3.058,MOCHA)
 	for s in [-1.0,1.0]:
 		for j in 7:
@@ -412,15 +442,6 @@ func _station() -> void:
 		_whip(Vector3(s*1.493,0.368,1.862),0.533)
 		blocks.put(s*1.192,1.944,1.523,0.234,0.267,0.226,CHERRY)
 		blocks.put(s*1.192,1.944,1.621,0.14,0.142,0.126,ROSE,Basis(Vector3.BACK,PI*0.25))
-	blocks.put(0,0.832,1.547,1.836,1.79,0.178,COCOA)
-	blocks.put(0,1.682,1.547,1.486,0.454,0.204,COCOA)
-	blocks.glow = 1.516
-	for j in range(-4,5):
-		var h := 1.769-0.022*j*j
-		blocks.put(j*0.169,h*0.5,1.641,0.151,h,0.087,Color("ff9129"))
-	blocks.glow = 0.0
-	for j in 4:
-		blocks.put(0,0.411+j*0.304,1.693,1.606,0.036,0.039,MOCHA)
 	for s in [-1.0,1.0]:
 		for j in 7:
 			blocks.put(s*0.899,0.137+j*0.176,1.691,0.196,0.192,0.259,CREAM if j%2==0 else ROSE)
@@ -621,14 +642,22 @@ func _garnish() -> void:
 	_pastry(Vector3(-5.621,0,-7.621),1.033,.829,JAM)
 	_tuiles(Vector3(-5.961,.792,-7.971),.079,1.161)
 	_whip(Vector3(-5.008,.814,-7.634),.789)
+	for j in 5:
+		var x:=-2.72+j*.716
+		var p:=Vector3(x,.0,7.43+.114*cos(j))
+		if layout.surface(Vector2(p.x,p.z))!=0. or layout.can_build(Vector2(p.x,p.z)):continue
+		if j%2:
+			_whip(p,.533)
+		else:
+			_mint_sprig(p,.61,true)
 	_pastry(Vector3(12.132,0,6.311),.894,.523,CHOCOLATE)
-	_strawberry(Vector3(11.989,.522,6.311),.971,-.276)
-	_slice_orange(Vector3(12.666,.879,6.471),.564,.862)
-	_tuiles(Vector3(12.373,.497,5.934),.624,.957)
-	_macaron(Vector3(-5.704,.417,7.307),.648,ROSE,-.09)
-	_macaron(Vector3(-5.587,1.193,7.291),.602,Color("77cfbb"),.204)
-	_macaron(Vector3(-4.842,.486,7.269),.546,Color("ffd571"),-1.16)
-	_whip(Vector3(-5.661,1.575,7.32),.446)
+	_strawberry(Vector3(12.248,.512,6.691),.68,-.276)
+	_slice_orange(Vector3(12.864,.816,6.488),.468,.862)
+	_tuiles(Vector3(12.473,.497,6.134),.624,.957)
+	_macaron(Vector3(-5.671,.31,7.527),.539,ROSE,-.09)
+	_macaron(Vector3(-5.667,.901,7.613),.501,Color("77cfbb"),.204)
+	_macaron(Vector3(-4.813,.384,7.537),.478,Color("ffd571"),-1.16)
+	_whip(Vector3(-5.678,1.198,7.627),.299)
 	_strawberry(Vector3(-10.462,0,2.149),.832,-.531)
 	_pastry(Vector3(8.629,0,-7.51),.791,.914,JAM)
 	_whip(Vector3(8.452,.93,-7.537),.961)
@@ -643,9 +672,9 @@ func _garnish() -> void:
 		var size := minf(1.143,s.z*1.116)
 		if s.y>0.0:
 			size *= 0.795
-		if idx==10:
-			# Shorter post at the inside bend clears the atlas sightline.
-			size *= .824
+		if idx==10 or idx==12:
+			# Lower the candy shades so they clear the inside bends.
+			size*=.493 if idx==10 else .559
 		_fondant_lamp(Vector3(s.x,.816 if idx==5 else 0.0,s.y),size)
 	for i in [4,5,7,8,9,10,11,12,13]:
 		var h := layout.props[i]
@@ -809,39 +838,53 @@ func _bakery() -> void:
 	# The counter sits in front of the pastry window. Keep the door sill and
 	# glass jars low so that rotating the camera around the set stays useful.
 	var light := Faces.new()
-	var z := -13.237
-	light.quad(Vector3(-21.187,2.319,z),Vector3(1.693,2.319,z),
+	var z := -14.329
+	light.quad(Vector3(-21.187,7.912,z),Vector3(1.693,7.912,z),
 		Vector3(1.693,-2.551,z),Vector3(-21.187,-2.551,z),CREAM)
 	var sun := ShaderMaterial.new()
 	sun.shader = WindowShader
 	light.attach(root,"Bakery morning",sun).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	blocks.put(-9.754,-2.74,z,23.021,0.726,0.392,CHOCOLATE)
 	blocks.put(-9.754,-2.38,z,23.112,0.182,0.642,HONEY)
-	blocks.put(-9.754,2.373,z,23.112,0.198,0.624,MOCHA)
+	blocks.put(-9.754,7.961,z,23.112,0.238,0.624,MOCHA)
 	for j in 13:
 		var x := -21.187+j*1.906
-		blocks.put(x,0.023,z+0.049,0.129,4.737,0.242,HONEY)
+		blocks.put(x,2.774,z+0.049,0.129,10.296,0.242,HONEY)
 		if j%3 == 0:
-			blocks.put(x,0.011,z+0.047,0.384,4.791,0.481,MOCHA)
-			blocks.put(x,0.009,z+0.307,0.171,4.768,0.096,HONEY)
+			blocks.put(x,2.769,z+0.047,0.384,10.398,0.481,MOCHA)
+			blocks.put(x,2.766,z+0.307,0.171,10.364,0.096,HONEY)
 		if j == 12:
 			continue
-		for y in [-0.928,0.728]:
+		for y in [-.929,.731,2.393,4.047,5.716,7.358]:
 			blocks.put(x+0.953,y,z+0.054,1.84,0.119,0.221,HONEY)
-	blocks.put(11.571,-0.339,z-0.372,19.874,5.482,0.311,CHOCOLATE)
-	for h in [-2.423,-0.313,1.894]:
-		blocks.put(11.571,h,z+0.381,19.957,0.211,1.721,MOCHA)
-		blocks.put(11.571,h+0.091,z+1.247,19.911,0.103,0.157,HONEY)
-	for x in [1.872,7.077,12.278,17.481,21.344]:
-		blocks.put(x,-0.358,z+0.361,0.266,5.468,1.76,MOCHA)
+	blocks.put(14.391,2.741,z-.721,25.596,11.527,.383,COCOA)
+	for h in [-2.423,-.313,1.894,4.315,6.612,8.689]:
+		blocks.put(14.391,h,z+0.261,25.661,.211,2.053,MOCHA)
+		blocks.put(14.391,h+0.091,z+1.247,25.674,0.103,0.157,HONEY)
+	for x in [1.872,7.077,12.278,17.481,21.344,27.01]:
+		blocks.put(x,2.741,z+.261,.288,11.633,2.161,MOCHA)
 	for j in 6:
 		var x := 2.876+j*1.479+0.765*floorf(j/3.0)
 		var flour: Color = [ROSE,MINT,CUSTARD,CHERRY,MINT,CREAM][j]
 		_jar(Vector3(x,-2.29,z+0.627),0.551,flour)
 		if j%2==0:
 			_jar(Vector3(x,-0.201,z+0.674),0.534,CUSTARD)
+	var slots:=[2.947,4.541,6.095,8.061,9.691,11.228,13.371,14.942,16.49,18.516,20.139,22.312,23.983,25.621]
+	for j in slots.size():
+		var x:=float(slots[j])
+		var y:=4.431 if j%3==1 else 1.994
+		var tint:Color=SPRINKLES[(j+1)%6]
+		if (j%3)!=1:
+			_jar(Vector3(x,y,z+.274),.587,tint)
+		else:
+			for i in 4:
+				_macaron(Vector3(x+.103*sin(i),y+.254+.406*i,z+.413),.537,SPRINKLES[(i+j)%6],.081*cos(i))
+		if j%3==1:
+			_pastry(Vector3(x,1.994,z+.383),.641,.838,JAM)
+			_whip(Vector3(x,2.783,z+.383),.843)
+		if j%3!=1:_jar(Vector3(x,4.423,z+.326),.592,CUSTARD)
 	var prev := blocks.frame
-	blocks.frame = Transform3D(Basis(Vector3.UP,0.217),Vector3(10.76,TABLE,11.661))
+	blocks.frame = Transform3D(Basis(Vector3.UP,0.217),Vector3(11.49,TABLE,11.752))
 	for i in range(-3,4):
 		for j in range(-1,2):
 			if i==3 and j==-1:
@@ -854,6 +897,13 @@ func _bakery() -> void:
 		blocks.frame = Transform3D(Basis(Vector3.UP,0.942-0.378*i),Vector3(-9.618+i*0.267,TABLE+i*0.324,11.881))
 		_wafer(Vector3(0,0.157,0),Vector3(1.489,0.282,0.729))
 	blocks.frame = prev
+	for x:float in [-15.674,14.772]:
+		var p:=Vector3(x,TABLE,11.267 if x<0. else 10.563)
+		_pastry(p,1.429,.722,CHOCOLATE if x<0. else CHERRY)
+		_whip(p+Vector3(.13,.691,.219),1.363)
+		_strawberry(p+Vector3(-.471,.834,.179),.713,-.31)
+		for j in 7:
+			_mint_sprig(p+Vector3(1.641*cos(j*2.4),.0,1.633*sin(j*2.4)),.773,j%2==1)
 	_strawberry(Vector3(15.761,TABLE,9.326),1.279,0.862)
 	_strawberry(Vector3(-13.904,TABLE,10.612),0.962,0.277)
 	for j in 287:

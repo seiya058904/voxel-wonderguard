@@ -7,8 +7,15 @@ const Strategy = preload("res://sim/strategy.gd")
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size()!=2 or args[0] not in ["write","check"] or not args[1].is_absolute_path():
-		push_error("Use -- write|check ABSOLUTE_PATH")
+	if args.size() not in [2,3] or args[0] not in ["write","check"] or not args[1].is_absolute_path():
+		push_error("Use -- write|check ABSOLUTE_PATH [MAP_COUNT]")
+		quit(1)
+		return
+	# The historical comparison with 2.0 covers twelve maps. For later
+	# baselines pass the number present in both checkouts explicitly.
+	var count:=int(args[2]) if args.size()==3 else 12
+	if count<1 or count>Layout.MAP_COUNT:
+		push_error("Map count outside this checkout")
 		quit(1)
 		return
 	var rows: Array = []
@@ -20,12 +27,12 @@ func _init() -> void:
 			return
 	else:
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(args[1]))
-		if not parsed is Array or parsed.size()!=36:
-			push_error("Expected 36 checkpoints")
+		if not parsed is Array or parsed.size()!=count*3:
+			push_error("Expected %d checkpoints" % (count*3))
 			quit(1)
 			return
 		rows = parsed
-	for id in 12:
+	for id in count:
 		var land := Layout.new(id)
 		# Compare route coordinates, terrain and exclusions without relying
 		# on the equivalence of a small number of successful placements.

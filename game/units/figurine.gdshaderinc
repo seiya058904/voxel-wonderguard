@@ -13,6 +13,11 @@ varying flat vec4 state;
 varying flat float pulse;
 varying flat vec2 affliction;
 varying vec3 paint_position;
+#ifndef FOE_RIG
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+varying vec2 shell_projection;
+#endif
+#endif
 
 mat3 around_x(float a) {
 	float c = cos(a), s = sin(a);
@@ -43,6 +48,11 @@ void vertex() {
 	vec3 offset = vec3(0.0);
 	state = vec4(0.0);
 	affliction = vec2(0.0);
+#ifndef FOE_RIG
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	shell_projection = vec2(2.);
+#endif
+#endif
 	// Use simulation time, including for the moving armour. Pausing works on the GPU too.
 	float t = INSTANCE_CUSTOM.x;
 	float angle = INSTANCE_CUSTOM.z;
@@ -73,7 +83,164 @@ void vertex() {
 			float spring = kick * (1. - kick);
 			offset.y = breath * .019 - kick * .044 + spring * .157 - windup * .028;
 			offset.z = -.098 * spring;
-			if (part >= 351) {
+			if (part == 65 || (part >= 477 && part <= 479)) {
+				vec3 neck = vec3(0.,1.68,.05);
+				float watch = sin(1.61*t)*.14*(1.-max(windup,kick));
+				mat3 head = around_y(watch) * around_x(.039*breath + .18*windup - .21*kick);
+				offset += head*(pivot-neck) - (pivot-neck);
+				pose = head;
+				if (part == 65) {
+					float twitch = smoothstep(.64,1.,sin(2.73*t + pivot.x));
+					pose *= around_z(sign(pivot.x)*(twitch*(.17+.067*sin(t*12.63))+.19*kick));
+				} else if (part == 478) {
+					pose[1] *= 1.-.88*smoothstep(.931,.997,cos(t*1.73+2.81));
+				} else if (part == 479) {
+					pose *= around_z(.19*breath + .67*windup - .91*kick);
+					pulse += .83 * windup;
+				}
+			} else if (part == 475 || part == 476) {
+				// Follow the gun's trunnion before articulating the lower
+				// casting or the tassel. The launch socket stays on CANNON.
+				float force = second ? .13 * kick : kick;
+				mat3 recoil = around_x(-.08 * force);
+				vec3 axis = vec3(0., 1.0005, 0.);
+				offset += recoil*(pivot-axis)-(pivot-axis);
+				offset.z -= .19*force;
+				offset.y -= .055*force;
+				if (part == 475) {
+					pose = recoil * around_x(.054 * breath + .071 * windup + .37 * smoothstep(.01,.73,force));
+				} else {
+					float lag = force*(1.-force);
+					pose = recoil * around_x(.104 * sin(2.73*t+pivot.x) + .88*lag - .23*force);
+				}
+			} else if (part >= 37 && part <= 39) {
+				vec3 neck = vec3(0., 2.413, -.154);
+				mat3 turn = around_y(.086*sin(t*1.86)*(1.-max(kick, windup))) * around_x(.043*breath - .16*kick + .094*windup);
+				pose = turn;
+				offset += turn*(pivot-neck) - (pivot-neck);
+				if (part == 38) {
+					pose *= around_x(.116 + .071*breath + .29*kick + .074*windup);
+				} else if (part == 39) {
+					float tail = min(1., length(VERTEX-pivot)*1.71);
+					offset.y += tail*.078*sin(4.*t + VERTEX.z*5. + pivot.y*4.7);
+					offset.x += tail*.041*cos(3.2*t + VERTEX.z*8.);
+				}
+			} else if (part >= 481 && part <= 486) {
+				if (part <= 483) {
+					vec3 neck = vec3(0., 1.864, .008);
+					float glance = .127*sin(1.41*t) - .073;
+					mat3 head = around_y(glance*(1.-max(windup,kick))) * around_x(.059*breath+.131*windup-.115*kick);
+					offset += head*(pivot-neck)-(pivot-neck);
+					pose = head;
+					if (part == 482) {
+						pose[1] *= 1.-.931*smoothstep(.919,.996,cos(1.71*t+1.29));
+					} else if (part == 483) {
+						float lock = smoothstep(.0,.97,length(VERTEX-pivot));
+						offset += lock*vec3(.081*sin(2.73*t+VERTEX.y*4.92+pivot.x*6.87),0.,.063*cos(t*3.2+VERTEX.y*4.1)-.167*kick);
+					}
+				} else if (part <= 485) {
+					vec3 root=vec3(-.211,1.751,.036);
+					pose=around_z(.039*breath-.181*windup+.111*kick)*around_y(.127*sin(2.31*t)+.21*kick);
+					offset+=pose*(pivot-root)-(pivot-root);
+					if (part==485) {
+						offset.y+=.084*sin(3.14*t+pivot.x*7.13)+.11*windup;
+						pose*=around_y(t*1.78);
+						pulse+=.96*windup;
+					}
+				} else {
+					float skirt=smoothstep(.0,.71,pivot.y-VERTEX.y);
+					float wave=sin(3.1*t+pivot.x*5.36+pivot.z*4.12);
+					offset.xz+=skirt*(VERTEX.xz*vec2(.036*wave+.062*windup-.046*kick) + vec2(.031*sin(t*2.7),.017*wave));
+				}
+			} else if (part==48 || part==488 || part==489) {
+				vec3 neck=vec3(.1131,2.007,.3481);
+				float look=(.139*cos(t*1.44)-.193)*(1.-max(kick,windup));
+				mat3 head=around_y(look)*around_x(.047*breath+.173*kick-.123*windup);
+				offset+=head*(pivot-neck)-(pivot-neck);
+				pose=head;
+				if (part==488) {
+					pose[1]*=1.-.89*smoothstep(.941,.998,cos(t*1.84+.73));
+				} else if (part==489) {
+					float s=sign(pivot.x-neck.x);
+					pose*=around_z(s*(.251*smoothstep(.63,1.,sin(2.69*t+s))-.27*kick));
+				}
+			} else if (part==490) {
+				float tip=smoothstep(.0,.391,length(VERTEX-pivot));
+				pose=around_y(.24*sin(3.67*t)+.27*kick);
+				offset.y+=tip*(.054*sin(t*3.43+VERTEX.z*7.)+.079*windup);
+			} else if (part==491 || part==56) {
+				float side=sign(pivot.x);
+				vec3 shoulder=vec3(side*.4205,1.0055,.0815);
+				mat3 arm=around_x(-.134*windup+.087*kick+.063*sin(2.61*t+side))
+					*around_z(side*(.081*sin(2.33*t+side)+.116*windup-.123*kick));
+				offset+=arm*(pivot-shoulder)-(pivot-shoulder);
+				pose=arm;
+				if(part==56) {
+					pose*=around_x(.093*cos(3.61*t+side)-.169*windup+.226*kick);
+				}
+			} else if (part==492) {
+				float force=second ? .13*kick : kick;
+				mat3 barrel=around_x(-.08*force);
+				vec3 axis=vec3(0.,1.477,-.1335);
+				offset+=barrel*(pivot-axis)-(pivot-axis);
+				offset.z-=.19*force;
+				offset.y-=.055*force;
+				pose=barrel*around_z(t*3.44)*around_x(t*4.76);
+				float spark=.814+.193*sin(23.46*t)+.274*windup;
+				pose*=spark;
+				pulse+=.76*windup;
+			} else if (part==493) {
+				float beat=fract(t*1.13+abs(pivot.x)*6.37+pivot.z*17.57);
+				float up=sin(3.14159*beat);
+				offset.xz+=pivot.xz*beat*.66;
+				offset.y+=.647*up+.087*windup-.19*beat+.17*kick;
+				pose*=smoothstep(.0,.34,up);
+				pose[1]*=.37+up*.89;
+				pulse+=.76*up;
+			} else if ((part>=57 && part<=60) || part==494 || part==495) {
+				float glide=sin(t*2.69);
+				mat3 drift=around_x(.088*glide-.143*kick);
+				vec3 center=vec3(0.,1.68,0.);
+				offset+=drift*(pivot-center)-(pivot-center);
+				offset.y+=glide*.089+.10*windup;
+				if (part==58) {
+					pose[1].y=1.-.91*smoothstep(.969,.99,cos(1.33*t+2.03));
+				} else if (part==59) {
+					float fin=sin(t*2.69-abs(VERTEX.x)*2.09);
+					pose=around_z(sign(pivot.x)*(.274*fin+.183*windup-.221*kick));
+				} else if (part==60 || part==495) {
+					float tail=min(1.,length(VERTEX-pivot)*1.64);
+					offset.x+=tail*.104*sin(t*2.69+VERTEX.z*3.61);
+					offset.y+=tail*.091*cos(t*3.17+VERTEX.z*5.39);
+					if (part==495) {
+						float middle=1.-smoothstep(.03,.239,abs(VERTEX.x));
+						offset.y+=middle*.059*sin(floor(t*19.31)+VERTEX.x*32.6);
+						pulse+=1.4*windup+.37*sin(t*17.21);
+					}
+				} else if (part==494) {
+					pose=around_y(1.4*t);
+					offset.y+=.037*breath+.044*windup;
+					pulse+=.83*windup;
+				}
+				pose=drift*pose;
+			} else if (part==496) {
+				float drop=fract(t*.73+pivot.y*1.81+pivot.z*.83);
+				mat3 orbit=around_y(t*1.79+.56*windup);
+				offset+=orbit*pivot-pivot;
+				offset.y+=.31*sin(3.14159*drop)-.19*drop+.117*kick;
+				pose=orbit*around_x(t*2.31);
+				pose*=smoothstep(.0,.17,min(drop,1.-drop));
+			} else if (part==487) {
+				float h=clamp((VERTEX.y-pivot.y)/.913,0.,1.);
+				float span=sin(h*3.14159);
+				float breeze=sin(t*2.06-2.47*VERTEX.x)+.39*sin(3.48*t+6.73*h);
+				offset.z+=span*(.063*breeze+.079*kick);
+				offset.x+=span*.034*cos(t*2.31+3.52*h);
+			} else if (part == 480) {
+				float yaw = atan(pivot.x,pivot.z-.0155);
+				offset.y += .048 * sin(4.0*t) + windup*.08;
+				pose = around_y(yaw)*around_x(.064*breath-.22*windup+.32*kick)*around_y(-yaw);
+			} else if ((part >= 351 && part <= 474) || (part >= 524 && part <= 529)) {
 				#include "res://units/wonder_motion.gdshaderinc"
 			} else {
 			if (part == 3) { offset.z -= 0.155 * kick + 0.038 * windup; }
@@ -111,6 +278,11 @@ void vertex() {
 				pose = around_z(t * .27 + .69 * windup + 1.18 * kick);
 				offset.z -= .094 * kick;
 			}
+			else if (part == 32 || part == 33) {
+				// The trichroic prism emits from all three orbiting glass tips.
+				float spin = (part == 32 ? 1.0 : -1.0) * (t * 0.53 + kick * 0.13);
+				pose = around_x(-0.38397) * around_z(spin) * around_x(0.38397);
+			}
 			else if (part == 35) {
 				pose = around_y(t * 0.96 + kick * 0.32);
 				offset.y += 0.083 * sin(t * 3.0 + pivot.y * 8.63) + 0.10 * windup;
@@ -131,22 +303,49 @@ void vertex() {
 				if (part == 99) { pose = around_y(t * 1.66 + .41 * kick); }
 				pose = turn * pose;
 			}
-			else if (part == 77 || part == 78 || part == 79) {
+			else if ((part >= 77 && part <= 79) || (part >= 497 && part <= 500)) {
 				vec3 center = vec3(.0, .51, .0);
 				float trot = sin(4.67 * t);
 				mat3 turn = around_z(.064 * trot + .116 * kick);
 				offset += turn * (pivot - center) - (pivot - center);
 				offset.y += .061 * abs(trot);
-				if (part == 78) {
+				if (part == 78 || part == 499) {
 					float side = sign(pivot.x);
-					pose = around_x(side * .46 * cos(4.67 * t));
-					offset.y = .091 * max(0., side * trot);
-					turn = mat3(1.);
-				}
-				if (part == 79) {
+					float step_phase = 4.67*t;
+					float stride = side * .69 * cos(step_phase);
+					float swing = max(0., side * trot);
+					// Roll the shoe through the stride and keep the sole out
+					// of the turf as the knee leads the swing.
+					turn = around_x(stride);
+					offset = vec3(0.,.103*swing,.0);
+					if (part == 499) {
+						vec3 ankle = vec3(side*.252,.5735,0.);
+						offset += turn * (pivot-ankle) - (pivot-ankle);
+						pose = around_x(-stride*.64 - .29*swing);
+					}
+				} else if (part == 79) {
 					pose = around_z(sign(pivot.x) * (.047 * breath + .15 * windup + .27 * kick));
+				} else if (part == 497) {
+					pose = around_z(.083*breath+.32*windup-.43*kick) * around_y(-.29*kick);
+				} else if (part == 498) {
+					pose[1].y -= .89*smoothstep(.967,.996,sin(1.93*t));
+				} else if (part == 500) {
+					float leaf = smoothstep(.36,.74,fract(t*.41+pivot.z*.33));
+					float arc = sin(3.14159*leaf);
+					pose = around_x(-.105) * around_z(.41 + 2.32*leaf) * around_x(.105);
+					offset.y += arc * (.049 + .09*windup);
+					offset.z += arc*VERTEX.x*.14;
 				}
 				pose = turn * pose;
+			}
+			else if (part == 80 || part == 100 || part == 501) {
+				float flutter = t * 3.46 + pivot.y * 4.71 + pivot.z * 2.37;
+				float wing = sin(12.47 * t + pivot.y * .97);
+				offset += vec3(.087 * sin(flutter), .106 * cos(flutter) + .13 * windup, .072 * sin(flutter * .71) + .23 * kick);
+				pose = around_y(.23*sin(.71*flutter)) * around_x(.14 * sin(flutter) - .14 * windup + .23 * kick);
+				if (part != 80) {
+					pose *= around_z((part==501 ? -1. : 1.) * (wing * .47 - .21 * kick));
+				}
 			}
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 			// The eaves and their fittings counter-rotate with the plinth.
@@ -197,6 +396,16 @@ void vertex() {
 			else if (part == 25) { pose = around_y(sign(pivot.x) * kick * 0.47); }
 			else if (part == 26) { offset.x += sign(pivot.x) * (0.053 * windup + 0.096 * kick); }
 			else if (part == 27) {
+				if (lineage == 0) {
+					// Jaw tips pivot while the other end of the spark stays
+					// latched to the cube. Pin the ends, vary just the span.
+					float side = sign(VERTEX.x);
+					vec3 anchor = vec3(side*.375,.8285,0.);
+					float alpha = side * (breath*.025 + .069*windup - .14*kick);
+					vec3 arm = VERTEX-anchor;
+					offset += (around_z(alpha)*arm - arm) * smoothstep(.204,.51,abs(VERTEX.x));
+					offset.y += (.054*breath + .059*windup)*(1.-smoothstep(.208,.52,abs(VERTEX.x)));
+				}
 				float cycle = floor(t * 15.0);
 				offset.y += sin(VERTEX.x * 23.0 + VERTEX.z * 13.0 + cycle * 12.9) * 0.023;
 				offset.z += cos(VERTEX.y * 19.0 + cycle * 7.82) * 0.019;
@@ -206,10 +415,6 @@ void vertex() {
 			else if (part == 29) { pose = around_x(t * 1.37 + kick * 0.42); }
 			else if (part == 30) { offset.x += sign(pivot.x) * (sin(t * 2.57) * 0.034 + 0.072 * kick); }
 			else if (part == 31) { offset.y = 0.0; }
-			else if (part == 32 || part == 33) {
-				float spin = (part == 32 ? 1.0 : -1.0) * (t * 0.53 + kick * 0.13);
-				pose = around_x(-0.38397) * around_z(spin) * around_x(0.38397);
-			}
 			else if (part == 34 || part == 45) {
 				pose = around_z(0.13 * sin(t * 3.75 + pivot.x * 5.4) + 0.31 * kick);
 				pose *= around_x(0.11 * cos(t * 2.7 + pivot.z * 6.3));
@@ -218,13 +423,6 @@ void vertex() {
 				float fall = min(1.0, length(VERTEX - pivot));
 				offset.x += (0.073 * sin(4.1 * t + VERTEX.y * 4.09) + 0.11 * kick) * fall;
 				offset.z += 0.083 * cos(3.2 * t + VERTEX.x * 2.1) * fall;
-			}
-			else if (part == 37) { pose = around_x(0.036 * breath - 0.11 * kick + 0.067 * windup); }
-			else if (part == 38) { pose = around_x(0.14 + 0.078 * breath + 0.22 * kick + 0.09 * windup); }
-			else if (part == 39) {
-				float tail = min(1.0, length(VERTEX - pivot) * 1.85);
-				offset.y += tail * 0.069 * sin(4.0 * t + VERTEX.z * 5.0);
-				offset.x += tail * 0.041 * cos(3.2 * t + VERTEX.z * 8.0);
 			}
 			else if (part == 40) {
 				float yaw = atan(pivot.x, pivot.z);
@@ -239,10 +437,6 @@ void vertex() {
 			else if (part == 47) {
 				offset.y += 0.048 * sin(4.0 * t + pivot.z * 7.0) + windup * 0.08;
 				pose[1].y = 1.0 - 0.9 * smoothstep(0.968, 0.998, cos(t * 1.51 + 1.53));
-			}
-			else if (part == 48) {
-				pose = around_x(0.056 * breath + 0.15 * kick - 0.083 * windup);
-				pose *= around_y(0.059 * cos(1.44 * t));
 			}
 			else if (part >= 49 && part <= 51) {
 				// A whale rocks at its shoulders. Keep the eye and flippers on this same frame.
@@ -266,27 +460,6 @@ void vertex() {
 				pose = around_z(sign(pivot.x) * (0.026 * breath + 0.27 * kick));
 				offset.y += 0.12 * windup;
 			}
-			else if (part == 56) {
-				pose = around_x(0.13 * sin(t * 2.51 + pivot.x * 3.7) + 0.41 * windup - 0.31 * kick);
-			}
-			else if (part >= 57 && part <= 60) {
-				float glide = sin(t * 2.69);
-				mat3 drift = around_x(0.088 * glide - 0.143 * kick);
-				vec3 center = vec3(0., 1.68, 0.);
-				offset += drift * (pivot - center) - (pivot - center);
-				offset.y += glide * 0.089 + 0.10 * windup;
-				if (part == 58) { pose[1].y = 1.0 - 0.91 * smoothstep(0.969, 0.99, cos(1.33 * t + 2.03)); }
-				if (part == 59) {
-					float fin = sin(t * 2.69 - abs(VERTEX.x) * 2.45);
-					pose = around_z(sign(pivot.x) * (0.36 * fin + 0.22 * windup - 0.39 * kick));
-				}
-				if (part == 60) {
-					float tail = min(1.0, length(VERTEX - pivot) * 1.64);
-					offset.x += tail * 0.135 * sin(t * 2.69 + VERTEX.z * 3.83);
-					offset.y += tail * 0.097 * cos(t * 3.17 + VERTEX.z * 5.39);
-				}
-				pose = drift * pose;
-			}
 			else if (part == 61) {
 				pose = around_x(0.08 * sin(t * 2.56) + 0.23 * kick - 0.16 * windup);
 				pose *= around_z(0.09 * cos(t * 2.56) - 0.17 * kick);
@@ -306,10 +479,6 @@ void vertex() {
 				offset.z += spill * 0.084 * cos(t * 2.23 + pivot.x * 19.78 + VERTEX.y * 3.31);
 				pose = around_z(sign(pivot.x) * (windup * 0.071 - kick * 0.18));
 			}
-			else if (part == 65) {
-				float twitch = smoothstep(0.64, 1.0, sin(2.73 * t + pivot.x));
-				pose = around_z(sign(pivot.x) * (twitch * (0.17 + 0.067 * sin(t * 12.63)) + 0.19 * kick));
-			}
 			else if (part == 66) {
 				pose = around_z(sign(pivot.x) * (0.113 * sin(3.27 * t) + 0.24 * windup - 0.43 * kick));
 				pose *= around_y(sign(pivot.x) * (0.158 * cos(3.27 * t) - 0.17 * kick));
@@ -319,13 +488,20 @@ void vertex() {
 				mat3 tilt = around_z(.063 * sin(t * 3.9)) * around_x(.028 * breath + .073 * kick);
 				offset += tilt * (pivot - center) - (pivot - center);
 				offset.y += .031 * cos(4.1 * t) + windup * .037;
+				if (part == 67 && pivot.y > 1.1) {
+					pose[1].y += .06*breath - .39*windup + .26*kick;
+					pose[0].x += .18*windup - .15*kick;
+				}
 				if (part == 68) {
 					pose[1].y -= .56 * smoothstep(.91, .98, sin(2.3 * t));
 				}
 				if (part == 69) {
-					float fall = min(1., length(VERTEX - pivot) * 1.94);
-					offset.y += fall * (.054 * sin(t * 4.1 + pivot.x * 8.1 + VERTEX.z * 5.87) + .087 * kick);
-					offset.z += fall * (.036 * sin(t * 5.4 + VERTEX.x * 11.1) + .034 * windup);
+					float reach = length(VERTEX - pivot);
+					float fall = smoothstep(.07,.56,reach);
+					float curl = sin(t * 4.1 + pivot.x * 8.1 + pivot.z * 9.3 - reach * 6.2);
+					pose = around_z(sign(pivot.x) * fall * (.18 * curl - .13*windup + .22*kick));
+					offset.y += fall * (.047 * curl + .044 * kick);
+					offset.z += fall * (.033 * sin(t * 5.4 + VERTEX.x * 8.1) + .034 * windup);
 				}
 				if (part == 70) {
 					float side = sign(pivot.x);
@@ -344,6 +520,10 @@ void vertex() {
 				vec3 center = vec3(0., 1.02, .0);
 				mat3 turn = around_y(.107 * sin(t * 1.77)) * around_z(.044 * cos(t * 2.11) - .13 * windup);
 				offset += turn * (pivot - center) - (pivot - center);
+				// Project the helmet onto the moving head. Its interior stays
+				// depth-writing, with no ordered transparency pass over the eyes.
+				vec3 rel = turn * (VERTEX - vec3(0.,1.3465,0.));
+				shell_projection = (mat3(MODELVIEW_MATRIX) * rel).xy / max(.001,.61 * length(MODELVIEW_MATRIX[0].xyz));
 				if (part == 73) { pose[1].y -= .93 * smoothstep(.974, .998, cos(t * 1.4 + .63)); }
 				pose = turn * pose;
 			}
@@ -352,36 +532,46 @@ void vertex() {
 				pose *= around_z(.11 * sin(t * 3.2));
 			}
 			else if (part == 75) {
-				float fall = min(1., length(VERTEX - pivot) * 1.23);
-				offset.x += fall * .096 * sin(3.15 * t + VERTEX.y * 3.13);
-				offset.y += fall * .078 * sin(3.51 * t - VERTEX.x * 5.88);
-				pose = around_y(.21 * sin(t * 3.17) + .36 * kick);
+				float lag = length(VERTEX - pivot);
+				float fall = smoothstep(.073,1.,lag);
+				offset.y += fall * .091 * sin(3.23*t-lag*5.8);
+				pose = around_y(.31 * sin(t*2.86-2.3*lag) + .37*kick);
+				pose *= around_z(.24*fall*sin(2.86*t-4.1*lag) - .14*windup);
 			}
-			else if (part == 80 || part == 100) {
-				float flutter = t * 3.46 + pivot.y * 4.71 + pivot.z * 2.37;
-				float wing = sin(12.47 * t + pivot.y * .97);
-				offset += vec3(.056 * sin(flutter), .089 * cos(flutter) + .13 * windup, .041 * sin(flutter * .71) + .23 * kick);
-				pose = around_x(.11 * sin(flutter) - .14 * windup + .23 * kick);
-				if (part == 100) {
-					pose *= around_z(sign(VERTEX.x - pivot.x) * (wing * .42 - .11 * kick));
-				}
-			}
-			else if (part >= 81 && part <= 84) {
+			else if ((part >= 81 && part <= 84) || (part >= 502 && part <= 504)) {
 				float float_t = 2.67 * t;
 				vec3 center = vec3(0., 1.16, .0);
 				mat3 bob = around_x(.061 * sin(float_t) + .16 * windup - .14 * kick);
-				offset += bob * (pivot - center) - (pivot - center);
 				offset.y += .086 * sin(float_t) + .057 * windup + .136 * kick;
-				if (part == 82) { pose = around_z(.093 * cos(float_t) + .09 * kick); }
-				if (part == 83) { pose = around_z(sign(pivot.x) * (.077 * cos(float_t) - .28 * windup + .29 * kick)); }
-				if (part == 84) { pose = around_x(.31 * sin(t * 3.71 + pivot.x * 4.37 + pivot.z * 3.63) + .31 * kick); }
+				if (part == 82 || part == 83 || part == 502 || part == 504) {
+					vec3 neck = vec3(.0,1.231,.51);
+					offset += bob*(neck-center) - (neck-center);
+					center = neck;
+					bob *= around_z(.107*cos(float_t)+.11*kick) * around_y(.103*sin(t*1.71));
+					if (part == 502) {
+						float flop = .28*sin(float_t+.49+pivot.x) - .44 * windup + .49*kick;
+						pose = around_z(sign(pivot.x)*flop);
+					}
+					if (part == 504) { pose[1].y *= .94+.19*sin(t*3.11)-.39*kick; }
+					if (part == 83) { pulse += .37*windup + .26*kick; }
+				}
+				offset += bob*(pivot-center)-(pivot-center);
+				if (part == 503) {
+					pose = around_z(.16*sin(4.93*t+.71)+.24*kick)*around_x(.17*sin(float_t)+.37*kick-.18*windup);
+				}
+				if (part == 84) {
+					float trot = 4.53*t + 1.57*sign(pivot.x*pivot.z);
+					pose = around_x(.46*sin(trot)+.17*sign(pivot.z)+.31*kick);
+					pose *= around_z(sign(pivot.x)*.116*cos(trot));
+				}
 				pose = bob * pose;
 			}
 			else if (part == 85) {
-				float interval = fract(t * .88 + pivot.x * 6.11 + pivot.z * 1.74);
-				offset.y -= .36 * interval;
-				offset.x -= .036 * interval;
-				pose *= .34 + .82 * sin(interval * 3.14159);
+				float interval = fract(t*.94+pivot.x*6.11+pivot.z*1.74);
+				offset.y -= .52*interval*interval;
+				offset.x -= .067*interval;
+				pose *= smoothstep(.0,.24,interval)*(1.-smoothstep(.79,.99,interval));
+				pose[1] *= 1.+.37*interval;
 			}
 			else if (part == 86) {
 				float arc = sin(11.61 * t + pivot.y * 6.51 + pivot.x * 2.14);
@@ -389,7 +579,13 @@ void vertex() {
 				pose[1].y *= .77 + .21 * arc + .39 * kick;
 				pulse += feedback ? .27 * arc + .61 * windup : .04;
 			}
-			else if (part >= 87 && part <= 92) {
+			else if (part == 505) {
+				float puff = sin(2.53*t+2.61*pivot.x+4.16*pivot.z);
+				offset.y += .066*puff+.097*windup-.046*kick;
+				offset.x += .067*cos(t*1.73+pivot.x*3.23);
+				pose *= .97+.073*puff+.131*windup;
+			}
+			else if ((part >= 87 && part <= 92) || (part >= 506 && part <= 508)) {
 				vec3 center = vec3(.0, 1.23, .17);
 				float flight = t * 4.7;
 				mat3 bob = around_x(.042 * sin(flight) + .041 * windup - .061 * kick);
@@ -398,11 +594,23 @@ void vertex() {
 				offset.z += .039 * cos(flight) - .107 * kick;
 				if (part == 88) { offset.z -= .04 * kick; }
 				if (part == 89 || part == 90) {
-					float wing = t * 23.61 + (part == 89 ? .0 : .97);
+					float wing = t * 27.17 - (part == 89 ? .0 : .37);
 					float side = sign(pivot.x);
-					float flex = sin(wing - abs(VERTEX.x) * .83);
-					pose = around_y(side * (.53 * flex - .13 * windup + .31 * kick));
-					pose *= around_z(side * (.17 * cos(wing) + (part == 89 ? 1. : -1.) * (.16 * windup - .2 * kick)));
+					float span = length(VERTEX-pivot);
+					float phase = wing - span * .71;
+					float flex = sin(phase);
+					pose = around_y(side * (.69 * flex + .16*windup - .31 * kick));
+					pose *= around_z(side * (.23 * cos(phase) + .071*sin(2.*phase) + (part == 89 ? 1. : -1.) * (.14 * windup - .16 * kick)));
+					pose *= around_x(.17*cos(phase) + .12*flex);
+				}
+				if (part == 506) { pose[1] *= 1.-.91*smoothstep(.961,.996,cos(2.44*t+1.79)); }
+				if (part == 507) {
+					pose = around_x(.044+.031*sin(flight)+.13*windup+.17*kick);
+					offset.z -= .04*kick;
+				}
+				if (part == 508) {
+					pose = around_y(.21*sin(flight*.7+pivot.x*3.41)+.31*windup*sign(pivot.x));
+					pose *= around_x(.124*sin(flight*.67+pivot.x*4.37)-.11*kick);
 				}
 				if (part == 91) {
 					pose = around_z(t * .56 + kick * .34);
@@ -414,15 +622,16 @@ void vertex() {
 				}
 				pose = bob * pose;
 			}
-			else if (part >= 93 && part <= 98) {
+			else if ((part >= 93 && part <= 98) || (part >= 509 && part <= 511)) {
 				vec3 center = vec3(-.16, .53, .0);
 				float inhale = t * 2.41;
 				mat3 turn = around_y(.12 * sin(inhale) + .21 * windup - .36 * kick);
 				offset += turn * (pivot - center) - (pivot - center);
 				offset.y += .029 * cos(inhale);
 				if (part == 94) {
-					pose = around_x(.13 * cos(inhale) - .43 * windup + .57 * kick);
-					offset.z += .14 * kick;
+					pose = around_x(.17*cos(inhale) + .43*windup - .39*kick);
+					pose *= around_y(-.19*windup + .27*kick);
+					offset.z += .21*kick;
 				}
 				if (part == 95) {
 					pose = around_y(sign(pivot.x) * (.036 * breath + .29 * windup - .47 * kick));
@@ -442,8 +651,16 @@ void vertex() {
 				}
 				if (part == 98) {
 					float fall = min(1., length(VERTEX - pivot));
-					offset.y += fall * .11 * sin(t * 2.71 + VERTEX.x * 3.71);
-					pose = around_y(.17 * sin(inhale + .61) - .19 * kick);
+					offset.y += fall*.115*sin(2.71*t+VERTEX.x*3.71);
+					pose = around_y(.29*sin(inhale+.61)-.31*kick);
+					pose *= around_z(.14*sin(2.16*t+VERTEX.x*1.71)+.13*windup);
+				}
+				if (part == 509) { pose[1] *= .9 + .14*sin(3.41*t) - .34*kick; }
+				if (part == 510) { pose[1] *= 1.+.093*breath-.27*windup+.19*kick; }
+				if (part == 511) {
+					float a = length(VERTEX-pivot);
+					offset.y += a*(.12*cos(4.17*t-8.29*a)+.19*kick);
+					offset.z += a*.157*cos(3.89*t-6.17*a);
 				}
 				pose = turn * pose;
 			}
@@ -489,10 +706,10 @@ void vertex() {
 				pose = around_z(sign(pivot.x) * (.053 * sin(t * 2.63 + .73 * sign(pivot.x)) + .14 * windup - .21 * kick));
 				pose *= around_y(.073 * sin(t * 3.76 + pivot.x * 3.71));
 			}
-			else if (part >= 110 && part <= 159) {
+			else if ((part >= 110 && part <= 159) || (part >= 512 && part <= 519)) {
 				#include "res://units/grove_motion.gdshaderinc"
 			}
-			else if (part >= 160 && part <= 219) {
+			else if ((part >= 160 && part <= 219) || (part >= 520 && part <= 523)) {
 				#include "res://units/expedition_motion.gdshaderinc"
 			}
 			else if (part >= 220 && part <= 279) {
@@ -537,7 +754,13 @@ void vertex() {
 		state = vec4(hit, stun ? 1.0 : ice ? 0.75 : 0.0, burn ? 1.0 : rage ? 0.52 : 0.0, shield ? 1.0 : 0.0);
 		float size = giant ? 2.6 : 1.0;
 		float gait = sin(stride);
-		float lift = abs(gait) * (family == 2 ? 0.094 : 0.054) * size;
+		float step_height = family == 2 ? .081 : (family == 3 ? .037 : .054);
+		float lift = abs(gait) * step_height * size;
+		if (!giant) {
+			float contact = pow(max(.0,1.-abs(gait)),2.);
+			lift -= contact * (family == 6 ? .027 : .013);
+			if (stun) lift *= .18;
+		}
 		bool chassis = lineage == 0 && (family == 1 || family == 3 || family == 5);
 		if (chassis) { lift *= .27; }
 		float side = part == 1 || part == 4 || part == 11 ? -1.0 : 1.0;
@@ -547,9 +770,10 @@ void vertex() {
 			float pass = max(0., gait * side);
 			float gait_scale = stun ? .18 : 1.;
 			float reach = (giant ? .355 : (family == 1 ? .149 : .193)) * gait_scale;
-			float toe = (.045 + .198 * pass) * side * cos(stride) * gait_scale;
+			float heel = smoothstep(.0,.63,pass);
+			float toe = (.034 + .317 * heel) * side * cos(stride) * gait_scale;
 			offset.z -= side * reach * cos(stride);
-			offset.y += pass * size * (giant ? .108 : .121) * gait_scale;
+			offset.y += pass * (.57 + .43 * pass) * size * (giant ? .108 : .147) * gait_scale;
 			pose = around_x(toe);
 			if (giant && lineage == 0) {
 				float march = stride + pivot.z * 0.32;
@@ -842,6 +1066,9 @@ void vertex() {
 				pose *= 1. - .86 * flight;
 			}
 #endif
+			else if (part >= 73 && part <= 81) {
+				#include "res://units/foe_detail.gdshaderinc"
+			}
 			else if (part >= 96 && part < 150) {
 				#include "res://units/wild_motion.gdshaderinc"
 			}
@@ -858,22 +1085,33 @@ void vertex() {
 			}
 		}
 		if (family == 2 || (family == 4 && lineage != 7)) {
-			offset.y += 0.096 * sin(t * 3.0);
-			offset.x += 0.05 * sin(t * 2.5);
+			float wave = t * (2.53 + .17*float(lineage));
+			float hover = family == 4 ? .129 : .077;
+			offset.y += hover * (sin(wave) + .23 * sin(2. * wave + .71)) - .081*action;
+			offset.x += .048 * sin(wave*.81);
 		}
 		if (family == 2) {
-			mat3 bank = around_x(.17 * action - .077 * cos(.28 * stride) - .15 * hit);
+			float flap = .027*sin(stride*.88+float(lineage));
+			mat3 bank = around_x(.21 * action - .074 * cos(.28 * stride) - .17 * hit + flap);
 			bank *= around_z(sin(0.34 * stride) * (0.088 + 0.08 * action));
 			vec3 center = vec3(0., 0.83, 0.);
 			offset += bank * (pivot - center) - (pivot - center);
 			pose = bank * pose;
 		}
-		else if (!giant && lineage < 4 && part != 1 && part != 2 && part != 16 && part != 25) {
+		else if (!giant && part != 1 && part != 2 && part != 16 && part != 25) {
 			// The feet and wheels keep contact while the chassis, staff and
 			// shoulder plates absorb the impact about the base of the torso.
 			vec3 waist = vec3(0., family == 4 ? .83 : .32, 0.);
-			float swing = chassis ? .014 * sin(stride * 2.) : .0;
-			float lean = chassis ? .008 * gait : family == 6 ? .035 * gait : .0;
+			float swing = chassis ? .021*sin(stride*2.) : .0;
+			float lean = chassis ? .013 * gait : family == 6 ? .052 * gait : .0;
+			if (family == 4) {
+				swing = .049 * sin(2.7*t) + .023 * cos(stride);
+				lean = .061 * cos(2.11*t+float(lineage));
+			} else if (!chassis) {
+				float roll = family == 1 ? .074 : (family == 3 ? .029 : .045);
+				lean += roll * sin(stride-.4);
+				swing += .037 * cos(stride*2.-.87) - .054 * action;
+			}
 			mat3 recoil = around_x(swing - (chassis ? .071 : .109) * hit) * around_z(lean);
 			offset += recoil * (pivot - waist) - (pivot - waist);
 			pose = recoil * pose;
@@ -963,7 +1201,21 @@ void vertex() {
 			affliction.x = max(affliction.x, .61 * smoothstep(.0, .27, u));
 		}
 		vec2 drift = (radial * reach + push * directed * .53) * (u * (1.29 - .29 * u));
-		float height = max(.027 - core.y, rise * u - gravity * u * u);
+		float floor_level = .027 - core.y;
+		float height = max(floor_level, rise * u - gravity * u * u);
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+		// First impact in normalized time. Metal skips and lacquer settles,
+		// while ice breaks in place and the lighter spore particles drift.
+		if (cause < 5 && cause != 3 && height <= floor_level && floor_level < .0) {
+			float speed = sqrt(rise*rise - 4.*gravity*floor_level);
+			float contact = (rise + speed) / (2.*gravity);
+			float after = max(.0,u-contact);
+			float elastic = lineage == 0 || lineage == 6 ? .41 : .29;
+			height += max(.0,after * (elastic*speed - gravity*after));
+			spin *= 1. - .11*smoothstep(.0,.26,after);
+			drift *= 1. - .29*after;
+		}
+#endif
 		float scale = 1. - smoothstep(.047 + .106 * coin, .79 + .21 * variation, u);
 		mat3 tumble = around_z(spin) * around_x(spin * (1.36 * coin - .53)) * around_y(spin * .64);
 		VERTEX = core + vec3(drift.x, height, drift.y) + tumble * (VERTEX - core) * scale;
@@ -997,11 +1249,13 @@ void fragment() {
 	vec2 w = fwidth(UV) * UV2;
 	float texel = max(w.x, w.y);
 	float footprint = 1.0 - smoothstep(0.21, 0.85, texel);
+	vec2 edge_band=vec2(.0);
 	if (bevel && coat != 15) {
 		// A small edge catch light, smoothly dropped below pixel size.
 		vec2 d = min(UV, 1.0 - UV) * UV2;
 		vec2 r = vec2(bronze ? 0.36 : 0.25);
 		vec2 band = (1.0 - smoothstep(vec2(0.0), r + w * 0.56, d)) * (r / (r + w * 0.38));
+		edge_band=band;
 		band *= sign(UV - 0.5) * footprint;
 		NORMAL = normalize(NORMAL + (TANGENT * band.x + BINORMAL * band.y) * 0.75);
 		if (coat == 0 || bronze) {
@@ -1139,6 +1393,35 @@ void fragment() {
 			EMISSION += vec3(.66,.81,.94) * glint * .29;
 		}
 	}
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	#include "res://units/finishes.gdshaderinc"
+#ifndef FOE_RIG
+	if (lineage == 3 && dot(shell_projection, shell_projection) < 1.) {
+		vec2 q = shell_projection;
+		float radial = dot(q,q);
+		float edge = smoothstep(.47,1.,radial);
+		float outer = smoothstep(.65,.74,radial)*(1.-smoothstep(.74,.78,radial));
+		float glint = outer * smoothstep(.78,.85,dot(q,vec2(-.71,.71)));
+		vec2 spec = (q-vec2(-.39,.62))*vec2(6.,9.);
+		float streak = 1.-smoothstep(.49,.96,dot(spec,spec));
+		ALBEDO *= vec3(.89,.94,1.);
+		EMISSION += vec3(.033,.13,.23)*(.14 + edge*1.32) + vec3(.57,.87,1.)*(glint+.54*streak);
+	}
+#endif
+#else
+	// Single broad highlight, no subpixel refraction on Compatibility.
+	float light_edge=smoothstep(.74,1.,dot(reflect(-VIEW,NORMAL),vec3(-.458,.616,.637)));
+	float dot_glow=(.039+.112*rim+.121*light_edge)*footprint;
+	if (bronze || coat==0) {
+		ALBEDO*=.873+.119*max(up,.0);
+		EMISSION+=mix(COLOR.rgb,vec3(.751,.886,1.),.312)*dot_glow;
+	}
+	if (coat==6 || coat==13) {
+		ALBEDO*=.731;
+		EMISSION*=.639;
+		EMISSION+=vec3(.424,.687,.961)*(.129*rim+dot_glow);
+	}
+#endif
 	float crest = smoothstep(.091, .67, rim);
 	EMISSION += vec3(.04, .75, 1.22) * state.w * (.89 * crest + .095 * rim);
 	EMISSION += vec3(.44, .73, 1.0) * state.y * (.23 * crest + .036 * rim);

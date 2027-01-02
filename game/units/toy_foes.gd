@@ -356,6 +356,11 @@ func _gauntlet(s:float)->void:
 		mask(0,0,(i-2)*3.437,w,w*.986,3.697,3.244,[INDIGO,ONYX,INDIGO,ONYX,TAR][i])
 		if i in [1,3]:ring(0,0,(i-2)*3.408,w*.47,1.256,1.236,INDIGO,0,8,PI/8.)
 	pop()
+	var start:=a+Vector3(6.81*s,1.42,5.24)
+	var end:=b+Vector3(6.79*s,.17,3.51)
+	link(start,end,2.79,2.44,CHROME,FE)
+	wedge(start,start.lerp(end,.57),Vector2(4.84,4.91),Vector2(3.91,3.82),GOLD,BR)
+	link(start.lerp(end,.47),start.lerp(end,.59),4.26,4.18,ONYX,FE)
 	var pipe:Array[Vector3]=[]
 	for i in 12:
 		var u:=i/11.
@@ -413,7 +418,9 @@ func _gauntlet(s:float)->void:
 		var z:float=[-.724,1.083,.298,-1.193][n]
 		push(Vector3(x,1.933+y,7.031+z),Vector3(-6.0,s*(n-1.5)*5.0,s*(n-1.5)*3.65))
 		mask(0,.584,0,5.104,8.511,8.522,.866,GRAPE)
-		box(0,4.733,.238,4.74,1.198,5.84,ORCHID)
+		taper(0,4.518,.238,Vector2(5.14,8.45),Vector2(4.21,4.91),2.16,ORCHID)
+		wedge(Vector3(0,4.37,2.73),Vector3(0,.815,5.312),Vector2(4.841,2.14),Vector2(3.83,.98),AMETHYST,BR)
+		wedge(Vector3(0,4.89,3.02),Vector3(0,1.42,5.744),Vector2(1.82,1.36),Vector2(.376,.53),HONEY,BR)
 		box(0,5.261,1.041,3.81,.533,3.94,COPPER,BR)
 		box(0,5.54,1.181,2.36,.717,2.52,HONEY,BR,Vector3(0,45,0))
 		box(0,-.313,3.978,4.612,4.335,1.596,ONYX)
@@ -519,8 +526,10 @@ func _squeeze()->void:
 			var x:float=(i-2)*1.689
 			var l:=1.414-.079*absf(x)+sin(i*2.189)*.301
 			box(x,y0,3.413,1.521,l,1.357,BONE,POR)
-			box(x,y0-.662*sign_y,3.629,1.132,l,1.059,IVORY,POR)
-			box(x,y0-l*sign_y,3.649,.569,.77,.645,GLINT,POR)
+			var root:=Vector3(x,y0,3.449)
+			var cusp:=root+Vector3(-x*.084,-sign_y*(l+.82),.46)
+			wedge(root,cusp,Vector2(1.54,1.25),Vector2(.29,.39),IVORY,POR,Vector3.BACK)
+			wedge(root+Vector3(-.349,0,.67),cusp,Vector2(.38,.19),Vector2(.14,.18),GLINT,POR,Vector3.BACK)
 
 func _coil(origin:Vector3,radius:float,height:float,loops:float,gauge:float,color:Color,n:int)->void:
 	# A continuous helix. Neighbouring strokes overlap below the bevel line.
@@ -597,9 +606,9 @@ func _knight()->void:
 	joint(Toy.HORNET,Vector3(0,2.186,2.327))
 	push(Vector3(0,2.187,2.682),Vector3(21.,0.,0.))
 	for j in 7:
-		var w:=3.227-.447*j
-		box(0,1.113+j*1.042,0,w,1.215,w,HONEY if j%2 else GOLD,BR,Vector3(0,24*j,0))
-	box(0,7.961,0,.473,1.834,.502,LEMON,LIT)
+		var w:=3.611-.477*j
+		taper(0,1.113+j*1.13,0,Vector2(w,w),Vector2(w-.557,w-.557),1.344,HONEY if j%2 else GOLD,BR,Vector3(0,24*j,0))
+	taper(0,8.971,0,Vector2(.57,.57),Vector2(.086,.086),1.963,LEMON,LIT)
 	pop()
 	pop()
 	for j in 7:
@@ -607,8 +616,10 @@ func _knight()->void:
 		joint(Toy.MANE,origin)
 		var tail: Array[Vector3]=[origin]
 		for i in 6:
-			tail.append(origin+Vector3(.973*sin(j*.957+i*.844),sin(i*1.067-j*.37)*1.589-(i*.145),-1.761*(i+1)-j*.074))
-		strip(tail,4.391-j*.226,1.978,[RUBY,CHERRY,SCARLET,VELVET][j%4],0,.28)
+			tail.append(origin+Vector3(.74*sin(j*.957+i*.597),sin(i*.918-j*.37)*1.26-(i*.186)-i*j*.116,-(1.87-.093*j)*(i+1)-j*.074))
+		var sections:Array[Vector2]=[]
+		for k in 7: sections.append(Vector2(4.41-.25*j-.071*k*k,2.63-.062*k*k))
+		plume(tail,sections,[PORT,RUBY,CHERRY if j%2 else VELVET,CORAL if j%2 else RUBY,BONE if j==0 else CHERRY if j%2 else PORT,CHERRY if j%2 else RUBY],0,Vector3.UP)
 		box(0,origin.y+.161,origin.z+.73,4.711-j*.246,1.927,2.534,[RUBY,CHERRY,SCARLET,VELVET][j%4])
 
 func _drifter()->void:
@@ -642,7 +653,8 @@ func _drifter()->void:
 		box(s*1.983,.798,2.72,1.02,1.373,.917,DEPTH,EYE,Vector3(0,s*25.,0))
 		box(s*1.868,1.204,3.158,.433,.427,.341,GLINT,LIT)
 		box(s*2.362,-.052,2.083,.843,.54,.718,CORAL)
-	slab(0,-.043,3.695,4.841,1.033,2.801,.837,PUMPKIN,POR)
+	wedge(Vector3(0,.04,2.31),Vector3(0,-.13,5.33),Vector2(3.24,1.16),Vector2(5.26,.64),PUMPKIN,POR)
+	for s:float in [-1.,1.]:box(.84*s,.478,3.723,.33,.16,.54,PORT)
 	slab(0,-.774,3.464,4.087,.606,2.436,.551,RUBY)
 	slab(0,-1.237,3.304,4.559,.536,2.387,.624,APRICOT,POR)
 	pop()
@@ -680,7 +692,7 @@ func _drifter()->void:
 	slab(0,26.834,-.82,2.16,.845,2.03,.507,CHROME,FE)
 	for s:float in [-1.,1.]:
 		push(Vector3(1.417*s,25.873,-.82),Vector3(s*17.,0.,0.))
-		box(3.041*s,0.,0.,6.184,.817,2.381,SAP,BR)
+		wedge(Vector3.ZERO,Vector3(6.521*s,.02,0),Vector2(.98,1.22),Vector2(3.19,.91),SAP,BR)
 		box(6.639*s,.02,0.,1.721,.928,3.19,PEARL)
 		box(8.1*s,.123,0.,1.297,.825,3.137,YELLOW)
 		pop()
@@ -819,11 +831,10 @@ func _teapot()->void:
 		pop()
 	joint(Toy.SPOUT,Vector3(0,.281,5.44))
 	slab(0,1.433,6.875,5.193,1.957,5.321,1.045,GOLD,BR)
-	for i in 5:
-		var w:=4.863-i*.546
-		slab(0,2.237+i*.838,7.198+i*1.247,w,1.923,w,1.151-i*.123,GLAZE,POR)
-		for s:float in [-1.,1.]:
-			box(.483*w*s,1.811+i*.838,7.245+i*1.247,.52,.693+i*.144,1.285,COBALT,POR)
+	var neck:Array[Vector3]=[Vector3(0,1.8,6.61),Vector3(0,2.96,8.54),Vector3(0,3.78,10.91),Vector3(0,5.34,12.52),Vector3(0,7.46,13.14)]
+	plume(neck,[Vector2(5.13,4.61),Vector2(4.42,3.76),Vector2(3.17,3.45),Vector2(2.44,2.69),Vector2(3.22,3.29)],[GLAZE,GLAZE,GLAZE,GOLD],POR,Vector3.RIGHT)
+	for s:float in [-1.,1.]:
+		plume([Vector3(s*2.16,1.9,6.61),Vector3(s*1.86,2.96,8.54),Vector3(s*1.74,3.78,10.91),Vector3(s*1.31,5.34,12.52),Vector3(s*1.56,7.46,13.14)],[Vector2(.51,.34),Vector2(1.11,.39),Vector2(.62,.39),Vector2(.52,.37),Vector2(.17,.36)],[COBALT],POR,Vector3.RIGHT)
 	push(Vector3(0,7.249,13.026),Vector3(-74.,0.,0.))
 	mask(0,0,.119,3.291,3.419,2.525,.72,GLAZE,POR)
 	ring(0,0,1.385,1.709,.587,.757,GOLD,BR,10)
@@ -899,7 +910,7 @@ func _pinata()->void:
 		var tuft:Array[Vector3]=[root]
 		for k in 6:
 			tuft.append(root+Vector3((i-2)*.327*k,1.021+(4.836+i*.655)*sin((k+1)*.467+i*.082),-1.679*(k+1)))
-		strip(tuft,1.833,1.312,PARTY[1+i],FUR,.574)
+		plume(tuft,[Vector2(1.32,1.72),Vector2(1.26,1.64),Vector2(1.13,1.56),Vector2(1.12,1.51),Vector2(1.36,2.1),Vector2(1.61,3.29),Vector2(.51,2.46)],[PARTY[1+i],PARTY[1+i],PARTY[1+i],HONEY,PARTY[1+i],PARTY[1+i].lightened(.16)],FUR,Vector3.RIGHT)
 	# Accordion mane with a wide open hinged muzzle, two stitched button eyes.
 	joint(Toy.BRAY,Vector3(0.,14.148,4.357))
 	push(Vector3(0,20.305,5.462),Vector3(-10.,0.,0.))
@@ -1045,8 +1056,9 @@ func _jack()->void:
 	for i in 12:
 		push(Vector3.ZERO,Vector3(0,i*30.,0.))
 		push(Vector3(0,19.063,4.283),Vector3(-25.7,0.,0.))
-		box(0,0,0,3.114,6.537,1.511,VELVET_RED if i in [1,2,5,6,7,10,11] else COBALT_VELVET,FUR)
-		box(0,-3.099,.041,3.378,.831,1.689,HONEY,BR)
+		taper(0,0,0,Vector2(3.761,1.82),Vector2(1.94,.92),6.537,VELVET_RED if i in [1,2,5,6,7,10,11] else COBALT_VELVET,FUR)
+		taper(0,-3.219,.041,Vector2(4.09,2.16),Vector2(3.65,1.98),.831,HONEY,BR)
+		taper(0,-3.936,.045,Vector2(.84,1.11),Vector2(3.76,2.01),1.06,GLAZE,FUR)
 		box(0,-2.018,.741,.731,.773,.332,GOLD,BR,Vector3(0,0,45.))
 		pop()
 		pop()

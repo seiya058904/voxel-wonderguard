@@ -123,10 +123,10 @@ func _path() -> void:
 	# and climbs clear of the sailing ship before the bird banks north.
 	var track := PackedVector3Array([
 		Vector3(11,-0.332,10.669), Vector3(6.87,-0.734,9.281), Vector3(2.04,-0.768,9.61),
-		Vector3(-5.12,-0.41,11.383), Vector3(-11.86,-0.031,10.766), Vector3(-17.694,1.294,5.771),
-		Vector3(-18.954,2.377,-4.125), Vector3(-14.218,2.938,-11.189),
-		Vector3(-3.811,1.221,-13.479), Vector3(8.213,1.021,-12.148),
-		Vector3(15.874,1.221,-9.266), Vector3(18.441,0.641,-2.824), Vector3(17.87,0.873,6.636)
+		Vector3(-5.12,-0.41,11.383), Vector3(-11.86,-0.031,10.766), Vector3(-19.294,2.871,6.943),
+		Vector3(-21.443,5.611,-3.825), Vector3(-16.378,7.937,-13.586),
+		Vector3(-3.811,4.713,-16.791), Vector3(8.213,5.191,-14.783),
+		Vector3(16.263,4.379,-10.121), Vector3(19.467,3.946,-3.115), Vector3(19.073,2.617,6.636)
 	])
 	for i in track.size() + 1:
 		var u := i % track.size()

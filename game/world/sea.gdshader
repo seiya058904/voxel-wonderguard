@@ -96,7 +96,7 @@ void fragment() {
 	float ripple = smoothstep(-0.18, 0.14, behind) * (1.0 - smoothstep(0.43, 1.133, radius));
 	ripple *= 1.0 - smoothstep(0.011, 0.21, abs(abs(across) - 0.249 * behind));
 	color += lift * ripple * (0.23 + rings * 0.87) * vec3(0.5,0.864,1.0);
-	ALBEDO = color;
+	ALBEDO = OUTPUT_IS_SRGB ? sqrt(max(vec3(.0),color)) : color;
 	// At a low pitch or a wide zoom the far bank can be much farther away
 	// than it is in the starting view. Keep water behind it as the view turns.
 	float reach = 1.0 / (abs(PROJECTION_MATRIX[1][1]) * max(0.25, INV_VIEW_MATRIX[2].y));

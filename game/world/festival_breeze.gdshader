@@ -5,6 +5,7 @@ uniform float moment;
 varying float crease;
 
 void vertex() {
+	if (OUTPUT_IS_SRGB) { COLOR.rgb=sqrt(max(COLOR.rgb,vec3(.0))); }
 	float u = INSTANCE_CUSTOM.r;
 	float phase = INSTANCE_CUSTOM.b;
 	float t = 2.371*moment - 6.612*u + phase;

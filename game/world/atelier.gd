@@ -70,3 +70,34 @@ func support(x: float, z: float) -> Vector3:
 	if layout.surface(p) != 0:
 		push_warning("Scenery outside page at (%s, %s)" % [x,z])
 	return Vector3(x,0,z)
+
+# Spur wheel built around local Z. The pitch circle crosses the middle of
+# each tooth. Adjacent wheels with the same pitch can share a phase and
+# drive one another by the inverse ratio of their tooth counts.
+func spur_wheel(host:Node3D, nameplate:String, radius:float, teeth:int, spokes:int, enamel:Color, metal:Color)->Node3D:
+	var wheel:=Voxels.new()
+	var pitch:=TAU*radius/teeth
+	var wall:=minf(.229,radius*.209)
+	var full:=radius-pitch*.206
+	for i in teeth:
+		var bearing:=Basis(Vector3.BACK,TAU*i/teeth)
+		var tooth:=bearing*Vector3(0,radius,0)
+		wheel.box(tooth,Vector3(pitch*.401,pitch*.491,wall*.87),metal,bearing)
+		wheel.box(bearing*Vector3(0,full-.256*wall,0),Vector3(pitch*1.02,wall*.743,wall),enamel,bearing)
+		wheel.box(bearing*Vector3(0,full-.536*wall,.532*wall),Vector3(pitch*.974,.186*wall,.163*wall),metal,bearing)
+		var insert=wheel.detail()
+		insert.box(tooth+Vector3.BACK*wall*.432,Vector3(pitch*.268,pitch*.284,wall*.134),metal.lightened(.31),bearing)
+		insert.box(bearing*Vector3(0,full-.657*wall,-.527*wall),Vector3(pitch*.959,.101*wall,.158*wall),metal,bearing)
+	for j in spokes:
+		var frame:=Basis(Vector3.BACK,TAU*j/spokes)
+		var middle:=frame*Vector3.UP*radius*.514
+		wheel.box(middle,Vector3(radius*.128,radius*.719,1.21*wall),metal,frame)
+		wheel.box(middle+Vector3.BACK*wall*.61,Vector3(radius*.051,radius*.464,wall*.152),enamel,frame)
+		wheel.box(frame*Vector3(.0,full-.491*wall,.0),Vector3(.204*radius,.741*wall,wall*1.351),metal,frame)
+		wheel.box(frame*Vector3(.0,full-.491*wall,.713*wall),Vector3.ONE*radius*.071,PALE,frame*Basis(Vector3.BACK,PI*.25))
+	for j in 5:
+		var axis:=Basis(Vector3.BACK,j*PI/5.)
+		wheel.box(Vector3.ZERO,Vector3(.449*radius,.163*radius,wall*1.61),metal,axis)
+		wheel.box(Vector3.BACK*wall*.68,Vector3(.376*radius,.129*radius,wall*.53),enamel,axis)
+	wheel.box(Vector3.BACK*.901*wall,Vector3(.146*radius,.146*radius,.433*wall),PALE,Basis(Vector3.BACK,.785))
+	return wheel.attach(host,nameplate,material)

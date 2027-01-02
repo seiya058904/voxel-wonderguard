@@ -106,13 +106,29 @@ if (part == 356 || part == 375) {
 	offset.y += .061 * breath + .113 * windup + .091 * kick;
 	pose = around_y(1.6 * t + .63 * kick);
 #endif
-} else if ((part >= 359 && part <= 361) || (part >= 386 && part <= 388) || part == 392) {
+} else if ((part >= 359 && part <= 361) || (part >= 386 && part <= 388) || part == 392 || (part >= 524 && part <= 527)) {
 	// Both engines ride the same heave as the hull, rudder and wing pins.
 	offset += vec3(0., .096 * sin(t * 3.7) + .093 * windup, .036 * cos(t * 3.7) - .154 * kick);
 	if (part == 360) {
 		pose = around_z(sign(pivot.x) * (.18 * cos(t * 4.9) + .16 * windup - .36 * kick));
 	} else if (part == 361) {
 		pose = around_x(.19 * cos(t * 3.7) + .21 * kick);
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	} else if (part == 527) {
+		float wake = 3.13*t + 1.17*sign(pivot.x);
+		offset += vec3(.06*sin(wake),.118*cos(wake),.17*sin(wake));
+	} else if (part == 524) {
+		float flight = fract(t * .87 + pivot.z * 3.4 + pivot.x * 7.);
+		float jet = sin(3.141593 * flight);
+		offset += vec3(sign(pivot.x) * .28 * flight, .34 * jet - .19*flight, .16 * flight);
+		pose *= (.16 + .89 * jet);
+	} else if (part == 525) {
+		pose = around_x(.27*sin(t*3.7-.91) + .68*kick) * around_z(.14*cos(t*3.09+pivot.x));
+	} else if (part == 526) {
+		float span = max(.0,VERTEX.x - pivot.x);
+		offset.z += span * (.27*sin(6.*t-9.*span) + .22 * kick);
+		offset.y += span * .14*cos(4.*t-8.*span);
+#endif
 	} else if (part == 386) {
 		float thrust = .81 + .14 * sin(t * 17. + pivot.x * 7.) + .41 * windup + .52 * kick;
 		pose[2].z = thrust;
@@ -205,6 +221,15 @@ if (part >= 408 && part <= 419) {
 	pose = mat3(energy);
 	offset.y += .065 * sin(t * 2.72) + .053 * windup;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+} else if (part == 528) {
+	float lengthwise = length(VERTEX-pivot);
+	float beat = 3.37*t - lengthwise*5.41 + 2.19*pivot.x;
+	offset.y += lengthwise * (.15*sin(beat) + .19*kick);
+	offset.z += lengthwise * .11*cos(beat);
+} else if (part == 529) {
+	float turn = atan(pivot.x-.135,pivot.z-.575);
+	float open = .064*breath - .26*windup + .41*kick;
+	pose = around_y(turn) * around_x(open) * around_y(-turn);
 } else if (part == 376 || part == 377) {
 	pose = around_z((part == 376 ? 1. : -1.) * (.064 * breath + .19 * windup - .39 * kick));
 #endif

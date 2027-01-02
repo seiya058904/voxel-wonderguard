@@ -73,12 +73,17 @@ void fragment() {
 		// illuminated lip through the curl and the dark trough beneath it.
 		vec2 az=vec2(cos(th),sin(th));
 		float phase=th-t*.38;
-		float arch=radius+.036*sin(3.*phase+.54)+.021*sin(5.*phase-1.37);
+		float arch=radius+.046*sin(3.*phase+.54)+.036*sin(5.*phase-1.37)+.012*sin(11.*phase+.712);
 		float seam=.441+.061*cos(2.*th-.281)+.021*sin(10.*th+t);
 		float flow=arch+.047*(cloud-.5)+.042*(tendril-.5);
 		vec2 p=vec2(az.x*cos(t)+az.y*sin(t),az.y*cos(t)-az.x*sin(t));
 		float froth=surf(p*5.13+q*17.6+vec2(37.1*arch,9.*arch));
-		float edge=flow-seam+.084*(froth-.5);
+		float edge=flow-seam+.086*(froth-.5);
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+		float lace=surf((az+q*.7)*vec2(44.,71.)+flow*33.+vec2(2.77*t,t*.93));
+		edge+=.047*(lace-.51);
+		froth+=.591*(lace-.49);
+#endif
 		float crest=1.-smoothstep(.0,.033,abs(edge));
 		float wash=1.-smoothstep(.0,.147,abs(edge-.08));
 		float rib=.5+.5*cos(183.*flow+6.68*froth-t*4.0);
@@ -86,7 +91,13 @@ void fragment() {
 		wave+=vec3(.007,.145,.173)*(.44*wash+rib*tendril);
 		float white=clamp(crest*(.58+.92*tendril)+smoothstep(.61,.96,froth)*wash*.81,.0,1.);
 		wave=mix(wave,vec3(.661,.892,1.11),white);
-		float window=smoothstep(-.037,.004,edge)*(1.-smoothstep(.118,.266,edge));
+		float window=smoothstep(-.037,.004,edge)*(1.-smoothstep(.129,.249,edge));
+		float hook=fract((flow+t*.029)*42.+tendril*1.17+froth*.41);
+		float streak=smoothstep(.12,.64,rib)*smoothstep(.72,.98,hook);
+		wave=mix(wave*.77,vec3(.317,.797,1.297),.64*streak);
+		wave+=vec3(.491,.63,.686)*smoothstep(.47,.92,froth)*smoothstep(.37,.97,wash);
+		color=mix(color*.72,vec3(.054,.118,.256),.183*cloud);
+		color+=vec3(.063,.291,.41)*exp(-51.*abs(edge+.033));
 		window*=1.-smoothstep(.839,1.003,uv.x+cloud*.129);
 		color=mix(color,wave,window)+halo;
 		vec2 fleck=sky*240.;
@@ -96,7 +107,14 @@ void fragment() {
 	if(style==1) {
 		// A gas giant over the postal dome. Its rim and rings are silent
 		// behind the sailboats, leaving the playable grass bright.
-		vec2 moon=(uv-vec2(.792,.098))*vec2(1.76,1.);
+		float latitude=uv.y-.521*uv.x;
+		float g=exp(-abs(.491*uv.y+.247*uv.x-.209+.076*cloud)*39.);
+		float fleck=hash(floor(sky*271.));
+		vec3 night=mix(vec3(.005,.006,.051),vec3(.116,.061,.317),cloud*cloud);
+		night+=vec3(.371,.106,.69)*g*smoothstep(.314,.91,tendril);
+		night+=vec3(.47,.68,.86)*smoothstep(.983,.998,fleck)*(.14+.61*g);
+		color=night+vec3(.68,.72,.84)*(1.-smoothstep(.0,.218,point))*smoothstep(.92,.99,seed)*flicker;
+		vec2 moon=(uv-vec2(.818,.118))*vec2(1.76,1.);
 		float r=length(moon);
 		float body=1.-smoothstep(.073,.075,r);
 		float rim=1.-smoothstep(.0,.017,abs(r-.072));
@@ -105,9 +123,24 @@ void fragment() {
 		float ring=abs(length(vec2(moon.x,5.22*y))-.128);
 		color=mix(color,face,body);
 		color+=vec3(.911,.587,.411)*(rim*(.22+.73*smoothstep(-.041,.051,moon.x))+.66*(1.-smoothstep(.002,.007,ring))*step(.0,y));
-		float m=.621-.21*sin(2.61*uv.x);
-		float sun=smoothstep(.237,.902,uv.y+.89*cloud+.22*tendril-m);
-		color=mix(color,mix(vec3(.38,.113,.297),apricot,smoothstep(.152,.89,cloud)),sun);
+		// Two banks drift at different rates. The scalloped upper lips
+		// catch the sunset, while the undersides stay cool in silhouette.
+		for(int layer=0;layer<2;layer++) {
+			float i=float(layer);
+			vec2 puff=sky*vec2(8.3,10.6)+vec2(.23*t+3.2*i+.16*t*i,4.4*i);
+			float u=fract(puff.x+.27)-.5;
+			float lobe=sqrt(max(.0,.36-u*u));
+			float billow=surf(puff*1.41+tendril*.88);
+			float edge=latitude-.369+.327*billow+.114*tendril+.134*lobe-i*.172;
+			float rim_light=exp(-abs(edge)*32.);
+			float sun=smoothstep(-.014,.04,edge);
+			float light=.128+.411*billow+.231*tendril+.313*uv.x;
+			vec3 bank=mix(vec3(.151,.052,.261),vec3(1.203,.412,.494),smoothstep(.393,.852,light));
+			bank=mix(bank,vec3(1.216,.746,.614),smoothstep(.65,1.0,light+rim_light*.133));
+			bank+=rim_light*vec3(1.03,.542,.426)*(.21+.82*tendril);
+			color=mix(color,bank,sun*(.819+.141*i));
+		}
+		color+=vec3(.343,.086,.12)*smoothstep(.31,.96,uv.x)*smoothstep(.031,.343,uv.y);
 	}
 	if(style==2){
 		float east=smoothstep(.36,.67,uv.x+.16*cloud);
@@ -119,7 +152,20 @@ void fragment() {
 		water+=shine*vec3(.41,.72,.783);
 		float coast=smoothstep(.22,.43,uv.y+.181*cloud-.057);
 		marine=mix(marine,water,coast);
-		color=mix(mix(color,pearl,.829),marine,east);
+		float curls=abs(uv.y-.7-.167*sin(uv.x*11.+t)+.126*(cloud-.5));
+		vec3 dawn=mix(color,pearl,.379+.474*smoothstep(.36,.636,cloud));
+		vec3 night=mix(marine,vec3(.009,.004,.123),.683*(1.-coast));
+		float tail=pow(max(.0,cos((.78*uv.x+.38*uv.y)*26.+cloud+t*2.)),8.);
+		night+=vec3(.112,.316,.89)*(1.-coast)*tail*smoothstep(.383,.846,cloud);
+		night+=vec3(1.136,1.373,1.939)*(1.-smoothstep(.049,.258,point))*step(.946,seed)*flicker;
+		dawn+=vec3(.666,.273,.154)*(1.-smoothstep(.01,.113,curls))*tendril;
+		color=mix(dawn,night,east);
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+		float air=surf(sky*44.+vec2(3.33*t,cloud));
+		float lighting=smoothstep(.411,.694,air+.251*tendril);
+		color+=vec3(.793,.328,.203)*lighting*smoothstep(.29,.751,cloud)*(1.-east);
+		color+=vec3(.0,.317,.541)*east*coast*pow(.5+.5*cos(114.*uv.y+21.*uv.x+t*9.+air*4.),11.);
+#endif
 	}
 	if(style==3){
 		float orbit=th+radius*6.-t*2.;
@@ -132,6 +178,39 @@ void fragment() {
 		vec3 dusk=mix(vec3(.012,.021,.097),vec3(.076,.138,.306),tendril);
 		dusk=mix(dusk,apricot,smoothstep(.38,.87,cloud)*smoothstep(.47,.974,uv.x));
 		color=mix(dusk,water,smoothstep(.063,.218,uv.y+.28*(cloud-.47)-.012*sin(uv.x*7.)));
+		// A breaking wall of water behind the whale rolls out into a lower,
+		// faster wake. The weather moves independently of the time scale.
+		vec2 d=sky-vec2(.519,.278);
+		float rad=length(d*vec2(1.,1.37));
+		float ang=atan(d.y*1.37,d.x+.0001);
+		float throat=rad-.24+.124*sin(.919*ang+rad*2.6-.531*t);
+		vec2 centre=uv-vec2(.526,.443);
+		float flank=length(centre*vec2(1.,1.094));
+		float slope=atan(centre.y,centre.x+.0001);
+		float tide=flank+.028*cos(6.*slope+.183*moment)+.114*(tendril-.5)+.064*(cloud-.5);
+		float rim=abs(tide-.475);
+		float breaker_line=exp(-rim*27.)+exp(-abs(rim-.087)*53.)*.63;
+		float frill=sin(tide*126.+slope*4.+t*19.);
+		water=mix(water,vec3(.007,.069,.184),.3+.221*frill);
+		float spray=clamp(breaker_line*(.21+.95*tendril)+.121*frill,0.,1.);
+		vec3 ice=vec3(.447,.998,1.276);
+		vec3 jet=vec3(.0,.56,.661)*(.5+.5*frill);
+		float mask=smoothstep(.213,.572,uv.y+abs(uv.x-.5)*.356);
+		color=mix(color,water+ice*spray*spray+jet*spray,mask*.931);
+		float curl=abs(throat+.113*(cloud-.5)+.113*(tendril-.5));
+		float cut=exp(-18.*curl)+.51*exp(-abs(curl-.089)*44.);
+		float swell=smoothstep(.063,.26,uv.x)*(1.-smoothstep(.329,.491,uv.x))*(1.-smoothstep(.18,.347,uv.y));
+		vec3 deep=mix(vec3(.003,.03,.117),vec3(.014,.399,.44),.5+.459*cos(42.*throat+t*6.));
+		color=mix(color,deep+ice*pow(cut,1.49)*(.53+.83*tendril),swell);
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+		float lather=surf(sky*72.+vec2(1.13*t,.93*t)+2.617*tendril);
+		vec2 grid=sky*vec2(182.,173.)+vec2(-4.61,3.52)*t;
+		float salt=hash(floor(grid));
+		float grain=1.-smoothstep(.06,.341,length(fract(grid)-.5));
+		float spray_zone=mask*smoothstep(.16,.861,spray)+swell*smoothstep(.053,.72,cut);
+		color+=ice*spray_zone*(smoothstep(.586,.84,lather)*.713+grain*step(.77,salt)*.97);
+		color+=vec3(.123,.337,.466)*lather*pow(.5+.5*cos(tide*219.+slope*8.+t*6.),4.)*mask;
+#endif
 		// Distant sheet lightning breathes behind the spray. No hard cut
 		// to white, and the warm shaft stays outside the playable lane.
 		vec2 sun=sky-vec2(1.479,.073);
@@ -146,7 +225,9 @@ void fragment() {
 		bolt=min(bolt,twig+.087*max(.0,uv.y-.127));
 		float aura=exp(-58.*bolt)*.418+exp(-576.0*bolt);
 		float alpha=smoothstep(.023,.063,uv.y)*(1.-smoothstep(.139,.231,uv.y));
-		color+=vec3(.423,.647,1.61)*aura*alpha*(.48+.52*pow(.5+.5*sin(.642*moment),6.));
+		float strike=pow(.5+.5*cos(1.176*moment+.853),14.);
+		color+=vec3(.449,.653,1.671)*aura*alpha*(.342+1.377*strike);
+		color+=vec3(.36,.423,.807)*strike*alpha*smoothstep(.24,.71,cloud)*exp(-abs(uv.x-.121)*7.);
 	}
 	if(OUTPUT_IS_SRGB){color=sqrt(max(color,vec3(0.)));}
 	ALBEDO=color;

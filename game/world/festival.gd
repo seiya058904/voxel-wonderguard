@@ -152,9 +152,9 @@ func _meadow(torrent: Material) -> void:
 				continue
 			var wave := .36*sin(p.x*.66+cos(p.y*.91))+.131*cos(p.y*.68+.424*p.x)
 			var shade := .541+wave+rng.randf_range(-.133,.116)
-			var lawn := Color("489243").lerp(Color("94cb37"),clampf(shade,0,1))
+			var lawn := Color("53943b").lerp(Color("bbce42"),clampf(shade,0,1))
 			var dew := .147+smoothstep(.656,1.61,sin(p.y*.47-p.x*.864)+cos(p.x*.272+p.y*.972))*.327
-			lawn = lawn.lerp(Color("35ac71"),dew)
+			lawn = lawn.lerp(Color("699e56"),dew)
 			var path := 1.0-smoothstep(.826,1.672,layout.road2_at(x,z))
 			grass.top(v,.5,.5,lawn.lerp(YEW,path*.39),.021)
 			for d: Vector2i in NEIGHBORS:
@@ -348,6 +348,7 @@ func _surrounds(torrent: Material) -> void:
 	]:
 		_teahouse(Vector3(village.x,0,village.y),village.z,village.w)
 	_stalls()
+	_tea_gate()
 	var base := Vector3(-2.044,1.197,-5.991)
 	var axis := Basis(Vector3.UP,-.551)
 	_mill(base,axis,1.317)
@@ -459,6 +460,16 @@ func _stalls() -> void:
 		disk(Vector3(side*.264,.731,.176),.054,.019,TEA,8)
 	disk(Vector3(.031,.709,.071),.126,.151,JADE,8)
 	disk(Vector3(.031,.811,.071),.074,.057,GOLD,8)
+	blocks.beam(Vector3(.094,.697,.087),Vector3(.219,.787,.099),.067,.067,JADE)
+	for i in 10:
+		var axis:=Basis(Vector3.BACK,i*PI/9)
+		blocks.box(Vector3(-.078,.709,.072)+axis*Vector3(0,.089,0),Vector3(.041,.042,.048),BRASS,axis)
+	for i in 17:
+		blocks.sway=-3.11-i*.061
+		blocks.glow=.143
+		blocks.detail().put(-.018,.861,.071,.036,.057,.041,IVORY)
+	blocks.sway=.0
+	blocks.glow=.0
 	blocks.frame = Transform3D.IDENTITY
 	for c: Vector3 in [Vector3(-11.549,0,-4.398),Vector3(-9.312,0,-5.293),Vector3(8.986,0,-4.648)]:
 		disk(c+Vector3.UP*.259,.282,.499,WOOD)
@@ -477,6 +488,16 @@ func _mill(p: Vector3,axis: Basis,size: float) -> void:
 		wheel.frame = Transform3D(a,Vector3.ZERO)
 		wheel.put(0,.938,0,.201,.088,.613,OAK)
 		wheel.put(.112,.982,0,.039,.149,.583,HONEY)
+		# Combed cypress scoops with forward spouts and clamped end plates.
+		wheel.put(-.082,.996,0,.037,.163,.558,WOOD)
+		wheel.put(-.013,.998,-.262,.181,.114,.041,BARK)
+		for side: float in [-1.,1.]:
+			wheel.put(.011,1.021,side*.236,.259,.037,.043,BRASS)
+			wheel.put(0,.923,side*.32,.117,.202,.049,WOOD)
+			wheel.detail().put(0,.966,side*.354,.057,.072,.029,GOLD)
+			wheel.detail().put(.081,.877,side*.348,.048,.04,.037,GLINT)
+		wheel.put(.015,.949,.346,.151,.063,.155,OAK)
+		wheel.detail().put(.015,.971,.379,.174,.026,.113,BRASS)
 		for s: float in [-1,1]:
 			wheel.put(0,.842,s*.294,.349,.113,.09,WOOD)
 			wheel.put(0,.877,s*.334,.344,.047,.031,HONEY)
@@ -490,7 +511,23 @@ func _mill(p: Vector3,axis: Basis,size: float) -> void:
 	wheel.put(0,0,0,.16,.166,1.363,BARK)
 	wheel.put(0,0,.37,.26,.264,.088,BRASS,Basis(Vector3.BACK,.786))
 	wheel.put(0,0,.434,.201,.214,.077,GOLD)
+	for i in 12:
+		var turn:=Basis(Vector3.BACK,TAU*i/12)
+		wheel.box(turn*Vector3(.0,.221,.366),Vector3(.135,.09,.073),HONEY,turn)
+		wheel.box(turn*Vector3(.0,.197,.416),Vector3(.047,.067,.04),GOLD,turn)
 	_drive(wheel,Transform3D(axis.scaled(Vector3.ONE*size),p),-.616/size,"River wheel")
+	if size>1.:
+		var saved:=blocks.frame
+		blocks.frame=Transform3D(axis,p)
+		for j in 25:
+			var h:=j/24.
+			var x:=-1.239+.061*sin(h*38.789)
+			blocks.sway=-1.124-.618*h
+			blocks.glow=.164
+			blocks.detail().put(x,.413,.539,.059,.128+.027*(j%3),.057,IVORY if j%3==1 else Color("6adbff"))
+		blocks.sway=.0
+		blocks.glow=.0
+		blocks.frame=saved
 	for s: float in [-1,1]:
 		var high := p+axis*Vector3(0,0,.537*s)*size
 		blocks.box(high,Vector3(.288,.268,.23)*size,BRASS,axis)
@@ -546,7 +583,7 @@ func _procession() -> void:
 	for spinner: Vector4 in [
 		Vector4(-12.387,4.857,-4.091,1.573),Vector4(-12.959,1.668,-3.891,.617),
 		Vector4(1.874,3.454,-8.143,.748),Vector4(10.102,3.157,-4.981,.774),
-		Vector4(-10.261,.991,6.563,.453),Vector4(-6.408,.768,7.223,.286)
+		Vector4(-10.261,.861,6.563,.392),Vector4(-6.408,.768,7.223,.286)
 	]:
 		_pinwheel(Vector3(spinner.x,spinner.y,spinner.z),spinner.w)
 
@@ -639,6 +676,7 @@ func _garden() -> void:
 	_stones()
 	_banks()
 	_wildbeds()
+	_terrace()
 	_flowers = blossoms.attach(root,"Flowering plum",material)
 	_pollen = pollen.attach(root,"Plum stamens",material,false)
 	blossoms = null
@@ -870,3 +908,84 @@ func _wildbeds() -> void:
 			blossoms.box(foot+Vector3.UP*.027,Vector3(rng.randf_range(.109,.196),.057,.078),leaf,Basis(Vector3.UP,j*2.421))
 			if j<count:
 				_flower(foot+Vector3.UP*.063,rng.randf_range(.061,.093),color if j%3 else PINK)
+
+func _tea_gate() -> void:
+	# A sheltered serving counter with trays, kettles and a low noren.
+	var saved:=blocks.frame
+	blocks.frame=framing(Vector3(-12.159,0,-4.521),.439,.869)
+	blocks.put(0,.137,.0,1.71,.271,1.177,BARK)
+	for i in 9:
+		blocks.put((i-4.)*.192,.253,.0,.183,.119,1.198,OAK if i%3 else HONEY)
+		blocks.put((i-4.)*.144,.562,.269,.136,.554,.394,WOOD if i%3 else BARK)
+	blocks.put(.0,.773,.235,1.457,.123,.607,DARK)
+	for side:float in [-1.,1.]:
+		blocks.put(side*.797,.836,-.283,.117,1.544,.117,CINNABAR)
+		blocks.put(side*.797,.397,-.283,.152,.216,.155,GOLD)
+		blocks.beam(Vector3(side*.797,1.049,-.283),Vector3(side*.797,1.611,.462),.079,.079,OAK)
+		_lantern(Vector3(side*.811,1.231,.633),.727,side*.451)
+		disk(Vector3(side*.463,.926,.217),.171,.197,PINE)
+		disk(Vector3(side*.463,1.027,.217),.157,.036,GOLD)
+		disk(Vector3(side*.463,1.094,.217),.059,.086,BRASS,8)
+	for i in 5:
+		var h:=.346-.089*absf(2-i)
+		blocks.put((i-2.)*.216,1.674-h*.5,.596,.209,h,.038,CINNABAR)
+		blocks.put((i-2.)*.216,1.743-h,.623,.196,.052,.032,GLINT)
+	for i in 7:
+		var b:=Basis(Vector3.RIGHT,(i-3)*.179)
+		blocks.put(.0,1.926-.038*(i-3)*(i-3),-.071+i*.214-.529,2.061,.079,.279,TEA if i%2 else MINT,b)
+		blocks.put(.0,1.943-.038*(i-3)*(i-3),-.071+i*.214-.529,2.12,.037,.043,GLINT,b)
+	for k in 4:
+		blocks.put(.0,1.649-.053*k,.721,2.097,.057,.089,GOLD if k%2 else WOOD)
+	blocks.frame=saved
+
+func _terrace() -> void:
+	# Small mounds break up the ruler-straight gold rail. Planted banks
+	# run above the cheeks, leaving all of the winding approach visible.
+	var anchor:=Vector3(10.481,0,-4.421)
+	var trunk:=anchor+Vector3(.237,1.226,.12)
+	_bough(anchor,trunk,.27)
+	for i in 7:
+		var theta:=TAU*i/7.
+		var arm:=trunk+Vector3(.747*cos(theta),.196+.13*(i%3),.594*sin(theta))
+		var tip:=arm+Vector3(.409*cos(theta),.251,.182*sin(theta))
+		_bough(trunk,arm,.127)
+		_bough(arm,tip,.096)
+		_floret(tip,.592)
+		_floret(arm+Vector3.UP*.386,.536)
+	_floret(trunk+Vector3.UP*1.163,.77)
+	for i in 25:
+		petals.sway=1
+		petals.gradient=rng.randf()
+		petals.box(trunk+Vector3(rng.randf_range(-1.11,1.317),rng.randf_range(.207,1.476),rng.randf_range(-.4,.934)),Vector3(.088,.067,.073),PINK.lerp(IVORY,rng.randf()))
+	for mound:Vector3 in [Vector3(-13.614,3.812,.591),Vector3(-12.769,5.103,.389),Vector3(-11.912,5.781,.483),
+		Vector3(-9.782,6.614,.501),Vector3(-8.991,6.798,.477),Vector3(-6.773,7.683,.437),
+		Vector3(-4.24,8.277,.512),Vector3(-3.147,8.114,.412),Vector3(1.382,8.341,.527),
+		Vector3(2.69,8.387,.587),Vector3(4.119,7.673,.491),Vector3(5.728,7.047,.481),
+		Vector3(6.861,6.167,.649),Vector3(11.728,3.264,.446),Vector3(10.537,-4.279,.661),
+		Vector3(9.513,-4.721,.484),Vector3(1.409,-6.172,.347),Vector3(-6.157,-5.612,.478)]:
+		var p:=Vector3(mound.x,-.461 if mound.x< -13. else -.083,mound.y)
+		var r:=mound.z
+		var angle:=Basis(Vector3.UP,rng.randf_range(-.514,.514))
+		blocks.box(p,Vector3(r*1.663,r*1.183,r*1.377),MORTAR,angle)
+		blocks.box(p+Vector3.UP*r*.527,Vector3(r*1.513,.183,r*1.26),CHALK,angle)
+		blocks.box(p+Vector3.UP*r*.783,Vector3(r*1.373,.167,r*1.115),YEW,angle)
+		for k in 11:
+			var q:=p+Vector3(rng.randf_range(-.647,.652),rng.randf_range(.791,.959),rng.randf_range(-.526,.533))*r
+			var scale:=rng.randf_range(.212,.426)*r
+			blossoms.box(q,Vector3.ONE*scale,TEA.lerp(MINT,rng.randf()))
+			blossoms.box(q+Vector3.UP*scale*.58,Vector3(scale*.797,.097,scale*.868),LIME.lerp(TEA,rng.randf()))
+			if k%4==1:_flower(q+Vector3.UP*scale*.783,.085,PINK)
+		if rng.randf()>.453:_floret(p+Vector3.UP*r*1.232,r*.611)
+	# Slate stepping stones are almost flush with the turf under a tower.
+	for at:Vector2 in [Vector2(-11.147,-1.32),Vector2(-9.389,4.144),Vector2(-5.972,-1.69),
+		Vector2(-1.994,1.813),Vector2(.311,6.238),Vector2(3.09,-1.791),Vector2(3.496,1.633),
+		Vector2(7.421,.778),Vector2(8.163,-2.56),Vector2(10.97,1.051)]:
+		for i in range(-1,2):
+			for j in range(-1,2):
+				if i*j!=0 and rng.randf()<.481:continue
+				var xy:=at+Vector2(i*.603+.134*j,j*.491)
+				if layout.road_distance_squared(xy)<1.337:continue
+				var tint:=Color("a9b876").lerp(Color("80a479"),rng.randf())
+				var foot:=Vector3(xy.x,.009,xy.y)
+				blocks.box(foot,Vector3(.577,.04,.473),tint)
+				blocks.detail().box(foot+Vector3(.0,.026,-.201),Vector3(.558,.023,.064),tint.lightened(.169))

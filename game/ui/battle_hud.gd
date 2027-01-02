@@ -90,6 +90,9 @@ func _map_overlays()->void:
 				line(a,c,SUN,4.)
 		for i in 2:
 			var p:Vector2=cam.project(path[0] if i==0 else path[-1],.65)+Vector2(0,-27)
+			if i==0 and game.island.layout.map_id==3:
+				# Leave the lion's moving jaw and the route chevrons clear.
+				p=entry+Vector2(-33,22)
 			var r:=frame(p,76,35)
 			plate(r,WINE if i==0 else BLUE,RED if i==0 else TEAL,14,2)
 			words("入口" if i==0 else "终点",p,18,MILK,2)

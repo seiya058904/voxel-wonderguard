@@ -5,6 +5,7 @@ uniform float moment = 0.0;
 varying float glint;
 
 void vertex() {
+	if (OUTPUT_IS_SRGB) { COLOR.rgb=sqrt(max(COLOR.rgb,vec3(.0))); }
 	// Instance data packs azimuth, phase and energy for each droplet.
 	float a = INSTANCE_CUSTOM.r*6.283185;
 	float energy = INSTANCE_CUSTOM.b;

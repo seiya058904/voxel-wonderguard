@@ -4,6 +4,7 @@ render_mode world_vertex_coords, specular_disabled;
 uniform float moment = 0.0;
 
 void vertex() {
+	if (OUTPUT_IS_SRGB) { COLOR.rgb=sqrt(max(COLOR.rgb,vec3(.0))); }
 	vec3 center = MODEL_MATRIX[3].xyz;
 	float seed = fract(sin(center.x * 44.13 + center.z * 131.0) * 319.7);
 	if (INSTANCE_CUSTOM.r > 1.5) {

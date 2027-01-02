@@ -12,8 +12,8 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = stone;
-	EMISSION = lamp * vec3(1.06,0.238,0.025) + stone * vec3(0.294,0.095,0.336);
+	ALBEDO = stone*vec3(1.127,.794,.957);
+	EMISSION = lamp*vec3(1.697,.279,.067)+stone*vec3(.37,.092,.316);
 	ROUGHNESS = 0.668;
 	SPECULAR = 0.386;
 }

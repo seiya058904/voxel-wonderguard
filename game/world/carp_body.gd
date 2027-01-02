@@ -23,8 +23,8 @@ const Y_SURFACE := -0.224
 # Longitudinal sections. Each stores x, the centre of the spine, the breadth
 # of one flank, and the distance down to the keel.
 const RIBS := [
-	Vector4(-18.009,.819,.387,4.67),Vector4(-17.576,.848,1.669,5.134),
-	Vector4(-17.06,.731,2.76,5.656),Vector4(-15.903,.591,4.066,6.168),
+	Vector4(-18.009,.819,.493,4.67),Vector4(-17.576,.848,1.823,5.361),
+	Vector4(-17.06,.731,2.913,5.836),Vector4(-15.903,.591,4.197,6.328),
 	Vector4(-14.728,.432,4.994,6.422),Vector4(-13.416,.179,5.629,6.785),
 	Vector4(-11.306,-.034,6.951,7.025),Vector4(-8.612,-.361,7.933,7.369),
 	Vector4(-5.012,-.441,8.772,7.741),Vector4(-.775,-.426,9.211,7.659),
@@ -48,6 +48,7 @@ func build(parent: Node3D) -> void:
 	_sculpt()
 	for side: float in [-1.0,1.0]:
 		_face(side)
+		_gills(side)
 		_whisker(side)
 		_charm(side)
 		_wave_gilding(side)
@@ -77,7 +78,7 @@ func _rib(x: float) -> Vector4:
 	return RIBS[-1]
 
 func _radius(rib: Vector4, y: float) -> float:
-	var crown := .092*smoothstep(0.0,2.227,-y)
+	var crown:=.106*smoothstep(.0,2.397,-y)-.023*smoothstep(2.713,5.341,-y)
 	var lean := clampf((-y/rib.w-.36)/.64,0,1)
 	return rib.z*(.949+crown)*sqrt(1.0-lean*lean)
 
@@ -107,7 +108,7 @@ func _sculpt() -> void:
 	var x := -17.919
 	while x<15.783:
 		var rib := _rib(x)
-		var top := -2.232*(1.0-smoothstep(-17.93,-14.576,x))
+		var top:=-2.327*pow(1.0-smoothstep(-18.123,-14.441,x),1.219)
 		if x>13.751:
 			top -= .844*smoothstep(13.736,15.774,x)
 		var j := 0
@@ -136,19 +137,19 @@ func _coated_row(x: float,y: float,rib: Vector4,radius: float,tone: Color,top: f
 	var h := PITCH_Y+.002
 	var w := PITCH_X+.001
 	var upper := top-y
-	if x< -14.284 and upper<1.396:
-		var breadth := sqrt(clampf((upper+.087)*1.12,0.122,1.0))
+	if x< -14.284 and upper<1.83:
+		var breadth := sqrt(clampf((upper+.27)*.938,0.333,1.0))
 		var count := ceili(2.0*radius*breadth/.214)
 		var dz := 2.0*radius*breadth/count
 		for k in count:
 			var delta := dz*(k+.5-count*.5)
 			var v := absf(delta/radius)
 			var c := tone
-			var spot := (x+15.909)*(x+15.909)*.241+delta*delta*.102
-			if spot>1.073 or x< -17.223:
+			var spot:=pow(x+15.966+.287*sin(delta*.913),2.)*.253+delta*delta*.113+.112*cos(3.467*x+delta*.916)
+			if spot>1.113 or x< -17.375+.149*cos(delta*1.63):
 				c = IVORY
-			elif spot<.818:
-				c = FIRE.lerp(ROUGE,.31*v)
+			elif spot<.931:
+				c=FIRE.lerp(ROUGE,.274*v+.137*cos(x*2.429+delta))
 			var overlap := .002+rng.randf_range(.0,.006)
 			shell.put(x,y,center+delta,w,h+overlap,dz+.001,c.darkened(rng.randf_range(0,.067)))
 		return
@@ -164,10 +165,10 @@ func _coated_row(x: float,y: float,rib: Vector4,radius: float,tone: Color,top: f
 			shell.put(x,y,center+s*(radius-.2),w,h,.399,c)
 	# A continuous chord already defines each scale. Only the cheeks and the
 	# occasional enamel edge need an additional relief block.
-	if y< -5.228 or x> -11.327 and rand_tint(x,y)<.836:
+	if y< -5.286 or x> -11.327 and rand_tint(x,y)<.671:
 		return
 	for s: float in [-1,1]:
-		var dot := .068+.035*rand_tint(x,y)
+		var dot:=.036+.051*rand_tint(x,y)
 		var side := center+s*(radius-.067)
 		var col := c.lerp(PORCELAIN,.014+.042*rand_tint(y,x))
 		shell.detail().put(x,y,side,w-.006,h-.007,.139+dot,col)
@@ -204,7 +205,7 @@ func _face(side: float) -> void:
 	# The socket sits normal to the cheek, not on a camera-facing plane.
 	var socket := _flank(-15.149,-2.302,side,.169)
 	var axis := Basis(Vector3.UP,atan2(-.733,.721*side))*Basis(Vector3.RIGHT,-.188)
-	var frame := Transform3D(axis,socket)
+	var frame:=Transform3D(axis.scaled_local(Vector3(1.088,1.063,1.001)),socket)
 	shell.frame = frame
 	gold.frame = frame
 	for j in 25:
@@ -214,7 +215,7 @@ func _face(side: float) -> void:
 		if j in [0,24]:
 			continue
 		_disc_slice(shell,d*1.069,1.05,.142,.337,BLUSH)
-		_disc_slice(shell,d*.93,.935,.241,.332,OLD_GOLD)
+		_disc_slice(shell,d*.93,.935,.241,.332,FIRE if d>.1 else IVORY)
 	# Thick upper lid, lighter sliding lower rim and a small upswept corner.
 	for i in 36:
 		var a := Basis(Vector3.BACK,i*PI/18)
@@ -226,7 +227,7 @@ func _face(side: float) -> void:
 	for j in 5:
 		var u := j/4.0
 		gold.put(side*(.621+.196*j),.829+.065*sin(6.28*u),.391,.214,.166-.013*j,.126,GOLD,Basis(Vector3.BACK,(u-.39)*side))
-	shell.sway = 6
+	shell.sway=6
 	for j in 17:
 		var d := (j-8)/8.5
 		var w := sqrt(1.0-d*d)
@@ -236,9 +237,20 @@ func _face(side: float) -> void:
 		shell.put(0,d*.86,.443,1.723*w,.11,.189,shade)
 		if j in [0,16]:
 			continue
-		shell.put(-side*.089,d*.726+.068,.551,1.312*w,.096,.137,Color("0c0a1d"))
+		shell.put(-side*.089,d*.712+.071,.551,1.303*w,.096,.142,Color("0a0e22"))
+		if d<-.43:
+			for k in range(-4,5):
+				if absf(k*.124)>w*.727:continue
+				var angle:=atan2(k*.124,-d*.713)
+				var tint:=Color("345896").lerp(Color("8aa6d7"),.61+.326*cos(17.*angle))
+				shell.detail().put(k*.129*side,d*.772,.586,.118,.081,.043,tint)
+	shell.glow=.076
+	for j in 9:
+		var u:=(j-4.)/4.
+		var rot:=Basis(Vector3.BACK,u*.872)
+		shell.box(rot*Vector3(.0,-.72,.593),Vector3(.173,.047,.05),Color("547ebd"),rot)
 	shell.glow = .51
-	shell.put(-side*.377,.383,.638,.337,.336,.086,Color("fffdf3"))
+	shell.put(-side*.308,.394,.639,.293,.287,.076,Color("fffdf3"))
 	shell.put(-side*.144,.461,.644,.132,.166,.094,Color("efefff"))
 	shell.put(side*.337,-.451,.582,.121,.135,.136,Color("f5d3ad"))
 	shell.put(side*.49,-.337,.592,.071,.082,.076,Color("fffdea"))
@@ -248,6 +260,33 @@ func _face(side: float) -> void:
 		shell.put(side*(.813+j*.178),-.887-.038*j,.263,.113,.236,.113,Color("ff9c82"),Basis(Vector3.BACK,side*.394))
 	shell.frame = Transform3D.IDENTITY
 	gold.frame = Transform3D.IDENTITY
+
+func _gills(side: float) -> void:
+	# A shell shaped gill cover. Let the leading edge disappear under the
+	# contiguous cheek, open only the scalloped free edge on the outstroke.
+	shell.sway=8
+	gold.sway=8
+	var last:=Vector3.ZERO
+	for i in 27:
+		var t:=i/26.
+		var a:=lerpf(-.531,1.552,t)
+		var y:=-2.224-2.599*sin(a)
+		var x:=-14.462+3.221*cos(a)+.054*sin(a*13.8)
+		var w:=.622+1.345*pow(maxf(.0,sin(t*PI)),.659)
+		for j in 9:
+			var u:=j/8.
+			var p:=_flank(x-w*(1.-u),y,side,-.044+.244*pow(u,1.243))
+			var band:=FIRE.lerp(ROUGE,.182+.185*u)
+			if y< -2.827-.392*sin(4.926*u) or j<2:
+				band=IVORY.lerp(BLUSH,.086+.136*sin(17.31*t))
+			var axis:=Basis(Vector3.UP,atan2(-.402-.173*sin(t*PI),side))
+			shell.box(p,Vector3(.327,.239,.306),band,axis)
+		var edge:=_flank(x+.035,y,side,.432)
+		if i:
+			gold.beam(last,edge,.109,.117,GOLD if i%4 else LIGHT)
+		last=edge
+	shell.sway=0
+	gold.sway=0
 
 func _disc_slice(batch: Voxels, y: float, r: float, z: float, length: float, tint: Color) -> void:
 	var w := sqrt(maxf(.0,r*r-y*y))
@@ -285,7 +324,7 @@ func _smile() -> void:
 func _brow() -> void:
 	# An enamel ruyi clasp follows the slope of the brow. A raised continuous
 	# outer rim and three inset gold dots stay legible at the selection scale.
-	var frame := Transform3D(Basis(Vector3.BACK,.661)*Basis(Vector3.UP,PI*.5),Vector3(-16.157,-.931,1.139))
+	var frame := Transform3D(Basis(Vector3.BACK,.661)*Basis(Vector3.UP,PI*.5),Vector3(-16.143,-.812,1.139))
 	shell.frame = frame
 	gold.frame = frame
 	for j in range(-13,14):
@@ -321,28 +360,34 @@ func _brow() -> void:
 
 func _whisker(side: float) -> void:
 	var keys := PackedVector3Array([
-		Vector3(-16.81,-3.156,3.646), Vector3(-16.827,-2.944,4.817),
-		Vector3(-16.207,-3.278,5.589),Vector3(-15.147,-4.437,5.706),
-		Vector3(-13.173,-4.361,6.712),Vector3(-12.227,-4.673,7.704),
-		Vector3(-11.801,-5.53,8.573),Vector3(-10.721,-5.717,9.091),
-		Vector3(-9.413,-5.797,9.823)
+		Vector3(-16.854,-3.169,3.621), Vector3(-16.911,-2.873,4.947),
+		Vector3(-16.412,-3.156,5.854),Vector3(-15.263,-4.279,6.487),
+		Vector3(-13.644,-4.396,7.421),Vector3(-12.316,-4.763,8.274),
+		Vector3(-12.002,-5.723,8.953),Vector3(-11.153,-6.483,9.278),
+		Vector3(-9.836,-6.833,10.229)
 	])
+	if side<0.:
+		keys=PackedVector3Array([
+			Vector3(-16.971,-3.296,-.213), Vector3(-17.896,-3.771,-.924),
+			Vector3(-19.072,-4.025,-1.496),Vector3(-19.563,-3.594,-1.788),
+			Vector3(-19.474,-2.988,-2.209),Vector3(-19.658,-2.361,-2.792),
+			Vector3(-20.302,-1.761,-3.583),Vector3(-20.449,-.96,-4.317),
+			Vector3(-20.016,-.441,-4.864)
+		])
 	gold.sway = 4
 	var prev := Vector3.ZERO
 	for i in (keys.size()-1)*8+1:
 		var k := mini(floori(i/8.0),keys.size()-2)
 		var point := keys[k].cubic_interpolate(keys[k+1],keys[maxi(0,k-1)],keys[mini(k+2,keys.size()-1)],i/8.0-k)
-		if side<0:
-			point.z = 1.29-point.z+1.99*(1.0-smoothstep(0.0,19.0,i))
 		if i:
-			var width := .228-.183*i/64.0
+			var width:=.243-.182*i/64.0
 			gold.beam(prev,point,width,width,GOLD if i%7 else LIGHT)
 		prev = point
 	gold.sway = 0
 
 func _charm(side: float) -> void:
 	# A pierced brocade knot below each gill, with a freely swinging fringe.
-	var pivot := _flank(-11.363,-1.247,side,.317)
+	var pivot := _flank(-11.648,-.856,side,.882)
 	var axis := Basis(Vector3.UP,atan2(-.318,.889*side))
 	gold.frame = Transform3D(axis,pivot)
 	gold.sway = 5
@@ -406,105 +451,114 @@ func _wave_gilding(side: float) -> void:
 			last = here
 
 func _fan(side: float, long: bool) -> void:
-	# Each pectoral and ventral fin is lofted along a swept centreline, broad
-	# at the middle, tapering to a stepped white point. Ribs meet at the base.
+	# Each lobed fin opens from a common shoulder. Rays feather as the
+	# ribbons spread, with a lip curling back over the last third.
 	fins.sway = 2 if long else 3
-	var length := 7.391 if long else 4.701
-	var count := 37 if long else 24
-	var x0 := -10.791 if long else -1.622
-	var y0 := -3.179 if long else -4.317
-	var z0 := 7.032 if long else 7.849
-	var edges := [Vector3.ZERO,Vector3.ZERO]
-	for j in count:
-		var u := j/float(count-1)
-		var r :=  .089+1.711*pow(sin(u*3.139),.778)*(1.0 if long else .736)
-		var x := x0+length*u
-		var y := y0-(1.714 if long else 1.116)*u-.418*sin(PI*u)-.611*pow(u,9.0)
-		var z := z0+(4.238 if long else 2.722)*(1.0-pow(1.0-u,1.46))
-		var steps := ceili(r*9.3)
-		for k in steps:
-			var v := (k+.5)/steps*2.0-1.0
-			var t := v*r
-			var p := Vector3(x,y+.738*t,side*(z-.727*t)-.31)
-			var rib := sin(v*15.137-u*1.849)
-			var col := FIRE.lerp(ROUGE,.417+.396*rib)
-			if absf(v)>.624+.14*pow(u,.649) or u+v*.147>.797+.091*rib:
-				col = PORCELAIN.lerp(BLUSH,clampf(.138+rib*.129,0.0,1.0))
-			elif rib>.69:
-				col = TANGERINE
-			if j<5:
-				col = ROUGE.lerp(col,j/5.0)
-			fins.box(p,Vector3(.233,.317,.321+.056*rib),col)
-		for i in 2:
-			var t := r*(i*2.0-1.0)
-			var edge := Vector3(x,y+.738*t+.039,side*(z-.727*t+.132)-.31)
-			if j:
-				fins.beam(edges[i],edge,.113,.127,GOLD if j%7 else LIGHT)
-			edges[i] = edge
+	var x0 := -10.968 if long else -1.683
+	var y0 := -3.529 if long else -4.42
+	var z0 := 7.023 if long else 7.952
+	var n:=43 if long else 29
+	var spans:=2 if long else 1
+	for blade in spans:
+		var upper:=blade==0
+		var length := (8.062 if upper else 4.243) if long else 6.159
+		var count:=n if upper else 23
+		var edges:=[Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO]
+		for j in count:
+			var u:=j/float(count-1)
+			var r := .103 + pow(sin(3.139*u),.651)*lerpf(.921,1.369,u)
+			r *= (2.079 if upper else 1.226) if long else 1.413
+			var x:=x0+length*u
+			var fall:=2.487*u+.131*sin(2.11*PI*u)+1.199*pow(u,4.7)
+			if not upper:fall = 3.612*u+.707*sin(PI*u)
+			var y:=y0-(fall if long else 1.389*u+.652*sin(PI*u)-.701*pow(u,6.))
+			var z:=z0+(4.448 if long else 3.173)*(1.-pow(1.-u,1.529))
+			if not upper:z-=.623
+			var steps:=maxi(2,ceili(r*9.47))
+			for k in steps:
+				var v:=(k+.5)/steps*2.-1.
+				var t:=v*r
+				var fold:=cos(14.14*v+u*2.733)+.287*sin(29.137*v+u*2.03)
+				var p:=Vector3(x,y+.815*t,side*(z-.609*t+.136*fold*r*.41)-.31)
+				var red:=FIRE.lerp(WINE,.218+.229*fold)
+				if fold<-.503:red=TANGERINE.lerp(FIRE,.461+.341*u)
+				var col:=red.lerp(IVORY,.102 if v<-.107 else .0)
+				if v<-.468+.319*u or v>.831 or u>.837+.111*fold-.246*v:
+					col=PORCELAIN.lerp(BLUSH,clampf(.175+.154*fold,0.,1.))
+				if not upper:col=col.lerp(FIRE,.33*(1.-u))
+				if j<5:col=ROUGE.lerp(col,j/5.)
+				fins.box(p,Vector3(.241,.316,.347+.031*fold),col)
+			for i in 4:
+				var top:=1. if i%2 else -1.
+				var t:=r*top
+				var edge:=Vector3(x,y+.815*t,side*(z-.609*t+.08*(1 if i<2 else -1))-.31)
+				if j:
+					fins.beam(edges[i],edge,.149,.16,GOLD if j%6 else LIGHT)
+				edges[i]=edge
+
+# Evaluate both the tissue and its applied gold on the same curved surface.
+func _caudal(u: float,lobe: float) -> Vector3:
+	var y:=.399+3.944*pow(u,1.677)+1.803*sin(PI*u)+2.43*pow(u,7.)
+	if lobe<0.:y-=1.03*u
+	var r:=.104+1.141*(1.-u)+1.722*pow(sin(3.141*u),.814)
+	var z:=.708*sin(4.706*u)+.264*lobe+.417*pow(u,4.)
+	return Vector3(y,r,z)
 
 func _tail(lobe: float) -> void:
-	fins.sway = 1
-	var root := Vector3(13.863,-1.742,-1.261)
-	var last := [Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO]
-	for j in 38:
-		var u := j/37.0
-		var axial := u*(7.467 if lobe>0 else 8.029)
-		var r := .089+1.327*(1.0-u)+1.414*pow(sin(3.139*u),.706)
-		var y := lobe*(.321+4.961*pow(u,2.37)+1.419*sin(PI*u)+.723*pow(u,9.0))
-		var z := .442*sin(3.417*u)+.281*lobe
-		var steps := maxi(2,ceili(2*r/.209))
+	fins.sway=1
+	var root:=Vector3(13.667,-1.634,-1.256)
+	var span:=7.811 if lobe>0. else 8.149
+	var last:=[Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO]
+	for j in 45:
+		var u:=j/44.
+		var rib:=_caudal(u,lobe)
+		var steps:=maxi(2,ceili(2.*rib.y/.213))
 		for k in steps:
-			var v := (k+.5)/steps*2.0-1.0
-			var h := y+v*r
-			var wave := .112*sin(2.981*u+.183)+.123*sin(7.097*u-.68)
-			var ridge := sin(v*lobe*16.39-u*4.33)
-			var red := .478+.291*sin(v*7.717-u*2.11)+.239*cos(v*14.71)+.041*ridge
-			var col := FIRE.lerp(ROUGE,red)
-			if v*lobe < -.477+wave-.193*u-.089*ridge or u+.191*v*lobe<.091:
-				col = IVORY.lerp(PORCELAIN,rng.randf())
-			if v*lobe>.68+wave*.516:
-				col = TANGERINE.lerp(FIRE,red)
-			var w := .331+.366*(1.0-absf(v))*(1.0-u)+.049*ridge+.026*rand_tint(u,v)
-			fins.box(root+Vector3(axial,h,z),Vector3(.258,2*r/steps+.049,w*2.0),col.darkened(rng.randf_range(0,.076)))
+			var v:=(k+.5)/steps*2.-1.
+			var ridge:=sin(v*16.39-u*4.33)+.211*cos(37.*v+5.49*u)
+			var red:=clampf(.31+.253*sin(v*7.717-u*2.11)+.201*cos(v*14.71)+.136*ridge,0.,1.)
+			var col:=FIRE.lerp(WINE,red)
+			if v<-.539+.146*sin(8.557*u-.782)-.092*ridge or u+.203*v<.082:
+				col=IVORY.lerp(PORCELAIN,rng.randf())
+			if v>.686+.067*ridge:
+				col=TANGERINE.lerp(FIRE,red)
+			var w:=.312+.488*(1.-absf(v))*(1.-u)+.091*ridge
+			var p:=root+Vector3(span*u,lobe*(rib.x+rib.y*v),rib.z)
+			fins.box(p,Vector3(.247,2.*rib.y/steps+.081,2.*w),col.darkened(rng.randf_range(0,.054)))
 		for i in 4:
-			var sign_z := -1.0 if i>=2 else 1.0
-			var v := 1.0 if i%2 else -1.0
-			var edge := root+Vector3(axial,y+r*v,z+sign_z*.341)
-			if j:
-				fins.beam(last[i],edge,.202,.223,GOLD if j%6 else LIGHT)
-			last[i] = edge
-	# Copper-gilt scrolls are placed on the two actual convex faces. Each line
-	# unfolds from its centre into the stem, tangent to the outermost turn.
-	for side: float in [-1.0,1.0]:
-		var trail := Vector3.ZERO
-		var anchor := Vector2.ZERO
-		var span := 7.467 if lobe>0 else 8.029
-		for j in 81:
-			var d := 0.0
-			var h := 0.0
-			if j<=52:
-				var t := j/52.0
-				var a := -.57+t*TAU*1.383
-				var r := .049+.797*t
-				d = span*.548+r*cos(a)
-				h = 2.803+r*sin(a)
-				anchor = Vector2(d,h)
+			var v:=1. if i%2 else -1.
+			var edge:=root+Vector3(span*u,lobe*(rib.x+v*rib.y),rib.z+(.265 if i<2 else -.265))
+			if j:fins.beam(last[i],edge,.236,.227,GOLD if j%6 else LIGHT)
+			last[i]=edge
+	# Reverse the direction of the volutes with the stroke of each blade.
+	for side: float in [-1.,1.]:
+		var trail:=Vector3.ZERO
+		var anchor:=Vector2.ZERO
+		for j in 92:
+			var d:=.0
+			var h:=.0
+			if j<=58:
+				var t:=j/58.
+				var a:=-.61+t*TAU*1.371
+				var r:=.067+.872*t
+				d=span*.592+r*cos(a)
+				h=_caudal(.592,lobe).x-.148+r*sin(a)
+				anchor=Vector2(d,h)
 			else:
-				var t := (j-52)/28.0
-				d = lerpf(anchor.x,.539,t)
-				h = lerpf(anchor.y,.471,t*t*(2.26-1.26*t))
-			var t := d/span
-			var z := .442*sin(3.417*t)+.281*lobe
-			var yc := .321+4.961*pow(t,2.37)+1.419*sin(PI*t)+.723*pow(t,9.)
-			var r := .089+1.327*(1.-t)+1.414*pow(sin(3.139*t),.706)
-			var v := clampf(absf(h-yc)/r,0.,1.)
-			var w := .406+.366*(1.-v)*(1.-t)
-			var p := root+Vector3(d,lobe*h,z+w*side)
-			if j:
-				fins.beam(trail,p,.137,.158,GOLD if j%9 else LIGHT)
-			trail = p
+				var t:=(j-58)/33.
+				d=lerpf(anchor.x,.411,t)
+				h=lerpf(anchor.y,.411,t*t*(2.537-1.537*t))
+			var t:=d/span
+			var rib:=_caudal(t,lobe)
+			var v:=clampf((h-rib.x)/rib.y,-1.,1.)
+			var w:=.41+.488*(1.-absf(v))*(1.-t)+.073*sin(v*16.39-t*4.33)
+			var p:=root+Vector3(d,lobe*h,rib.z+w*side)
+			if j:fins.beam(trail,p,.161,.175,GOLD if j%9 else LIGHT)
+			trail=p
 	if lobe>0:
-		for i in range(15):
-			var spin := Basis(Vector3.RIGHT,i*TAU/15)
-			fins.box(root+Vector3(.898,0,.12)+spin*Vector3(0,1.721,0),Vector3(.302,.221,.762),GOLD,spin)
-	fins.sway = 0
+		for i in 20:
+			var spin:=Basis(Vector3.RIGHT,i*TAU/20)
+			var p:=root+Vector3(.878,0,.043)+spin*Vector3(0,1.721,0)
+			fins.box(p,Vector3(.376,.29,.585),GOLD,spin)
+			fins.detail().box(p+spin*Vector3(0,.166,0),Vector3(.263,.114,.41),LIGHT if i%3 else FIRE,spin)
+	fins.sway=0

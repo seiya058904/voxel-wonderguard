@@ -89,6 +89,7 @@ func _run() -> void:
 		" animated_joints=", [observed_joints[0].size(), observed_joints[1].size()])
 	print("groups=[tower,creature,boss] total_triangles=", totals, " max_triangles=", max_tris,
 		" max_height=", tallest, " max_width=", widest)
+	_check_facet()
 	_sync_checks()
 	if foe_skins > 0: _fracture_checks()
 	if foe_skins > 0 and args.has("stress"):
@@ -214,6 +215,10 @@ func _audit(key: int) -> void:
 		var b := positions[i + 1]
 		var c := positions[i + 3]
 		var opposite := positions[i + 4]
+		if group == 0 and j == Towers.J.CORAL_PEARL:
+			var anchor:=Vector3(pivots[i].x,joints[i].y,pivots[i].y)
+			var middle:=(a+positions[i+2]+opposite+positions[i+6])*.25
+			_require(anchor.distance_to(middle)<.129,label+" detached mesh on palm pearl")
 		if centres.size() == count * 4:
 			var k := i * 4
 			var encoded := Vector3(centres[k] - 128, centres[k + 1] - 8, centres[k + 2] - 128) * 0.025
@@ -227,10 +232,47 @@ func _audit(key: int) -> void:
 				if centres.decode_u32(k + v * 4) != signature:
 					_require(false, label + " fracture would split a block face")
 					break
-		if (b - a).cross(c - a).dot(a - opposite) <= 0.0:
+		# A tightly curled tip can fold back on the inside of a bend even
+		# when the first corner is right-handed. Test both triangles per face.
+		var inverted := (b-a).cross(c-a).dot(a-opposite) <= 0.
+		for f in range(i, i + 24, 4):
+			var p := positions[f]
+			var n := normals[f]
+			var diagonal := positions[f + 2] - p
+			if (positions[f + 1] - p).cross(diagonal).dot(n) <= 0. \
+					or diagonal.cross(positions[f + 3] - p).dot(n) <= 0.:
+				inverted = true
+				break
+		if inverted:
 			bad += 1
 			sample = (a + opposite) * 0.5
 	_require(bad == 0, "%s has %d inverted or degenerate parts near %s" % [label, bad, sample])
+
+func _check_facet() -> void:
+	var piece := Towers.new()
+	var start := Vector3(-4, 3, 1)
+	var end := Vector3(9, 5, 11)
+	piece.wedge(start, end, Vector2(4, 6), Vector2(.4, 1), Color.WHITE)
+	_require(piece._pos.size() == 24, "A tapered block must retain all six faces")
+	for face in 6:
+		var i := face * 4
+		var n := piece._nrm[i]
+		var tangent := piece._tangents[i]
+		var axis := Vector3(tangent.x, tangent.y, tangent.z)
+		_require(n.is_normalized() and axis.is_normalized() and absf(axis.dot(n)) < .00001, "Bad bevel orientation")
+		for j in 4:
+			var edge := piece._pos[i+(j+1)%4] - piece._pos[i+j]
+			_require(absf(n.dot(edge)) < .00001 and n.dot(piece._pos[i+j] - (start+end)*Towers.STEP*.5) > 0., "Inverted cut")
+	var near := (piece._pos[12] + piece._pos[14]) * .5
+	var far := (piece._pos[8] + piece._pos[10]) * .5
+	_require(near.is_equal_approx(start * Towers.STEP) and far.is_equal_approx(end * Towers.STEP), "Wedge endpoints drifted")
+	var plaque:=Towers.new()
+	plaque.inlay([Vector3(-4,-3,1),Vector3(-5,0,5),Vector3(0,3,4)],0.,1.,Color.WHITE,Towers.Finish.PORCELAIN)
+	for face in [16,20]:
+		for k in 2:
+			var i:int=face+3-k
+			var j:int=face+24+k
+			_require(plaque._pos[i].is_equal_approx(plaque._pos[j]) and plaque._face[i]==plaque._face[j], "Seam along an inlay")
 
 func _live_count() -> int:
 	var total := 0
@@ -258,6 +300,12 @@ func _sync_checks() -> void:
 		var port := cast.fire(tower.id, tower.pos + Vector2(0.83, -0.47))
 		_require(port.is_finite() and port.y > 0.0, "Bad tower fire endpoint")
 		_require(port.is_equal_approx(cast.muzzle(tower.id)), "Public port mismatch")
+		if (tower.skin in [0,3] and tower.kind=="bloom" and tower.level==4) \
+				or (tower.skin in [0,3,4,5] and tower.kind=="bolt" and tower.branch==1) \
+				or (tower.skin in [0,2,3,4,5,10] and tower.kind=="sun" and tower.branch==2):
+			var tips := [cast.muzzle(tower.id,0),cast.muzzle(tower.id,1),cast.muzzle(tower.id,2)]
+			for k in 3:
+				_require(tips[k].distance_to(tips[(k+1)%3])>.08, "Overlapping outlets for "+tower.kind)
 	if creatures.is_empty():
 		for i in 24:
 			cast.sync(forms, [], 1./60.)

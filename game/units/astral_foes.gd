@@ -89,13 +89,8 @@ func _boots(scale: float) -> void:
 
 func _ears(p: Vector3, s: float, size: float, earring: bool) -> void:
 	push(p,Vector3(15,19*s,16*s))
-	for i in 3:
-		var w := 1.526*size
-		box((i+0.36)*s*w,0,0,w+0.062,(3.961-1.144*i)*size,(2.423-0.522*i)*size,
-			GOBLIN if i else PEA)
-		if i<2:
-			box((i+0.508)*s*w,0.047,1.031*size,w,(2.411-0.837*i)*size,0.411*size,SWAMP)
-			box((i+0.376)*s*w,(1.528-0.483*i)*size,1.029*size,w,0.792*size,0.714*size,LIME)
+	wedge(Vector3.ZERO,Vector3(5.14*s,.71,-.84)*size,Vector2(4.41,2.61)*size,Vector2(.31,.37)*size,GOBLIN,0,Vector3.BACK)
+	wedge(Vector3(.31*s,0,1.27)*size,Vector3(4.81*s,.71,-.71)*size,Vector2(2.47,.47)*size,Vector2(.19,.21)*size,SWAMP,0,Vector3.BACK)
 	if earring:
 		ring(s*1.496*size,-1.562*size,1.323*size,1.207*size,0.517*size,0.733*size,HELIO,BR,7)
 	pop()
@@ -165,12 +160,9 @@ func _bosun() -> void:
 	box(0,-2.441,0,1.517,1.477,1.513,GOLD,BR)
 	box(0,2.086,0,4.101,1.012,1.891,HELIO,BR)
 	box(0,2.646,0,2.037,0.679,1.611,APRICOT,BR)
-	for i in 7:
-		var h := i*1.231
-		var w := 1.393+0.546*sin(i*0.659)
-		var dx := -0.064*i*i
-		box(dx,3.583+h,0,w,1.382,0.741,CHROME,FE,Vector3(0,0,i*4.46))
-		box(dx+0.491*w,3.691+h,0.18,0.413,1.461,0.679,SNOW,BR,Vector3(0,0,i*4.46))
+	plume([Vector3(0,2.41,0),Vector3(-.24,7.11,0),Vector3(-1.41,10.11,0),Vector3(-4.14,13.11,0)],
+		[Vector2(1.41,1.17),Vector2(2.21,1.01),Vector2(2.71,.87),Vector2(.11,.24)],[CHROME,PEARL,CHROME],FE)
+	strip([Vector3(.67,2.61,0),Vector3(.81,7.31,0),Vector3(-.21,11.11,0),Vector3(-4.14,13.11,0)],.51,1.14,SNOW,FE,.47)
 	pop()
 
 func _skiff() -> void:
@@ -223,8 +215,12 @@ func _skiff() -> void:
 	for s in [-1,1]:
 		ring(1.679*s,29.766,-0.811,1.646,0.867,0.913,HELIO,BR,8)
 	joint(W.RUDDER,Vector3(0,17.464,-7.132))
-	box(0,18.172,-9.118,1.169,6.193,5.24,NAVY,0,Vector3(18,0,0))
-	box(0,21.624,-10.341,1.241,1.137,4.137,HELIO,BR)
+	panel(Vector3(0,14.47,-6.71),Vector3(0,20.41,-6.71),Vector3(0,24.71,-14.74),Vector3(0,18.21,-12.41),1.34,NAVY)
+	link(Vector3(0,20.41,-6.71),Vector3(0,24.71,-14.74),1.47,.94,HELIO,BR)
+	for s in [-1,1]:
+		panel(Vector3(0,16.11,-6.61),Vector3(0,16.11,-10.41),Vector3(s*6.61,17.91,-13.41),
+			Vector3(s*6.31,17.71,-11.17),.91,RASPBERRY)
+
 
 func _mimic() -> void:
 	# A genuine rear hinge exposes the velvety interior and both rows of fangs.
@@ -257,8 +253,8 @@ func _mimic() -> void:
 	slab(0,9.194,-0.318,12.038,1.032,9.146,0.949,WINE)
 	for i in range(-3,4):
 		var x := i*1.717
-		box(x,9.976,4.719,1.398,1.236,1.161,PEARL)
-		box(x,10.937,4.617,0.818,1.018,0.852,MILK)
+		var h:=2.71 if absi(i)==2 else 1.87
+		taper(x,9.71+h*.5,4.71,Vector2(1.61,1.74),Vector2(.17,.24),h,PEARL,BONE)
 	for j in 7:
 		var a := j*2.354
 		box(cos(a)*3.444,9.646+j*0.184,sin(a)*2.454-1.191,2.822,0.757,2.612,
@@ -275,8 +271,7 @@ func _mimic() -> void:
 	for i in range(-3,4):
 		var x := i*1.711+0.363
 		var h := 1.617+absf(i)*0.329
-		box(x,9.321-h*0.373,4.623,1.317,h*0.749,1.28,IVORY)
-		box(x,9.367-h*0.829,4.617,0.817,h*0.691,0.864,PEARL)
+		taper(x,9.44-h*.61,4.61,Vector2(.17,.21),Vector2(1.57,1.41),h*1.31,IVORY,BONE)
 	for i in range(-3,4):
 		var h := 14.548-0.383*i*i
 		box(0,h-1.194,i*1.442,13.012,3.164,1.47,CINNAMON if i%2 else CARAMEL)
@@ -341,11 +336,13 @@ func _navigator() -> void:
 	link(Vector3(4.171,13.116,0.117),Vector3(6.088,14.674,4.962),3.077,2.982,BAY)
 	box(6.119,14.836,5.333,2.183,3.061,2.261,REEF,GEM)
 	push(Vector3(5.826,16.576,5.339),Vector3(-7,22,0))
-	box(0,0,2.476,1.876,1.912,7.026,OCHRE,BR)
-	box(0,0,2.971,2.496,2.517,2.915,BAY)
-	for z in [0.68,4.09,6.03]:
-		ring(0,0,z,1.467,0.671,0.797,HELIO,BR)
-	box(0,0,6.067,2.164,2.162,1.187,CYAN,LIT)
+	push(Vector3.ZERO,Vector3(90,0,0))
+	casing(-1.11,3.11,1.11,1.47,.76,OCHRE,BR,8)
+	casing(2.94,6.31,1.47,2.11,.87,BAY,0,8)
+	casing(6.11,6.97,2.11,2.27,.67,HELIO,BR,8)
+	pop()
+	mask(0,0,6.61,2.87,2.87,.57,.61,CYAN,GEM)
+	box(-.57,.57,6.91,.81,.37,.21,SNOW,LIT)
 	pop()
 
 func _nautilus() -> void:
@@ -359,8 +356,10 @@ func _nautilus() -> void:
 		push(Vector3.ZERO,Vector3(0,i*45,0))
 		joint(W.FLIPPER,Vector3(0,6.96,3.51))
 		var lean := 2.127*sin(i*1.674)
-		strip([Vector3(0,7.873,3.117),Vector3(0,4.62,4.551),Vector3(0.667,2.751,5.276),
-			Vector3(1.476,1.962,7.447),Vector3(2.018,2.827,8.887+lean*0.391)],2.271,2.241,GRAPE,0,0.632)
+		plume([Vector3(0,7.873,3.117),Vector3(0,4.62,4.551),Vector3(.667,2.751,5.276),
+			Vector3(1.476,1.962,7.447),Vector3(2.018,2.827,8.887+lean*.391)],
+			[Vector2(2.61,2.77),Vector2(2.31,2.31),Vector2(1.83,1.77),Vector2(1.34,1.47),Vector2(.71,.84)],
+			[MUREX,GRAPE,GRAPE,MINT],0,Vector3.RIGHT)
 		box(1.411,2.258,7.872,1.089,1.372,2.122,MILK)
 		box(2.026,3.016,8.946+lean*0.391,1.489,1.661,1.427,SKY,GEM)
 		pop()
@@ -515,10 +514,10 @@ func _hook() -> void:
 	box(-12.033,18.547,7.377,5.091,1.366,3.774,HELIO,BR)
 	for s in [-1,1]:
 		_rivet(-12.028+s*1.867,16.168,9.511,1.144,HONEY)
-	strip([Vector3(-12.282,18.546,7.473),Vector3(-13.671,20.691,7.117),Vector3(-14.326,22.724,7.211),
-		Vector3(-13.771,24.482,7.484),Vector3(-11.811,25.337,7.653),
-		Vector3(-10.265,24.296,7.773),Vector3(-9.926,22.881,7.814)],1.879,1.981,CHROME,FE,0.297)
-	link(Vector3(-9.895,22.964,7.811),Vector3(-10.611,21.971,7.769),0.509,0.497,IVORY,FE)
+	plume([Vector3(-12.282,18.546,7.473),Vector3(-14.31,21.21,7.11),Vector3(-14.14,24.11,7.14),
+		Vector3(-11.81,25.74,7.61),Vector3(-9.47,24.11,7.77),Vector3(-10.61,21.61,7.74)],
+		[Vector2(2.41,2.27),Vector2(1.97,2.01),Vector2(1.57,1.87),Vector2(1.33,1.34),Vector2(1.07,1.21),
+			Vector2(.14,.21)],[CHROME,CHROME,PEARL,CHROME,IVORY],FE)
 	for i in 3:
 		box(-12.113-i*0.351,18.816+i*0.647,7.463,2.369,0.423,2.334,HELIO if i%2 else HONEY,BR,Vector3(0,0,31))
 	joint(J.HAND_R,Vector3(8.042,15.874,0))
@@ -854,9 +853,8 @@ func _dragon_head() -> void:
 
 func _fang(p: Vector3, length: float, width: float, down: bool) -> void:
 	var d := -1.0 if down else 1.0
-	box(p.x,p.y+d*length*0.307,p.z,width,length*0.721,width,PEARL,BONE,Vector3(-7*d,0,0))
-	box(p.x,p.y+d*length*0.781,p.z-0.397,width*0.537,length*0.687,width*0.639,
-		SNOW,BONE,Vector3(-14*d,0,0))
+	plume([p,p+Vector3(0,d*length*.57,-.17),p+Vector3(-.23*signf(p.x),d*length*1.17,-.77)],
+		[Vector2.ONE*width*1.17,Vector2.ONE*width*.81,Vector2(.17,.14)],[PEARL,SNOW],BONE)
 
 func _jaws() -> void:
 	joint(W.JAW,Vector3(0,-4.133,4.694))
@@ -929,7 +927,8 @@ func _antler(s: float) -> void:
 		Vector3(s*8.178,17.857,-4.791),Vector3(s*11.114,20.511,-7.216),
 		Vector3(s*12.517,24.238,-9.854),Vector3(s*14.926,27.738,-10.261)
 	]
-	strip(points,3.261,3.177,BRONZE,BR,0.372)
+	plume(points,[Vector2(4.47,4.11),Vector2(3.81,3.61),Vector2(3.17,3.24),Vector2(2.71,2.91),
+		Vector2(1.91,1.87),Vector2(.31,.41)],[BRONZE,HELIO,BRONZE,HONEY],BR,Vector3.RIGHT)
 	for j in range(1,points.size()):
 		var a := points[j-1]+Vector3(0.046,0.683,0.926)
 		var b := points[j]+Vector3(0,0.597,0.816)
@@ -968,7 +967,8 @@ func _mane(s: float) -> void:
 		var e := d+Vector3(s*(1.548+2.934*curl),3.674+curl*2.379,-5.121)
 		joint(W.MANE,p)
 		var shade := ICE.lerp(LILAC,0.117+0.257*u)
-		strip([p,a,b,c,d,e],5.126,4.927,shade,FABRIC,0.298)
+		plume([p,a,b,c,d,e],[Vector2(6.71,5.31),Vector2(6.21,5.47),Vector2(5.17,4.41),
+			Vector2(3.91,3.47),Vector2(2.77,2.71),Vector2(.23,.41)],[shade,shade,ICE,shade,SNOW],FABRIC,Vector3.RIGHT)
 		var n := Vector3(0.617*s,1.487,1.017)
 		strip([p+n,a+n,b+n,c+n,d+n,e],3.159,3.517,SNOW if j%2 else ICE,FABRIC,0.21)
 		if j%3==1:

@@ -186,17 +186,13 @@ func _arm(s: int) -> void:
 				CANDY if k % 2 else MAPLE, SIRUP, Vector3(0, 0, -j * 13))
 			box(j * 7.11, -0.51 + k * 0.34, -1.19 + k * 2.63, 0.91, 2.12 + k * 0.37,
 				2.06, ORANGE if k % 3 == 0 else CANDY, SIRUP)
-	for i in 6:
-		var z := 5.71 + i * 2.71
-		var y := -4.23 - 0.91 * i + maxf(0, i - 3) * 0.26
-		var w := 11.31 - i * 1.71
-		var h := 8.33 - i * 1.14
-		mask(0, y, z, w, h, 3.76, h * 0.19, MAPLE if i < 3 else CANDY, SIRUP)
-		box(0, y + h * 0.46, z + 0.06, w * 0.73, h * 0.49, 3.07, ORANGE, SIRUP)
-		for j in [-1, 1]:
-			box(j * w * 0.49, y, z, 1.14, h * 0.61, 2.73, CANDY if i % 3 else ORANGE, SIRUP)
-		if i % 2 == 0:
-			box(0, y + h * 0.81, z + 0.23, w * 0.62, 2.03, 2.36, RIND, SIRUP, Vector3(24, 0, 0))
+	plume([Vector3(0,-3.41,3.71),Vector3(0,-7.31,10.11),Vector3(0,-8.11,16.47),Vector3(0,-8.47,21.91)],
+		[Vector2(12.71,9.41),Vector2(9.17,7.11),Vector2(6.11,4.87),Vector2(.37,.71)],
+		[MAPLE,CANDY,ORANGE],SIRUP,Vector3.UP)
+	for i in 4:
+		var p:=Vector3(0,-3.41-.81*i,7.47+i*3.47)
+		wedge(p,p+Vector3(0,3.61-i*.31,1.41),Vector2(6.71-i*.97,3.11),
+			Vector2(.47,1.14),RIND,SIRUP)
 	# Lemon wedges follow the jaws. Their white pith remains legible during a slam.
 	for i in 4:
 		var r := 4.18 - 0.86 * i
@@ -206,21 +202,17 @@ func _arm(s: int) -> void:
 	pop()
 	joint(J.PINCH, root)
 	push(Vector3(s * 35.21, 24.91, 28.81), Vector3(0, -s * 41, 0))
-	for i in 8:
-		var f := i / 7.0
-		var z := 2.19 + i * 2.71
-		var y := 5.29 + 5.01 * sin(f * PI) - f * 1.66
-		var w := 12.31 - i * 1.41
-		var h := 10.21 - i * 1.13
-		mask(0, y, z, w, h, 4.13, h * 0.22, MAPLE if i < 5 else CANDY, SIRUP)
-		box(0, y - h * 0.39, z, w * 0.74, h * 0.47, 3.26, ORANGE, SIRUP)
-		for j in [-1, 1]:
-			box(j * w * 0.43, y + 0.43, z, 2.01, h * 0.57, 2.86, CARAMEL if i % 3 else CANDY, SIRUP)
-			box(j * w * 0.32, y + h * 0.41, z + 0.41, w * 0.29, h * 0.34, 2.88, CANDY, SIRUP)
-		if i % 2 == 1:
-			box(0, y - h * 0.68, z, w * 0.56, 2.19, 2.63, RIND, SIRUP, Vector3(-21, 0, 0))
-		if i in [2, 3, 6]:
-			box(-1.71, y + h * 0.47, z + 0.73, 1.33, 1.51, 1.79, HONEY, GEM)
+	var arch:Array[Vector3]=[Vector3(0,3.11,.47),Vector3(0,8.47,5.14),Vector3(0,10.17,11.61),
+		Vector3(0,8.11,17.17),Vector3(0,2.61,22.47)]
+	plume(arch,[Vector2(13.17,10.31),Vector2(11.71,9.47),Vector2(8.41,7.31),Vector2(5.61,5.31),
+		Vector2(.71,1.41)],[MAPLE,MAPLE,CANDY,ORANGE],SIRUP,Vector3.RIGHT)
+	for i in range(1,4):
+		var pos:=arch[i]+Vector3(0,-3.41,0)
+		wedge(pos,pos+Vector3(0,-3.91+i*.43,1.91),Vector2(6.17-i,3.31),Vector2(1.11,.37),RIND,SIRUP)
+		for k in [-1,1]:
+			var plane:=arch[i]+Vector3(k*(6.71-i*1.24),0,0)
+			wedge(plane+Vector3(0,2.91,-2.41),plane+Vector3(0,-1.47,2.11),
+				Vector2(1.44,2.71),Vector2(.41,1.11),CHERRY if i==1 else ORANGE,SIRUP)
 	for i in 5:
 		var r := 5.07 - 0.78 * i
 		var y := 7.14 - 1.19 * i
@@ -278,8 +270,7 @@ func _cream_crown() -> void:
 		push(Vector3.ZERO, Vector3(0, i * 45, 0))
 		var h := 10.34 if i % 2 == 0 else 7.71
 		box(0, 4.76, 7.61, 5.63, 3.67, 1.46, GOLD, BR, Vector3(14, 0, 0))
-		box(0, h * 0.66, 8.36, 3.81, h * 0.44, 1.33, HONEY, BR, Vector3(17, 0, 0))
-		box(0, h * 0.89, 8.91, 1.96, h * 0.42, 1.33, GOLD, BR, Vector3(19, 0, 0))
+		wedge(Vector3(0,4.47,7.67),Vector3(0,h+1.11,9.31),Vector2(6.14,2.21),Vector2(.91,.94),HONEY,BR)
 		box(0, h + 1.06, 9.27, 2.47, 2.33, 2.34, HONEY, BR, Vector3(0, 0, 45))
 		if i % 2 == 0:
 			box(0, 6.17, 9.04, 3.63, 3.67, 1.71, JAM, SWEET, Vector3(0, 0, 45))
@@ -334,12 +325,8 @@ func _inkling() -> void:
 	slab(0, 0.51, 0, 3.71, 3.44, 3.47, 0.91, TAR, FE)
 	slab(0, 1.81, 0, 4.97, 1.11, 4.27, 1.13, GOLD, BR)
 	slab(0, 2.24, 0, 4.56, 0.59, 4.26, 1.07, HONEY, BR)
-	mask(0, 4.79, 0, 6.41, 4.07, 1.66, 1.33, TAR, FE)
-	mask(0, 5.68, 0, 5.74, 3.67, 1.83, 1.21, IVORY, BR)
-	for s: int in [-1, 1]:
-		strip([Vector3(1.63 * s, 2.41, 0), Vector3(3.33 * s, 5.31, 0),
-			Vector3(1.33 * s, 7.44, 0), Vector3(0.36 * s, 9.11, 0)], 0.64, 1.44, GOLD, BR, 0.76)
-		box(s * 0.61, 7.39, 0, 1.09, 2.87, 1.23, PEARL, BR, Vector3(0, 0, s * 16))
+	inlay([Vector3(-1.71,2.17,1.71),Vector3(-3.71,5.01,3.71),Vector3(-.21,10.47,.21)],0,1.41,GOLD,BR)
+	inlay([Vector3(-1.11,3.01,1.11),Vector3(-2.71,5.17,2.71),Vector3(-.14,9.41,.14)],.71,.57,IVORY,BR)
 	box(0, 5.31, 0, 1.24, 1.33, 2.11, TAR, FE, Vector3(0, 0, 45))
 	box(0, 7.17, 0, 0.34, 3.73, 2.14, INK_BLUE)
 	box(0, 9.23, 0, 1.07, 1.26, 1.31, INK_BLUE, PORC)
@@ -394,13 +381,14 @@ func _beetle() -> void:
 		box(s * 6.43, 17.49, -0.21, 2.03, 2.47, 2.87, HONEY, BR)
 		push(Vector3(s * 6.39, 17.46, -0.31), Vector3(0, s * 9, s * 11))
 		joint(J.WING)
-		for k in 6:
-			var w := 1.73 + k * 0.67 - maxf(0.0, k - 3.0) * 1.31
-			var x := s * (k * 1.36 + 0.59)
-			box(x, 0.53 * k, 0, 1.51, w, 0.83, RIND if k < 3 else GLINT, SIRUP)
-			box(x, 0.53 * k + w * 0.5, 0.09, 1.63, 0.77, 1.06, CANDY, SIRUP)
-			box(x, 0.53 * k - w * 0.5, 0.09, 1.61, 0.66, 1.01, ORANGE, SIRUP)
-			box(x, 0.69 * k - 0.43, 0.46, 1.52, 0.49, 0.36, CUSTARD)
+		var p:=Vector3(s*4.47,2.81,0)
+		var end:=Vector3(s*10.61,5.71,0)
+		plume([Vector3.ZERO,p,end],[Vector2(2.14,.87),Vector2(6.17,1.11),Vector2(.57,.51)],
+			[RIND,GLINT],SIRUP)
+		for j in [-1,1]:
+			var elbow:=p+Vector3(-s*j*1.11,2.67*j,.31)
+			strip([Vector3.ZERO,elbow,end],.77,.81,CANDY,SIRUP,.57)
+			link(Vector3.ZERO,elbow.lerp(end,.46),.37,.84,BUTTER,GEM)
 		pop()
 
 func _blueberry(p: Vector3, size := 2.39) -> void:
@@ -463,7 +451,7 @@ func _waffle() -> void:
 			var x := s * (1.86 + 2.11 * j)
 			var h := 4.36 + j * 3.41
 			box(x, 6.39, 0.34, 3.43, 2.43, 8.87, MAPLE, SIRUP)
-			box(x, 6.61 - h * 0.5, 4.84, 1.44, h, 1.06, MAPLE, SIRUP)
+			taper(x,6.61-h*.5,4.84,Vector2(.81,1.11),Vector2(2.71,1.31),h,MAPLE,SIRUP)
 			box(x, 6.61 - h, 4.87, 1.83, 1.71, 1.41, CANDY, SIRUP)
 			box(x - 0.34, 6.87 - h, 5.56, 0.54, 0.69, 0.39, HONEY)
 		for j in 3:
@@ -498,11 +486,10 @@ func _squid() -> void:
 		push(Vector3(0, 11.84, 0), Vector3(0, i * 45 + 22, 0))
 		joint(J.TENTACLE, Vector3(0, 0, 3.61))
 		var rise := 1.69 * sin(1.7 * i)
-		strip([Vector3(0, 0, 3.61), Vector3(0, -2.94, 3.93), Vector3(0.39, -4.78, 5.76),
-			Vector3(1.87, -5.77 + rise, 7.16)], 2.73, 2.61, PLUM, 0, 0.77)
-		strip([Vector3(1.67, -5.67 + rise, 6.88), Vector3(3.07, -6.33 + rise, 7.61),
-			Vector3(3.91, -7.57 + rise, 7.93), Vector3(3.61, -8.49 + rise, 7.83)],
-			2.19, 2.19, LILAC, PORC, 0.49)
+		plume([Vector3(0,0,3.61),Vector3(0,-3.11,4.11),Vector3(1.47,-5.41+rise,6.31),
+			Vector3(3.61,-6.47+rise,7.91),Vector3(4.11,-8.11+rise,7.61),Vector3(2.91,-9.11+rise,7.81)],
+			[Vector2(3.11,2.71),Vector2(2.61,2.47),Vector2(2.11,2.44),Vector2(1.74,1.47),
+			Vector2(1.11,1.04),Vector2(.21,.31)],[PLUM,GRAPE,LILAC,LILAC,PANSY],PORC)
 		box(0.47, -4.06, 6.21, 1.31, 1.27, 1.21, GRAPE)
 		pop()
 	for i in 2:
@@ -525,7 +512,11 @@ func _jamlet(size: float, baby := false) -> void:
 	slab(0, 2.07 * p, 0, 15.86 * p, 3.83 * p, 15.09 * p, 3.51 * p, raspberry, SWEET)
 	slab(0, 6.38 * p, 0, 13.84 * p, 7.36 * p, 14.33 * p, 2.76 * p, raspberry, SWEET)
 	slab(0, 10.41 * p, 0, 12.91 * p, 3.56 * p, 12.61 * p, 2.17 * p, JAM, SWEET)
-	slab(0, 13.14 * p, 0, 9.91 * p, 2.71 * p, 10.06 * p, 2.01 * p, candy, SWEET)
+	push(Vector3(0,11.37*p,0))
+	casing(.0,1.97*p,6.41*p,5.41*p,2.41*p,candy,SWEET,10)
+	casing(1.87*p,3.11*p,5.47*p,2.11*p,2.11*p,candy,SWEET,10)
+	pop()
+	slab(0,13.14*p,0,6.41*p,2.71*p,6.41*p,1.21*p,RASPBERRY,SWEET)
 	for i in 12:
 		push(Vector3.ZERO, Vector3(0, 15 + 30 * i, 0))
 		box(0, 1.11 * p, 7.76 * p, 4.36 * p, 2.23 * p, 2.13 * p, candy, SWEET)
@@ -633,8 +624,9 @@ func _knight() -> void:
 		var angle := 26 - i * 15
 		push(Vector3(0, 18.66, -0.17), Vector3(angle, 0, 0))
 		box(0, 4.17, 0, 2.43, 1.41, 1.47, HONEY, BR)
-		box(0, 6.66, 0, 2.64, 4.16, 2.09, RED)
-		box(0, 8.66, 0, 3.14, 2.07, 2.54, SCARLET)
+		var h:=10.71-.19*absf(i-4)
+		plume([Vector3(0,4.,0),Vector3(0,7.41,-.61),Vector3(0,h,-2.91)],
+			[Vector2(2.11,1.47),Vector2(3.41,2.17),Vector2(2.41,.57)],[RED,SCARLET])
 		pop()
 
 func _spoon() -> void:

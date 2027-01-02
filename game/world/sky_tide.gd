@@ -1,13 +1,25 @@
 extends "res://world/airmail.gd"
 ## The original route still crosses two gaps in the back of the courier.
 
+var _lantern_room:Node3D
+var _shaft:MeshInstance3D
+var _paddles:Array[Node3D]=[]
+var _winch:Array[Node3D]=[]
+var _tow:Node3D
+var _pipe:Node3D
+
+func _portal(base:Vector3,yaw:float)->void:
+	_postal_gate(base+Vector3(-.237,0.,.074),yaw-.231,.801,true)
+
 func _draw(ground: Material) -> void:
 	terraces(ground,Color("65a344"),Color("b4d467"),Color("737eab"),INDIGO,.58)
 	_horizon()
 	_whale()
+	_promenade(false)
 	_station()
 	_light()
 	_shipyard()
+	_harbour()
 	for i in range(4,layout.props.size()):
 		var p := layout.props[i]
 		var base := Vector3(p.x,0,p.y)
@@ -37,7 +49,34 @@ func _station() -> void:
 	blocks.put(0,.316,0,4.42,.437,3.37,DEEP)
 	blocks.put(0,.557,0,4.45,.127,3.45,GOLD)
 	blocks.put(0,2.04,0,4.47,.197,3.45,NAVY)
-	blocks.put(0,2.18,0,4.36,.112,3.31,LEMON)
+	# A galleon sits on the sorting hall. Its keel flares at each end,
+	# with an open quarterdeck, skylights and a suspended captain's walk.
+	for j in 19:
+		var u:=(j-9)/9.
+		var z:=1.348-.741*pow(absf(u),3.)
+		var y:=2.147+.419*u*u
+		var x:=j*.261-2.349
+		blocks.put(x,y-.171,0.,.293,.621,2.*z,HAZEL)
+		blocks.put(x,y+.103,0.,.294,.157,2.*z+.126,NAVY)
+		blocks.put(x,y+.191,0.,.276,.084,2.*z+.173,GOLD)
+		blocks.put(x,y+.28,.0,.262,.116,2.*z,Color("bf6c3c").lightened(.052*(j%2)))
+		for s:float in [-1.,1.]:
+			blocks.put(x,y+.566,s*z,.294,.059,.077,LEMON)
+			if j%2==0:
+				blocks.put(x,y+.42,z*s,.074,.307,.07,NAVY)
+				blocks.put(x,y+.651,z*s,.081,.088,.086,BRIGHT)
+			filigree.frame=frame
+			filigree.put(x,y-.069,s*(z+.067),.144,.124,.096,BRASS)
+			filigree.put(x,y-.069,s*(z+.114),.076,.074,.036,BRIGHT)
+	filigree.frame=Transform3D.IDENTITY
+	_awning(Vector3(.0,2.04,1.658),1.122)
+	for side:float in [-1.,1.]:
+		blocks.beam(Vector3(side*1.97,1.96,1.616),Vector3(side*1.97,2.371,.811),.184,.224,BRASS)
+		lantern(Vector3(side*1.97,2.361,.884),.721)
+	blocks.put(-1.932,2.969,-.374,.927,.611,1.169,NAVY)
+	_window(Vector3(-1.933,3.069,.242),.627)
+	blocks.put(-1.96,3.383,-.37,1.116,.221,1.37,SCARLET)
+	blocks.put(-1.913,3.485,-.37,1.217,.106,1.414,LEMON)
 	for j in range(-3,4):
 		blocks.put(.674*j,1.244,1.584,.142,1.614,.192,AMBER)
 		blocks.put(.674*j,2.264,1.587,.177,.329,.173,GOLD)
@@ -48,9 +87,9 @@ func _station() -> void:
 		for j in range(-1,2):_window(Vector3(j*.913,1.206,.04),.948)
 		_awning(Vector3(0.,1.99,.0),1.41)
 	blocks.frame=frame
-	_rig(Vector3(-.114,2.22,0.),1.11,true)
-	_rig(Vector3(-1.672,2.235,-.326),.614,false)
-	_rig(Vector3(1.63,2.235,-.247),.736,false)
+	_rig(Vector3(-.114,2.399,.233),1.263,true)
+	_rig(Vector3(-1.839,2.951,-.326),.779,true)
+	_rig(Vector3(1.71,2.527,-.247),.883,true)
 	for s:float in [-1.,1.]:
 		blocks.beam(Vector3(.0,6.,0.),Vector3(2.004*s,2.14,1.46),.051,.053,LEMON)
 	blocks.frame=Transform3D.IDENTITY
@@ -63,11 +102,17 @@ func _station() -> void:
 		_window(Vector3(0.,1.314,1.227),.99)
 	blocks.frame=framing(observatory,.33)
 	_glass_dome(Vector3(0.,2.084,.0),1.31,SEA)
-	var cannon:=Transform3D(Basis(Vector3.UP,.51)*Basis(Vector3.RIGHT,-.39),Vector3(.31,2.94,.62))
-	blocks.frame=blocks.frame*cannon*Transform3D(Basis(Vector3.RIGHT,PI*.5),Vector3.ZERO)
+	var saved:=blocks
+	blocks=Voxels.new()
+	blocks.frame=Transform3D(Basis(Vector3.RIGHT,PI*.5),Vector3.ZERO)
 	disk(Vector3.UP*.653,.193,1.328,BRASS,8)
 	disk(Vector3.UP*1.31,.263,.276,LEMON,8)
 	disk(Vector3.UP*1.471,.156,.073,DEEP,8)
+	blocks.glow=.821
+	disk(Vector3.UP*1.521,.124,.073,Color("38f0ff"),12)
+	_pipe=blocks.attach(root,"Optical rangefinder",material)
+	_pipe.position=observatory+Vector3(.19,2.991,.219)
+	blocks=saved
 	blocks.frame=Transform3D.IDENTITY
 	grove(Vector3(-14.22,0.,-6.43),.707,[Color("de335e"),Color("ff7591"),Color("ffc0d0")],true)
 	accent(Vector3(-11.19,1.42,-1.521),1.841,2.913,LAMP,1)
@@ -104,6 +149,24 @@ func _light() -> void:
 	_letter(Vector3(.0,.887,1.181),.83,false)
 	blocks.frame=Transform3D.IDENTITY
 	accent(base+Vector3(0,4.461,.876),2.347,4.16,LAMP,1)
+	var optic:=Voxels.new()
+	for s:float in [-1.,1.]:
+		optic.put(.0,.0,.715*s,.667,.678,.11,BRASS)
+		optic.glow=3.17
+		optic.put(.0,.0,.811*s,.479,.481,.128,BRIGHT,Basis(Vector3.BACK,PI*.25))
+		optic.glow=0.
+	_lantern_room=optic.attach(root,"Daymark",material,false)
+	_lantern_room.position=base+Vector3.UP*4.518
+	_shaft=MeshInstance3D.new()
+	_lantern_room.add_child(_shaft)
+	_shaft.mesh=BoxMesh.new()
+	_shaft.scale=Vector3(2.991,2.083,6.778)
+	_shaft.position=Vector3.BACK*3.86
+	var beam:=ShaderMaterial.new()
+	beam.shader=preload("res://world/beacon.gdshader")
+	beam.set_shader_parameter("steps",8)
+	_shaft.material_override=beam
+	_shaft.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _shipyard()->void:
 	# The pulley and two dock winches sit outside the western edge. A low
@@ -115,10 +178,23 @@ func _shipyard()->void:
 		tube(Transform3D(Basis.IDENTITY,Vector3.UP*.761),1.263,.418,.171,BRASS,20)
 		tube(Transform3D(Basis.IDENTITY,Vector3.UP*.963),1.193,.148,.111,LEMON,20)
 		disk(Vector3.UP*.691,.48,.964,GOLD)
+		var hub:=Node3D.new()
+		hub.transform=blocks.frame
+		root.add_child(hub)
+		var saved:=blocks
+		blocks=Voxels.new()
 		for k in 12:
 			var axis:=Basis(Vector3.UP,k*TAU/12.)
 			blocks.box(axis*Vector3(.0,.728,.749),Vector3(.143,.257,.861),HONEY,axis)
-			blocks.box(axis*Vector3(.0,.894,1.249),Vector3(.184,.167,.257),GOLD,axis)
+			blocks.box(axis*Vector3(.0,1.026,1.182),Vector3(.184,.167,.257),GOLD,axis)
+			blocks.box(axis*Vector3(.0,1.104,.764),Vector3(.151,.178,.823),NAVY,axis)
+			blocks.box(axis*Vector3(.0,1.209,.817),Vector3(.091,.044,.581),BRIGHT,axis)
+			blocks.box(axis*Vector3(.0,1.244,1.17),Vector3(.131,.118,.136),GOLD,axis)
+		tube(Transform3D(Basis.IDENTITY,Vector3.UP*1.19),.86,.147,.111,AMBER,24)
+		blocks.glow=1.47
+		disk(Vector3.UP*1.256,.213,.191,Color("5be9ff"),8)
+		_paddles.append(blocks.attach(hub,"Tidewheel",material))
+		blocks=saved
 		blocks.frame=Transform3D.IDENTITY
 	_arch(Vector3(12.31,.0,-4.919),-.293,.618,true)
 	for p:Vector3 in [Vector3(-10.379,-1.172,-8.228),Vector3(12.941,-1.294,-8.162)]:
@@ -132,8 +208,16 @@ func _shipyard()->void:
 			var pose:=Basis(Vector3.BACK,a)
 			blocks.box(p,Vector3(.351,.517,1.123),HAZEL,pose)
 			blocks.box(p+Vector3.BACK*.521,Vector3(.191,.522,.157),LEMON,pose)
+			# A continuous paired handrail over a stepped load-bearing arch.
+			for side:float in [-1.,1.]:
+				var rail:=p+Vector3(.0,.691,side*.496)
+				blocks.box(rail,Vector3(.108,.553,.107),GOLD,Basis(Vector3.BACK,a))
+				if j%2==0:
+					blocks.box(rail-Vector3.UP*.207,Vector3(.089,.441,.083),BRASS)
 			if j in [0,14]:
 				blocks.put(p.x,p.y-1.446,p.z,.873,3.461,1.263,INDIGO)
+				blocks.put(p.x,p.y-.158,p.z,1.126,.277,1.381,AMBER)
+				blocks.put(p.x,p.y-.036,p.z,1.148,.086,1.464,LEMON)
 			if j%3==1:
 				blocks.put(p.x,p.y+.362,p.z,.129,.742,.149,BRASS)
 				lantern(p+Vector3.UP*.707,.646)
@@ -145,7 +229,7 @@ func _rapids()->void:
 	water.shader=COAT
 	_flows.append(water)
 	for edge:Vector3 in [Vector3(-14.11,.0,6.338),Vector3(-11.541,.0,6.76),Vector3(-4.859,.0,8.223),Vector3(.157,-.462,6.718),Vector3(5.13,.0,8.164)]:
-		var shift:=maxf(.0,_section(edge.x).z-edge.z)
+		edge.z=maxf(edge.z,maxf(_section(edge.x).z,7.623-.017*edge.x*edge.x)+.281)
 		disk(edge+Vector3.UP*.053,.537,.181,Color("227bc0"))
 		disk(edge+Vector3.UP*.137,.472,.067,Color("42cae1"))
 		for i in 6:
@@ -155,13 +239,15 @@ func _rapids()->void:
 			var last:=Vector3(x,.167+edge.y,edge.z-.201)
 			for j in 7:
 				var u:=(1.+j)/7.
-				var pos:=Vector3(x+.041*sin(u*11.+phase*9.),.151+edge.y-drop*u*u,edge.z+shift+.217+.739*u+.091*phase)
+				var pos:=Vector3(x+.041*sin(u*11.+phase*9.),.151+edge.y-drop*u*u,edge.z+.217+.739*u+.091*phase)
 				var tint:=Color("1c8ce2").lerp(Color("91ebff"),.46+.421*sin(i*2.638))
 				stream.beam(last,pos,.139,.131,tint)
 				last=pos
+			stream.sway=6.
 			for k in 4:
 				var p:=last+Vector3(.211*cos(k*2.481),rng.randf()*.386,.266*sin(k*2.486))
-				stream.box(p,Vector3.ONE*(.131+.156*rng.randf()),CLOUD)
+				stream.box(p,Vector3.ONE*(.088+.112*rng.randf()),CLOUD)
+			stream.sway=3.
 		if absf(edge.x)<.8:continue
 		for s:float in [-1.,1.]:
 			_coral(edge+Vector3(s*.562,-.113,-.066),.889+.447*rng.randf(),CORAL if s<.0 else DAWN)
@@ -185,8 +271,74 @@ func _school()->void:
 
 func animate(t:float)->void:
 	super.animate(t)
+	_lantern_room.rotation.y=1.413+1.046*sin(t*.74)
+	_pipe.rotation=Vector3(-.343-.214*cos(t*.833),.346+.622*sin(t*.372),.0)
+	for j in _paddles.size():
+		_paddles[j].rotation.y=(-1. if j==0 else 1.)*(.73*t+.181*sin(t*1.421))
+	var lift:=fposmod(.135*t,1.)
+	var u:=smoothstep(.06,.414,lift)-smoothstep(.551,.944,lift)
+	var h:=.35+.98*u
+	_tow.position=Vector3(-5.476,1.19+h,-9.921)
+	for j in 2:
+		_winch[j].position=Vector3(-5.476+.354*(j*2.-1.),2.494+.5*h,-9.921)
+		_winch[j].scale.y=2.038-h
 	for i in shoals.size():
 		var phase:=.468*t+i*2.411
 		var path:=Vector3(-16.961+13.343*i,-3.16-3.76*sin(i*1.414),8.17+2.611*i)
 		shoals[i].position=path+Vector3(2.171*sin(phase),.531*cos(phase*1.216),.731*sin(phase*1.618))
 		shoals[i].rotation=Vector3(.118*sin(t*1.193+i),.108*sin(t*1.541+i),.141*sin(phase*1.77+i))
+
+func set_quality(q:int)->void:
+	super.set_quality(q)
+	if _shaft:_shaft.visible=q>0
+
+func _harbour()->void:
+	# Carry the two arch bridges into a stone breakwater. The crane
+	# and the dome stand on this outboard quay beyond the grassy pads.
+	for j in 31:
+		var x:=-9.89+j*.721
+		var z:=-8.378+.249*cos(.481*x)+.13*absf(x*.491)
+		var pier:=(x<6.757 and x>1.912) or absf(x+5.517)<3.348 or x>10.811
+		var wall:=Color("3c386b") if j%3 else Color("383363")
+		var drop:=2.211+.41*sin(j*1.135)
+		var y:=.033 if pier else -1.241
+		blocks.put(x,y-.5*drop,z,.753,drop,2.621,wall)
+		blocks.put(x,y-.045,z,.759,.171,2.716,Color("927783") if pier else Color("187eab"))
+		for s:float in [-1.,1.]:
+			blocks.put(x,y-.249,z+s*1.26,.754,.153,.237,LEMON)
+			blocks.put(x,y-.713,z+s*1.33,.613,.678,.19,NAVY)
+			if j%2:blocks.put(x,y-.706,z+s*1.419,.13,.647,.152,GOLD)
+			if not pier:continue
+			blocks.put(x,y+.161,z+s*.933,.131,.441,.129,BRASS)
+			blocks.put(x,y+.319,z+s*.937,.787,.087,.118,LEMON)
+		if pier and j%4==1:lantern(Vector3(x,y+.279,z-.931),.707)
+	_awning_store(Vector3(4.849,.0,-8.643),-.166,.811,SCARLET)
+	_awning_store(Vector3(-7.516,.0,-8.11),.214,.88,Color("ad353e"))
+	_sakura(Vector3(-7.861,.0,-8.92),.621,1.)
+	_sakura(Vector3(11.831,.0,-8.273),.611,-1.)
+	_belvedere(Vector3(-2.369,.0,-8.443),.524,SEA)
+	# A twin-chain parcel hoist. The drum, chains and basket share the
+	# same height function, with a dwell at each landing.
+	for s:float in [-1.,1.]:
+		var foot:=Vector3(-5.476+.725*s,.0,-8.777)
+		var top:=foot+Vector3.UP*3.629
+		blocks.beam(foot,top,.179,.166,WOOD)
+		blocks.beam(top-Vector3.UP*1.112,top+Vector3.FORWARD*1.246,.117,.111,AMBER)
+		blocks.beam(top,top+Vector3.FORWARD*1.332,.16,.193,HAZEL)
+		blocks.box(foot+Vector3.UP*.416,Vector3(.461,.963,.481),NAVY)
+		blocks.box(foot+Vector3.UP*.889,Vector3(.467,.202,.464),GOLD)
+		blocks.box(top+Vector3.FORWARD*1.19,Vector3(.291,.38,.38),LEMON,Basis(Vector3.RIGHT,.785))
+		var wire:=Voxels.new()
+		wire.box(Vector3.ZERO,Vector3(.063,1.,.064),BRASS)
+		_winch.append(wire.attach(root,"Parcel fall",material,false))
+	blocks.put(-5.476,3.513,-9.921,1.576,.176,.166,NAVY)
+	blocks.put(-5.476,3.63,-8.777,1.772,.139,.181,AMBER)
+	_pennant(Vector3(-4.756,3.764,-8.776),.776)
+	var fixed:=blocks
+	blocks=Voxels.new()
+	crate(Vector3(.0,-.4,.0),.723,.03)
+	_letter(Vector3(.0,.016,.376),.442,false)
+	blocks.put(.0,-.416,.0,1.017,.137,.923,NAVY)
+	blocks.put(.0,-.517,.0,.961,.081,.87,LEMON)
+	_tow=blocks.attach(root,"Suspended mail",material)
+	blocks=fixed

@@ -90,10 +90,12 @@ func status(e:Dictionary)->void:
 			var hue:Color=fx.ICE if e.source_skin==6 else fx.GOLD if e.source_skin==9 else fx.MINT
 			fx._box(p+side*.33*size,side*.57+Vector3.UP*1.27,Vector3.ONE*.107*size,hue,.41,9,1.51)
 	if e.has("shield_break"):
-		fx._halo(p,.91*size,fx.ICE,.214,17,1.41)
+		fx._halo(p,1.04*size,fx.ICE,.307,23,1.13)
+		if fx.quality>=2:
+			fx._halo(p,.47*size,fx.WHITE,.141,17,.88)
 		var n:int=maxi(3,fx._rate(6))
 		for j in n:
-			var ray:Vector3=fx._angle(TAU*j/n)
+			var ray:Vector3=fx._angle(TAU*j/n+e.id*2.4)
 			var velocity:=ray*2.28+Vector3.UP*(.91+float(j%3)*.67)
 			fx._box(p+ray*.32*size,velocity,Vector3(.094,.194,.061)*size,fx.ICE if j%2 else fx.BLUE,.314,0)
 		fx.voice("crack",2,p,1.38,-2.4)
@@ -233,6 +235,8 @@ func pulse(e:Dictionary) -> void:
 	fx._halo(p,e.radius*1.1,c,.62,0,.91)
 	if e.kind=="boss":
 		strikes[e.id]=[fx.clock+LANDING[e.skin],e.skin]
+		if fx.quality>0:
+			fx._halo(p,e.radius,c,LANDING[e.skin],24,.93)
 		if e.skin==7:_sortie(e)
 		fx._halo(p,e.radius*1.18,c,.83,GLYPH[e.skin],1.37)
 		_curl(p,c,15,e.radius,.65,.64)

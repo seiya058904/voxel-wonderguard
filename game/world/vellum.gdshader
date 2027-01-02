@@ -26,8 +26,15 @@ void fragment() {
 		float field = sin(uv.x*0.862 + sin(uv.y*1.163)) + sin(uv.y*1.217 - 0.73*cos(uv.x*1.187));
 		float band = abs(fract(1.91 * field + 0.41*sin(uv.x*3.71+uv.y))-0.5);
 		float contour = (1.0-smoothstep(0.021,0.096,band)) * smoothstep(0.42,1.41,abs(field));
-		ink *= 1.0 - contour * vec3(0.057,0.093,0.107);
+		ink *= 1.0 - contour * vec3(0.089,0.138,0.167);
 	}
+	// Shadows gather where the pages meet the binding and underneath the
+	// cut paper forest. Thumb wear picks out the raised fore-edge.
+	float gutter = 1.-smoothstep(.713,2.358,abs(pos.x+.46*cos(pos.z*1.148)));
+	float hem = max(smoothstep(11.87,14.561,abs(pos.x)),smoothstep(6.539,8.736,abs(pos.z)));
+	float emboss = pow(abs(cos(pos.y*29.71+pos.x*.543)),6.)*(1.-horizontal);
+	ink*=1.-vec3(.116,.284,.367)*(hem*.719+gutter*.741+emboss*.547);
+	if (horizontal>.96) ink*=.962+.059*cos(pos.x*.439)+.036*weave;
 	ALBEDO = ink;
 	EMISSION = ink * vec3(0.39,0.248,0.094) * (1.0-0.811*horizontal);
 	ROUGHNESS = 0.871;

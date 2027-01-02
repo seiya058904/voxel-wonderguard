@@ -36,12 +36,26 @@ static func tower(point: Vector3, socket: Vector4, data: Color) -> Vector3:
 			point = _x(point, pivot, -.08 * force)
 		J.FLOAT:
 			offset.y += .048 * sin(4.0 * t + pivot.z * 7.0) + charge * .08
+		J.CLOCK, J.CLOCK_BACK:
+			var speed := 1. if part == J.CLOCK else -1.
+			var drive := Basis(Vector3.RIGHT,-.38397)
+			point = pivot + drive * (Basis(Vector3.BACK, speed*(t*.53+kick*.13)) * (drive.transposed() * (point-pivot)))
 		J.ROTOR:
 			point = _z(point, pivot, t * .27 + .69 * charge + kick * 1.18)
 			offset.z -= .094 * kick
 		J.SWORD:
 			point = _y(point, pivot, t * .96 + kick * .32)
 			offset.y += .083 * sin(t * 3.0 + pivot.y * 8.63) + .10 * charge
+		J.VULPINE_CRYSTAL:
+			var neck := Vector3(0.,1.68,.05)
+			point = _z(point,pivot,.19*breath + .67*charge - .91*kick)
+			point = _x(point,neck,.039*breath + .18*charge - .21*kick)
+			point = _y(point,neck,sin(1.61*t)*.14*(1.-maxf(charge,kick)))
+		J.STORM_STONE:
+			var glide:=sin(t*2.69)
+			point=_y(point,pivot,1.4*t)
+			point=_x(point,Vector3(0.,1.68,0.),.088*glide-.143*kick)
+			offset.y+=glide*.089+.144*charge+.037*breath
 		J.CRYSTAL:
 			offset.y += .064 * breath
 			point = _z(point, pivot, .44 * t + .19 * kick)
@@ -52,6 +66,10 @@ static func tower(point: Vector3, socket: Vector4, data: Color) -> Vector3:
 		J.STAFF:
 			point = _z(point, pivot, .09 * cos(t * 2.56) - .17 * kick)
 			point = _x(point, pivot, .08 * sin(t * 2.56) + .23 * kick - .16 * charge)
+		J.SUSHI:
+			point = _z(point,pivot,2.23*t+1.21*kick)
+			offset.y += .068 * sin(4.31*t+pivot.x*2.08)
+			offset.z += .091 * kick
 		J.CHOP:
 			var side := signf(pivot.x)
 			var pulse := kick if second == (side > 0.) else .23 * kick
@@ -63,19 +81,25 @@ static func tower(point: Vector3, socket: Vector4, data: Color) -> Vector3:
 			offset.y += .031 * cos(4.1 * t) + charge * .037
 		J.ORRERY:
 			point = _z(point, Vector3(.31, .88, 0.), .034 * sin(2.11 * t) + .137 * charge - .19 * kick)
-		J.SCHOLAR:
+		J.SCHOLAR, J.BOOK_HAND:
+			if part == J.BOOK_HAND:
+				point = _y(point,pivot,-.29*kick)
+				point = _z(point,pivot,.083*breath+.32*charge-.43*kick)
 			var trot := sin(4.67 * t)
 			point = _z(point, Vector3(.0, .51, .0), .064 * trot + .116 * kick)
 			offset.y += .061 * absf(trot)
-		J.SHEEP:
+		J.SHEEP, J.RAM_BELL:
 			var beat := sin(2.67 * t)
+			if part == J.RAM_BELL:
+				point = _x(point,pivot,.17*beat+.37*kick-.18*charge)
+				point = _z(point,pivot,.16*sin(4.93*t+.71)+.24*kick)
 			point = _x(point, Vector3(.0, 1.16, .0), .061 * beat + .16 * charge - .14 * kick)
 			offset.y += .086 * beat + .057 * charge + .136 * kick
-		J.BEAK:
+		J.BEAK, J.HUM:
 			var flight := t * 4.7
 			point = _x(point, Vector3(.0, 1.23, .17), .042 * sin(flight) + .041 * charge - .061 * kick)
 			offset.y += .063 * sin(flight) + .063 * charge
-			offset.z += .039 * cos(flight) - .147 * kick
+			offset.z += .039 * cos(flight) - (.147 if part==J.BEAK else .107)*kick
 		J.BAMBOO:
 			var inhale := t * 2.41
 			var drift := sin(t * 2.87 + pivot.x * 3.41 + pivot.y * 1.31)
@@ -91,7 +115,7 @@ static func tower(point: Vector3, socket: Vector4, data: Color) -> Vector3:
 			offset.z += .16 * kick - .183 * charge - .141 * sin(kick * PI)
 		J.ACORN:
 			offset += Vector3(-.051, .03, .041) * charge + Vector3(.073, .069, .142) * kick
-			offset.y += .033 * sin(t * 2.73)
+			offset.y += .053 * sin(t * 2.73)
 		J.NIXIE_GEM:
 			var flight := Vector3(.0, 1.68, .0)
 			point = _x(point, pivot, .083 * sin(3.44 * t) - .29 * charge + .53 * kick)
@@ -190,8 +214,11 @@ static func tower(point: Vector3, socket: Vector4, data: Color) -> Vector3:
 		J.STAMEN:
 			offset.y += .061 * breath + .113 * charge + .091 * kick
 			point = _y(point, pivot, 1.6 * t + .63 * kick)
-		J.HULL:
+		J.HULL, J.CALF:
 			offset += Vector3(0., .096 * sin(t * 3.7) + .093 * charge, .036 * cos(t * 3.7) - .154 * kick)
+			if part==J.CALF:
+				var wake:=3.13*t+1.17*signf(pivot.x)
+				offset+=Vector3(.06*sin(wake),.118*cos(wake),.17*sin(wake))
 		J.PENDULUM:
 			point = _x(point, pivot, .11 * sin(t * 2.71 + pivot.z * 4.9) + .19 * charge)
 			point = _z(point, pivot, .18 * sin(3.3 * t + pivot.x * 4.8) - .41 * kick)

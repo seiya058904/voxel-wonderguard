@@ -176,8 +176,9 @@ func _festival_sky(host: Node3D) -> void:
 		Vector4(-13.139,-.714,-10.514,1.314),Vector4(-10.119,-3.63,-18.256,.963),
 		Vector4(-6.703,-.81,-16.994,.894),Vector4(-2.784,-2.393,-22.37,.756),
 		Vector4(12.184,-5.023,-19.668,1.149),Vector4(20.443,-4.993,-9.361,.781),
-		Vector4(11.693,-7.014,5.911,1.267),Vector4(12.692,-7.638,6.191,.947),
-		Vector4(9.062,-6.856,8.714,1.069),Vector4(-19.877,-6.694,8.817,.763)
+		Vector4(11.193,-6.419,5.927,1.567),Vector4(12.359,-7.471,6.191,1.148),
+		Vector4(6.062,-8.849,8.714,1.249),Vector4(-19.877,-6.694,8.817,.963),
+		Vector4(17.641,-6.387,7.419,1.091),Vector4(2.717,-9.247,7.446,.86)
 	]:
 		var axis := Basis(Vector3.UP,PI if lamp.x>0 else .0)*Basis(Vector3.BACK,.074+.148*sin(lamp.x))
 		shoal.frame = Transform3D(axis.scaled(Vector3.ONE*lamp.w),Vector3(lamp.x,lamp.y,lamp.z))
@@ -189,6 +190,10 @@ func _festival_sky(host: Node3D) -> void:
 			var c := Color("f57339") if j in [1,2,3,7,8,9,10,11] else Color("fff0d3")
 			shoal.sway = u
 			shoal.put(x,0,0,.079,h,.071+h*.5,c)
+			if j>1 and j<11:
+				shoal.put(x,h*.431,.0,.08,h*.239,h*.562,Color("fde1bf") if j%5==1 else Color("ec3b27"))
+				if j>=4 and j<9:
+					shoal.put(x,h*.684,.0,.08,.051+(j-4)*.019,.029,Color("ffcfa6"))
 			shoal.put(x,-h*.331,0,.076,h*.317,.069+h*.499,Color("fff8eb"))
 		shoal.sway = .196
 		for side: float in [-1.0,1.0]:
@@ -196,7 +201,17 @@ func _festival_sky(host: Node3D) -> void:
 			shoal.put(-.482,.062,.16*side,.032,.029,.016,Color.WHITE)
 			shoal.put(-.262,-.023,.158*side,.231,.047,.184,Color("f6724b"),Basis(Vector3.UP,side*.413))
 			shoal.sway = 1.0
-			shoal.put(.491,side*.076,0,.257,.118,.069,Color("ea6645"),Basis(Vector3.BACK,.447*side))
+			for j in 7:
+				var u:=j/6.
+				var h:=.097+.073*sin(PI*u)-.064*u
+				var y:=.043+.224*u*u
+				var tilt:=Basis(Vector3.BACK,(.351+u*.561)*side)
+				shoal.put(.414+j*.058,side*y,0,.099,h,.052,Color("ee502e") if j<5 else Color("fff3db"),tilt)
+				shoal.put(.414+j*.058,side*(y+h*.476),0,.09,.038,.039,Color("ffd1a7"),tilt)
+			for j in 5:
+				shoal.sway=.41+j*.07
+				shoal.put(-.243+.063*j,-.057-.019*j,side*(.162+.051*j),.136,.043,.117,
+					Color("f8532c") if j<3 else Color("fff2d9"),Basis(Vector3.UP,-.511*side))
 			shoal.sway = .196
 	_flight_mat = ShaderMaterial.new()
 	_flight_mat.shader = preload("res://world/floating.gdshader")
@@ -257,25 +272,25 @@ func _polar() -> void:
 		Vector4(7.144,-11.79,1.873,1.386),Vector4(9.465,-11.527,1.819,1.767),
 		Vector4(12.813,-10.897,2.534,1.932),Vector4(15.756,-9.294,2.97,2.732),
 		Vector4(18.566,-6.364,1.816,2.014),Vector4(18.81,-3.456,1.697,1.776),
-		Vector4(20.134,5.228,2.187,2.174),Vector4(17.771,11.334,1.87,1.062),
-		Vector4(10.818,14.85,1.81,1.238),Vector4(7.18,15.71,2.468,1.773),
-		Vector4(-5.49,15.367,2.618,1.66),Vector4(-9.673,15.26,2.57,1.587),
-		Vector4(-15.466,12.856,1.973,1.227),Vector4(-18.739,8.75,2.486,2.43)
+		Vector4(20.134,5.228,2.187,2.174),Vector4(19.871,14.634,1.644,.894),
+		Vector4(16.818,18.85,1.81,1.238),Vector4(8.18,20.71,2.468,1.273),
+		Vector4(-5.49,20.367,2.618,1.16),Vector4(-10.673,20.26,2.57,1.487),
+		Vector4(-18.466,15.856,1.973,.976),Vector4(-20.739,8.75,1.883,1.97)
 	]:
 		_glacier(peak)
 	_isles.frame = Transform3D.IDENTITY
 	for point in [Vector2(-6.949,-10.786),Vector2(6.118,-11.127), Vector2(8.131,-10.731),
-		Vector2(16.493,-5.57),Vector2(-15.968,-3.47),Vector2(-14.532,12.876)]:
+		Vector2(16.493,-5.57),Vector2(-15.968,-3.47)]:
 		_hamlet(point)
 	for i in 647:
 		var x := rng.randf_range(-21.5,21.5)
 		var z := rng.randf_range(-15.5,17.7)
-		if absf(x) < 9.34 and absf(z) < 6.412 and rng.randf() < 0.65:
+		if absf(x) < 13.34 and absf(z) < 7.871 and rng.randf() < .714:
 			continue
 		_air.sway = 6.0
 		_air.gradient = rng.randf()
 		var p := Vector3(x, rng.randf_range(4.67,6.1),z)
-		_air.box(p,Vector3.ONE * rng.randf_range(0.027,0.068),Color("d9edff"))
+		_air.box(p,Vector3.ONE*rng.randf_range(.017,.044),Color("d9edff"))
 
 func _glacier(peak: Vector4) -> void:
 	_isles.frame = Transform3D(Basis(Vector3.UP,rng.randf_range(-0.216,0.21)),Vector3(peak.x,Layout.SEA,peak.y))

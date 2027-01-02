@@ -70,7 +70,7 @@ jobs:
           godot --headless --path game --export-release Web ../build/web/index.html |& tee evidence/web.log
           if grep -E '^(SCRIPT )?ERROR:' evidence/*.log; then exit 1; fi
           for log in evidence/windows.log evidence/web.log; do
-            for map in {0..15}; do grep -Fq "res://baked/v21_isle$map.scn" "$log"; done
+            for map in {0..15}; do grep -Fq "res://baked/v22_isle$map.scn" "$log"; done
             if grep -F 'res://qa/' "$log"; then exit 1; fi
           done
           if grep -E 'res://(audio/.*[.]ogg|ui/lineup_.*[.]png)' evidence/web.log; then exit 1; fi

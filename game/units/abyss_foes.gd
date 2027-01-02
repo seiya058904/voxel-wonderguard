@@ -97,9 +97,12 @@ func _torpedo() -> void:
 		link(Vector3(s*3.91,1.11,10.11),Vector3(s*3.71,-.97,10.11),1.31,1.17,MILK,CERAMIC)
 		box(s*3.61,-1.41,10.11,.74,1.11,.71,IVORY,CERAMIC)
 		joint(A.FLUKE,Vector3(s*4.61,-3.17,-2.11))
-		strip([Vector3(s*4.41,-3.11,-2.11),Vector3(s*6.71,-4.11,-3.47),
-			Vector3(s*8.41,-4.71,-6.47)],2.11,1.11,TANGERINE,ENAMEL,.61)
-		link(Vector3(s*4.11,-4.11,-1.47),Vector3(s*7.47,-4.71,-6.47),1.67,.91,SUN,BR)
+		var keel:=Vector3(s*4.11,-3.11,-1.47)
+		var tip:=Vector3(s*9.41,-4.71,-8.16)
+		var chine:=Vector3(s*8.18,-4.11,-3.72)
+		panel(keel,chine,tip,Vector3(s*4.53,-3.94,-6.26),.83,TANGERINE,ENAMEL)
+		wedge(keel,chine,Vector2(1.74,1.41),Vector2(1.07,.97),SUN,BR)
+		wedge(chine,tip,Vector2(1.06,.97),Vector2(.37,.27),MILK,CERAMIC)
 		joint(A.TORPEDO)
 	for j in range(-1,2):
 		box(j*1.77,.17,10.11,1.41,1.11,1.01,MILK,CERAMIC)
@@ -188,9 +191,11 @@ func _lionfish() -> void:
 	pop()
 
 func _swept_fin(s:float) -> void:
-	# Six hinged rays, with two layers of stepped ruby membrane on each side.
+	# A scalloped membrane joins adjacent ribs without closing the fin tips.
 	var shoulder:=Vector3(5.91*s,-.61,3.11)
 	joint(A.FIN,shoulder)
+	var inner:=shoulder
+	var outer:=shoulder
 	for i in 6:
 		var a:=deg_to_rad(-16.+i*16.41)
 		var r:=9.11+sin(i*PI/5.)*1.91
@@ -200,12 +205,13 @@ func _swept_fin(s:float) -> void:
 		var end:=shoulder+line*r+Vector3(.0,1.31,-3.71)
 		link(shoulder,p,1.04,1.04,IVORY,CERAMIC)
 		link(p,q,1.41,1.41,CARNELIAN,GLASS)
-		link(q,end,1.04,1.04,CORAL,LIT)
-		link(end,end+Vector3(.61*s,.31,-1.41),.71,.71,LIGHT,CERAMIC)
-		if i==5: continue
-		var tangent:=Vector3(-sin(a)*s,-cos(a),-.04)
-		link(p+tangent*.61,q+tangent*.91,.91,2.14,OXIDE,GLASS)
-		link(q+tangent*.91,end+tangent*1.21,.71,2.41,FUCHSIA,GLOW)
+		wedge(q,end+Vector3(.61*s,.31,-1.41),Vector2(1.38,1.04),Vector2(.19,.21),LIGHT,CERAMIC)
+		var edge:=q.lerp(end,.47 if i%2 else .86)
+		if i:
+			panel(inner,p,edge,outer,.39,CARNELIAN if i%2 else OXIDE,GLASS)
+			wedge(outer,edge,Vector2(.57,.48),Vector2(.34,.41),CORAL,GLOW)
+		inner=p
+		outer=edge
 		link(p+Vector3(.0,.0,.71),q+Vector3(.0,.0,.74),.61,.61,PEACH,GLASS)
 		link(q+Vector3(.0,.0,.74),end+Vector3(.0,.0,.41),.41,.41,BLUSH,GLASS)
 
@@ -217,7 +223,7 @@ func _dorsal() -> void:
 		var crest:=near+Vector3(.0,9.77,-5.11)*scale
 		var end:=near+Vector3(.0,11.41,-9.11)*scale
 		joint(A.DORSAL,near)
-		strip([near,mid,crest,end],1.41,1.47,CARNELIAN,GLASS,.51)
+		plume([near,mid,crest,end],[Vector2(2.84,2.11),Vector2(3.01,1.66),Vector2(2.16,1.23),Vector2(.31,.29)],[OXIDE,CARNELIAN,CORAL],GLASS,Vector3.RIGHT)
 		link(near,mid,1.67,1.61,IVORY,ENAMEL)
 		link(mid,crest,1.11,1.11,CORAL,GLASS)
 		link(crest,end,1.11,.97,BLUSH,LIT)
@@ -326,9 +332,13 @@ func _periscope() -> void:
 	box(.0,2.11,.0,2.71,5.41,2.71,CARNELIAN,ENAMEL)
 	mask(.0,4.61,.71,4.74,4.71,6.71,1.11,OXIDE,ENAMEL)
 	mask(.0,4.61,3.11,5.11,5.11,2.41,1.27,SCARLET,ENAMEL)
-	mask(.0,4.61,4.41,3.77,3.77,1.61,.91,WINE,FE)
-	mask(.0,4.61,5.11,2.87,2.87,1.41,.71,YELLOW,LIT)
-	box(.0,4.61,5.81,1.41,1.41,.67,GLINT,HOT)
+	push(Vector3(0,4.61,4.19),Vector3(90.,0.,0.))
+	casing(0.,3.63,1.94,2.81,.41,WINE,FE,10)
+	pop()
+	ring(0,4.61,7.54,2.57,.55,.96,SUN,BR,12)
+	mask(0,4.61,7.11,4.29,4.29,.69,.96,BRIGHT,GLASS)
+	mask(0,4.61,7.56,2.91,2.91,.63,.71,TIDE,GLOW)
+	box(-.63,5.21,7.92,1.16,.71,.41,GLINT,LIT)
 	pop()
 
 func _helmsman() -> void:
@@ -390,11 +400,10 @@ func _bellwolf() -> void:
 	_lunar_mask()
 
 func _lock(points:Array[Vector3],r:float,tint:Color,edge:Color) -> void:
-	strip(points,r*1.67,r*1.61,tint,FUR,.29)
+	plume(points,[Vector2(1.87,1.64)*r,Vector2(2.14,1.79)*r,Vector2(1.46,1.31)*r,Vector2(.21,.24)*r],[tint,tint,edge],FUR,Vector3.RIGHT)
 	var crest:Array[Vector3]=[]
-	for i in points.size():
-		crest.append(points[i]+Vector3(.0,(1.-i*.23)*r*.61,.0))
-	strip(crest,r,r*.67,edge,FUR,.31)
+	for i in points.size(): crest.append(points[i]+Vector3.UP*r*[.71,.94,.73,.06][i])
+	plume(crest,[Vector2(.42,.94)*r,Vector2(.51,1.11)*r,Vector2(.41,.79)*r,Vector2(.21,.18)*r],[edge],FUR,Vector3.RIGHT)
 
 func _chest_tuft(s:float) -> void:
 	var p:=Vector3(s*4.11,14.11,5.71)
@@ -567,8 +576,10 @@ func _bun(p:Vector3) -> void:
 	push(p)
 	slab(.0,.0,.0,3.71,2.41,3.71,.77,IVORY,CERAMIC)
 	slab(.0,1.11,.0,2.91,1.41,2.91,.67,MILK,CERAMIC)
-	for i in range(-1,2):
-		box(i*.74,1.94,.0,.71,1.11,2.11,MILK,CERAMIC,Vector3(.0,.0,i*21))
+	for i in 6:
+		push(Vector3.ZERO,Vector3(0,60.*i,0))
+		wedge(Vector3(0,.53,1.41),Vector3(.31,2.47,.19),Vector2(1.62,1.07),Vector2(.37,.64),MILK if i%2 else IVORY,CERAMIC,Vector3.BACK)
+		pop()
 	box(.0,2.41,.0,.87,.77,1.31,Color("5f9634"))
 	box(1.11,-.91,1.41,2.14,1.71,1.41,Color("659431"),FUR,Vector3(0,0,27))
 	pop()
@@ -681,10 +692,12 @@ func _lantern(p:Vector3,r:float,glow:Color) -> void:
 	push(p)
 	box(.0,r*1.47,.0,r*.71,r*.77,r*.71,EMERALD,GLASS,Vector3(0,0,45))
 	box(.0,r,.0,r*1.41,r*.44,r*1.41,GOLD,BR)
-	slab(.0,.0,.0,r*1.94,r*1.71,r*1.94,r*.49,glow,Finish.TOFFEE)
+	for j in [-1,1]:
+		taper(0,j*.46*r,0,Vector2.ONE*r*(2.07 if j>0 else 1.32),Vector2.ONE*r*(1.32 if j>0 else 2.07),.93*r,glow,Finish.TOFFEE,Vector3(0,45,0))
 	for i in 4:
 		push(Vector3.ZERO,Vector3(.0,90*i,.0))
-		box(.0,.0,r*.97,r*.81,r*1.41,r*.21,YELLOW,HOT)
+		plume([Vector3(0,-.94,.91)*r,Vector3(0,0,1.46)*r,Vector3(0,.94,.91)*r],[Vector2(.25,.27)*r,Vector2(.36,.32)*r,Vector2(.24,.27)*r],[GOLD],BR)
+		box(.0,.0,1.66*r,.41*r,.42*r,.31*r,YELLOW,HOT,Vector3(0,0,45))
 		pop()
 	box(.0,-r,.0,r*1.41,r*.41,r*1.41,GOLD,BR)
 	box(.0,-r*1.67,.0,r*.31,r*1.04,r*.31,JADE,GLOW)
@@ -697,7 +710,7 @@ func _festival_tentacle(i:int) -> void:
 	var q:=Vector3(.71,10.41,8.11+out*.74)
 	var end:=Vector3(1.47,7.67+(i%3)*.81,8.31+out)
 	joint(A.TENTACLE,anchor)
-	strip([anchor,p,q,end],2.67,2.71,AMETHYST,GLASS,.41)
+	plume([anchor,p,q,end],[Vector2(3.15,3.33),Vector2(2.76,2.91),Vector2(2.19,2.11),Vector2(1.39,1.21)],[GRAPE,AMETHYST,SKY],GLASS,Vector3.RIGHT)
 	strip([anchor+Vector3(1.11,.0,.41),p+Vector3(.91,.0,.47),
 		q+Vector3(.71,.0,.41),end+Vector3(.41,.0,.31)],.74,.91,TIDE,GLASS,.51)
 	strip([anchor+Vector3(-.91,.0,.91),p+Vector3(-.74,.0,.61),

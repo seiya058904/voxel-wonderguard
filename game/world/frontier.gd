@@ -214,9 +214,6 @@ func _meadow_lip(p: Vector3,n: Vector3,tint: Color,road2: float) -> void:
 		if j%2: filigree.box(q+Vector3.UP*.123,Vector3(.116,.054,.114),Color("fff7f3"))
 	filigree.sway = 0.
 
-func framing(p: Vector3, yaw: float, scale: float = 1.) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP,yaw).scaled(Vector3.ONE*scale),p)
-
 func villages() -> void:
 	var points := [
 		Vector4(-17.7,-3.63,-15.56,.93),Vector4(-.73,-2.48,-15.16,.84),

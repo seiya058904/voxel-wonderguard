@@ -78,6 +78,111 @@ func box(x: float, y: float, z: float, w: float, h: float, d: float,
 		rotation *= Basis.from_euler(degrees * (PI / 180.0))
 	_cuboid(_frame * Vector3(x, y, z), Vector3(w, h, d), color, finish, rotation)
 
+## A tapered voxel between two rectangular cuts. It retains all six flat
+## faces, the original joint, fracture centre and both index streams. Face
+## normals and the tangent frame follow the slope, including on a turned part.
+func taper(x: float, y: float, z: float, bottom: Vector2, top: Vector2, height: float,
+		color: Color, finish := Finish.LACQUER, degrees := Vector3.ZERO) -> void:
+	var rotation := _frame.basis
+	if degrees != Vector3.ZERO:
+		rotation *= Basis.from_euler(degrees * (PI / 180.0))
+	var center := _frame * Vector3(x, y, z)
+	var half := rotation.y * (.5 * height)
+	_cut(center-half, center+half, bottom, top, rotation, rotation, color, finish)
+
+## Loft contiguous tapered segments along a horn, feather, tail or lock of
+## hair. Two neighbouring cuts share the very same section in the bend.
+## The guide controls the roll; keep it away from the direction of travel.
+func plume(points: Array[Vector3], sections: Array[Vector2], colors: Array[Color],
+		finish := Finish.LACQUER, guide := Vector3.BACK) -> void:
+	assert(points.size() == sections.size() and not colors.is_empty())
+	var prior := Basis.IDENTITY
+	for i in points.size():
+		var prev := maxi(0, i-1)
+		var next := mini(points.size()-1, i+1)
+		var axis := (points[prev].direction_to(points[i]) + points[i].direction_to(points[next])).normalized()
+		var across := axis.cross(guide).normalized()
+		if across.is_zero_approx():
+			across = axis.cross(Vector3.RIGHT if absf(axis.x) < .95 else Vector3.UP).normalized()
+		var plane := _frame.basis * Basis(across,axis,across.cross(axis))
+		if i > 0:
+			if plane.x.dot(prior.x)<0.:
+				plane.x = -plane.x
+				plane.z = -plane.z
+			_cut(_frame*points[prev],_frame*points[i],sections[prev],sections[i],prior,plane,
+				colors[mini(prev,colors.size()-1)],finish)
+		prior = plane
+
+func _cut(a: Vector3, b: Vector3, bottom: Vector2, top: Vector2, low: Basis, high: Basis,
+		color: Color, finish: int) -> void:
+	var mid := (bottom + top) * .5
+	var size := Vector3(mid.x, a.distance_to(b), mid.y)
+	var first := _pos.size()
+	_cuboid((a+b)*.5, size, color, finish, low)
+	for face in 6:
+		var base := first + face * 4
+		for k in 4:
+			var corner: Vector3 = NORMALS[face] + U[face] * (1 if k==1 or k==2 else -1) + V[face] * (1 if k >= 2 else -1)
+			var section := bottom if corner.y < 0 else top
+			var point := Vector3(section.x * corner.x, 0., section.y * corner.z) * .5
+			_pos[base + k] = (a+low*point if corner.y<0 else b+high*point) * STEP
+		var across := _pos[base + 1] - _pos[base] + (_pos[base + 2] - _pos[base + 3])
+		var rise := _pos[base + 3] - _pos[base] + (_pos[base + 2] - _pos[base + 1])
+		var normal := across.cross(rise).normalized()
+		var axis := across.normalized()
+		for k in 4:
+			_nrm[base + k] = normal
+			_tangents[base + k] = Vector4(axis.x, axis.y, axis.z, 1.)
+
+## Flat enamel or cloth bounded by pairs of left and right edges, ordered
+## from bottom to top. Preserve a single vertical bevel along the entire
+## inlay instead of reflecting a key light at every interior join.
+func inlay(cuts: Array[Vector3], z: float, depth: float, color: Color, finish: int) -> void:
+	var height := cuts[-1].y - cuts[0].y
+	var left:=cuts[0].x
+	var right:=cuts[0].z
+	for cut in cuts:
+		left=minf(left,cut.x)
+		right=maxf(right,cut.z)
+	var width:=right-left
+	for i in range(1,cuts.size()):
+		var a:=cuts[i-1]
+		var b:=cuts[i]
+		assert(a.z>a.x and b.z>b.x and b.y>a.y)
+		var center_a:=_frame*Vector3(.5*(a.x+a.z),a.y,z)
+		var center_b:=_frame*Vector3(.5*(b.x+b.z),b.y,z)
+		var first:=_face.size()
+		_cut(center_a,center_b,Vector2(a.z-a.x,depth),Vector2(b.z-b.x,depth),
+			_frame.basis,_frame.basis,color,finish)
+		var dims:=(clampi(roundi(height*4.),1,255)<<24)|(clampi(roundi(width*4.),1,255)<<16)
+		for j in range(first+16,first+24):
+			var cut:=a if j%4<2 else b
+			var x:=cut.z if (j%4==1 or j%4==2)==(j<first+20) else cut.x
+			var u:=roundi((x-left)*255./width)
+			var v:=roundi((cut.y-cuts[0].y)*255./height)
+			_face[j]=dims|(v<<8)|(u if j<first+20 else 255-u)
+
+## Align the two cuts with the endpoints of a tooth, feather or strut.
+func wedge(a: Vector3, b: Vector3, heel: Vector2, point: Vector2, color: Color,
+		finish := Finish.LACQUER, up := Vector3.UP) -> void:
+	along(a, b, up)
+	taper(0, 0, 0, heel, point, a.distance_to(b), color, finish, Vector3(90, 0, 0))
+	pop()
+
+## Thin folded cloth, membranes and cut paper. Supply the boundary in
+## order. Coincident last corners form a point with a tiny closed edge.
+func panel(a: Vector3, b: Vector3, c: Vector3, d: Vector3, thickness: float,
+		color: Color, finish := Finish.LACQUER) -> void:
+	var low := a.direction_to(b)
+	var high := d.direction_to(c) if c != d else low
+	var travel := c+d-a-b
+	var n0 := low.cross(travel).normalized()
+	var n1 := high.cross(travel).normalized()
+	assert(not n0.is_zero_approx() and not n1.is_zero_approx())
+	_cut(_frame*((a+b)*.5),_frame*((c+d)*.5),Vector2(a.distance_to(b),thickness),
+		Vector2(maxf(.081,c.distance_to(d)),thickness),
+		_frame.basis*Basis(low,n0.cross(low),n0),_frame.basis*Basis(high,n1.cross(high),n1),color,finish)
+
 func _cuboid(center: Vector3, extent: Vector3, color: Color, finish: int, rotation: Basis) -> void:
 	color.a = finish / 16.0
 	# A second index stream reuses all vertex and joint data. At board scale
@@ -153,6 +258,18 @@ func ring(x: float, y: float, z: float, r: float, width: float, depth: float,
 		var a := TAU * i / sides + phase
 		box(x + sin(a) * r, y + cos(a) * r, z, chord, width, depth,
 			color, finish, Vector3(0, 0, -rad_to_deg(a)))
+
+## Bevelled staves for a tapered, hollow drum. Keep the wall thickness
+## constant as the chord shrinks so the inner faces overlap at each seam.
+func casing(low: float, high: float, heel: float, lip: float, wall: float,
+		color: Color, finish := Finish.LACQUER, sides := 12) -> void:
+	var widths := Vector2(heel, lip) * (2.0 * tan(PI / sides))
+	for i in sides:
+		var plane := _frame.basis * Basis(Vector3.UP, TAU * i / sides)
+		var a := _frame.origin + plane * Vector3(0, low, heel-wall*.5)
+		var b := _frame.origin + plane * Vector3(0, high, lip-wall*.5)
+		_cut(a, b, Vector2(widths.x, wall), Vector2(widths.y, wall),
+				plane, plane, color, finish)
 
 func cable(points: Array[Vector3], gauge: float, color: Color, clamp_color := COAL) -> void:
 	for i in points.size():

@@ -49,8 +49,12 @@ void fragment() {
 			float scale = abs(fract(c.x*0.56+border*0.29)-0.5);
 			float chevron = (1.0-smoothstep(0.0,0.029,scale))* (1.0-smoothstep(0.2,0.41,border));
 			float joint = (1.0-smoothstep(0.007,0.034,abs(fract(c.x*1.673)-0.5)))*smoothstep(0.395,0.55,border);
-			ALBEDO = pigment * (0.68+0.206*cos(c.y*4.19));
-			EMISSION = pigment * (0.56 + flux + step_y*0.91 + joint) + vec3(0.119,0.407,0.779) * (pulse + chevron);
+			float cell=abs(fract(c.x*1.823)-.5);
+			float rib=1.-smoothstep(.009,.037,cell);
+			float shine=pow(max(.0,sin(c.y*9.72+moment*.396+sin(c.x*1.136))),9.);
+			ALBEDO = mix(vec3(.049,.182,.397),vec3(.17,.451,.671),.663+.236*cos(c.y*7.99)+.164*sin(c.x*4.71));
+			EMISSION = pigment * (.327+flux*.696+step_y*.691+joint*.517) + vec3(.232,.416,.673)*(pulse*.577+chevron+rib*.391+shine*.611);
+			EMISSION += vec3(.117,.313,.514)*smoothstep(.61,.763,border);
 			ROUGHNESS = 0.414;
 		} else if (design == 5) {
 			float grain = 0.031 * sin(c.x * 67.53 + c.y*4.97) + 0.027 * cos(c.y*14.7);
@@ -96,7 +100,13 @@ void fragment() {
 			} else if (design == 10) {
 				float stamp = 1.-smoothstep(.017,.017+width,abs(x+border*.828));
 				ALBEDO = mix(ALBEDO,vec3(.887,.399,.109),max(line,stamp*(1.-smoothstep(.24,.29,border))*.44));
-				EMISSION = vec3(.14,.091,.067)*line;
+				float run = smoothstep(.54,.57,border);
+				float strap = 1.-smoothstep(.009,.009+width,abs(border-.538));
+				float fix = 1.-smoothstep(.021,.021+.464*aa,length(vec2(fract(c.x*2.)*.5-.25,border-.678)));
+				ALBEDO *= (1.-.241*cut-.237*strap-.109*run);
+				ALBEDO = mix(ALBEDO,vec3(.33,.119,.067),fix*.741);
+				EMISSION = vec3(.14,.091,.067)*line+vec3(.195,.117,.043)*run;
+				METALLIC=.36*run;
 				ROUGHNESS = .471;
 			} else {
 				float bud = 1.-smoothstep(.008,.008+width,abs(length(vec2(x,border-.482))-.072));

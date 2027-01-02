@@ -19,6 +19,10 @@ const GLASS := Color("21d4e4")
 const SUN := Color("ffe683")
 var sub: Node3D
 var propeller: Node3D
+var scope:Node3D
+var _foils:Array[Node3D]=[]
+var _wash:MultiMeshInstance3D
+var _lamp:MeshInstance3D
 var bubbles: MultiMeshInstance3D
 var searchlight: MeshInstance3D
 var wake := ShaderMaterial.new()
@@ -56,7 +60,9 @@ func set_quality(q: int) -> void:
 	blue.set_shader_parameter("detail",maxi(0,q-1))
 	brass.set_shader_parameter("detail",q)
 	bubbles.visible = q>0
-	searchlight.visible = q>=1
+	searchlight.visible=q>=1
+	_lamp.visible=q>=2
+	_wash.visible=q>=1
 
 func animate(t: float) -> void:
 	blue.set_shader_parameter("moment",t)
@@ -64,12 +70,15 @@ func animate(t: float) -> void:
 	wake.set_shader_parameter("moment",t)
 	beam.set_shader_parameter("moment",t)
 	var a := t*.188
-	var p := Vector3(-11.307+1.382*sin(a-.449),-2.943+.342*cos(.672*t),8.227+.434*sin(a+.492))
+	var p := Vector3(-11.71+2.417*sin(a-.479),-3.173+.473*cos(.672*t),9.077+.723*sin(a+.492))
 	var pitch := -.047+.113*sin(.713*t)
-	var yaw := 1.116+.224*sin(.372*t)
+	var yaw:=.879+.337*sin(.372*t)
 	var roll := .085*sin(.86*t+.736)
-	sub.transform = Transform3D(Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,pitch)*Basis(Vector3.BACK,roll),p)
-	propeller.rotation.z = t*8.061
+	sub.transform = Transform3D(Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,pitch)*Basis(Vector3.BACK,roll)*Basis.from_scale(Vector3.ONE*1.247),p)
+	propeller.rotation.z=t*9.377+.673*sin(t*1.779)
+	scope.rotation=Vector3(.239+.151*sin(.963*t),.586*sin(1.417*t)+.257*cos(.712*t),.0)
+	for j in _foils.size():
+		_foils[j].rotation.x=.073+.208*cos(t*1.738)+(.18 if j==0 else -.18)*sin(t*.86+.736)
 
 func _sea_temple() -> void:
 	# A pair of crumbling lintels frames the pressure lock. Behind it the
@@ -246,22 +255,49 @@ func _swimmer() -> void:
 		blocks.put(0,0,.112,.035,.354,.033,BRONZE)
 		blocks.put(0,0,.112,.354,.035,.034,BRONZE)
 		blocks.frame = Transform3D.IDENTITY
-		blocks.put(side*.813,-.14,-.871,.863,.092,.347,HULL,Basis(Vector3.UP,side*.213))
-		blocks.put(side*1.163,-.128,-.964,.176,.122,.288,GOLD)
+		var foil:=Voxels.new()
+		for k in 9:
+			var u:=(k+.5)/9.
+			var length:=.473-.197*u+.128*sin(PI*u)
+			var x:=.089*side*k
+			var z:=-.217*u
+			foil.put(x,.017*sin(u*PI),z,.098,.106-.036*u,length,HULL if k<8 else GOLD)
+			foil.put(x,.037,z+length*.497,.1,.077,.058,SUN)
+			if k%2==0:foil.put(x,.061,z,.041,.029,length*.816,BRONZE)
+		foil.put(side*.71,.094,-.197,.071,.32,.211,BRONZE,Basis(Vector3.RIGHT,-.414))
+		foil.put(side*.71,.196,-.28,.107,.107,.173,GOLD)
+		var wing:=foil.attach(sub,"Diving plane",brass,false)
+		wing.position=Vector3(.549*side,-.129,-.688)
+		_foils.append(wing)
+		blocks.put(side*.523,-.213,-.68,.241,.147,.536,BRONZE)
+		for k in 5:
+			var u:=k/4.
+			var slat:=Basis(Vector3.RIGHT,-.211)
+			blocks.put(side*.649,.044,k*.09+.004,.079,.217,.071,BRONZE.lerp(HULL,u),slat)
+			blocks.put(side*.683,.097,k*.09+.011,.073,.052,.09,SUN,slat)
 		blocks.put(side*.391,-.721,-.076,.082,.264,.081,BRASS)
 		blocks.put(side*.391,-.82,-.022,.119,.093,.683,SHADOW)
 	disk(Vector3(0,.712,-.063),.317,.179,BRASS,12)
 	disk(Vector3(0,.819,-.063),.361,.091,GOLD,12)
 	disk(Vector3(0,.891,-.063),.253,.113,SHADOW,12)
 	disk(Vector3(0,1.039,-.06),.101,.306,BRONZE,12)
+	var hull:=blocks
+	blocks=Voxels.new()
+	blocks.frame=Transform3D(Basis.IDENTITY,Vector3(.0,-1.197,.063))
 	blocks.put(0,1.197,.063,.196,.183,.397,BRASS)
 	tube(Transform3D(rot,Vector3(0,1.197,.292)),.164,.136,.073,HULL,14)
 	tube(Transform3D(rot,Vector3(0,1.197,.374)),.153,.092,.066,SHADOW,14)
 	blocks.glow = 2.341
-	blocks.frame = Transform3D(rot,Vector3(0,1.197,.413))
+	blocks.frame=Transform3D(rot,Vector3(0.,.0,.476))
 	disk(Vector3.ZERO,.126,.043,SUN,14)
 	blocks.glow = 0.
-	blocks.frame = Transform3D.IDENTITY
+	blocks.frame=Transform3D.IDENTITY
+	for j in 12:
+		var a:=Basis(Vector3.BACK,j*TAU/12.)
+		blocks.box(a*Vector3(.0,.184,.387),Vector3(.051,.041,.149),SHADOW,a)
+	scope=blocks.attach(sub,"Survey lamp",brass,false)
+	scope.position=Vector3(.0,1.197,-.063)
+	blocks=hull
 	blocks.put(0,.421,-.871,.104,.471,.377,HULL,Basis(Vector3.RIGHT,-.283))
 	blocks.put(0,.597,-.977,.123,.127,.273,GOLD)
 	blocks.attach(sub,"Copper bell",brass,false)
@@ -289,6 +325,29 @@ func _search_beam() -> void:
 	searchlight = beam_mesh.attach(sub,"Beam through the water",beam)
 	searchlight.position = Vector3(0,-.01,2.897)
 	searchlight.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_lamp=searchlight.duplicate() as MeshInstance3D
+	scope.add_child(_lamp)
+	_lamp.position=Vector3(.0,.0,1.722)
+	_lamp.scale=Vector3(.358,.358,.679)
+	var trail:=MultiMesh.new()
+	trail.mesh=SphereMesh.new()
+	trail.mesh.set("radial_segments",9)
+	trail.mesh.set("rings",4)
+	trail.transform_format=MultiMesh.TRANSFORM_3D
+	trail.use_custom_data=true
+	trail.instance_count=27
+	for i in 27:
+		var u:=i/27.
+		var p:=Vector3(.33*sin(i*2.39),.23*cos(i*2.39),-1.351-.964*u)
+		trail.set_instance_transform(i,framing(p,i,.059+.117*fposmod(i*.291,1.)))
+		trail.set_instance_custom_data(i,Color(1.327,u,.444+.213*fposmod(i*.297,1.)))
+	_wash=MultiMeshInstance3D.new()
+	_wash.name="Propeller wash"
+	_wash.multimesh=trail
+	_wash.material_override=wake
+	_wash.extra_cull_margin=1.91
+	_wash.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sub.add_child(_wash)
 
 func _plume() -> void:
 	var air := MultiMesh.new()

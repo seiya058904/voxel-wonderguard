@@ -59,24 +59,25 @@ func _ready()->void:
 	env.fog_light_energy=1.
 	env.fog_sky_affect=1.
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color=Color("d0e4ff")
-	env.ambient_light_energy=.45
+	env.ambient_light_color=Color("b1ccff")
+	env.ambient_light_energy=.338
 	env.ssao_enabled=not OS.has_feature("web")
-	env.ssao_light_affect=.61
-	env.ssao_radius=.55
-	env.ssao_intensity=3.
+	env.ssao_light_affect=.78
+	env.ssao_radius=.407
+	env.ssao_intensity=3.75
 	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white=5.3
+	env.tonemap_white=6.51
+	env.tonemap_exposure=.91
 	env.adjustment_enabled=true
-	env.adjustment_saturation=1.11
-	env.adjustment_contrast=1.08
+	env.adjustment_saturation=1.066
+	env.adjustment_contrast=1.051
 	env.glow_bloom=.014
 	env.glow_intensity=.31
 	env.glow_strength=.84
 	eye.environment=env
-	_light(Vector3(-42,-44,0),1.92,Color("ffe5ac"),true)
-	_light(Vector3(-31,126,0),1.15,Color("9edfff"))
-	_light(Vector3(-37,52,0),.4,Color("ffeae4"))
+	_light(Vector3(-49,-60,0),1.813,Color("ffe6c4"),true)
+	_light(Vector3(-24,139,0),1.346,Color("9edfff"))
+	_light(Vector3(-19,27,0),.308,Color("ffeae4"))
 	Plinth.new().stand(_plinth)
 	set_quality(0 if OS.has_feature("web") else 2)
 
@@ -88,7 +89,8 @@ func _light(turn:Vector3,power:float,color:Color,shadows:=false)->void:
 	key.light_specular=.68
 	key.shadow_enabled=shadows and not OS.has_feature("web")
 	key.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
-	key.shadow_bias=.018
+	key.shadow_bias=.012
+	key.shadow_normal_bias=.26
 	add_child(key)
 
 func _size_for(action:bool)->Vector2i:

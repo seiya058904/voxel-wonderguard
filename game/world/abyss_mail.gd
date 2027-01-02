@@ -28,13 +28,21 @@ const SQUID := Color("921237")
 const PLUM := Color("bd1438")
 const SUCKER := Color("f0684d")
 const PEARL := Color("ffe1ba")
-const HEAD := Vector3(-10.976,.894,-14.941)
+const HEAD := Vector3(-11.574,1.217,-14.689)
 const BEACON := Vector3(.193,0,-6.914)
 const LAMP_TOP := Vector3(.193,5.811,-6.914)
 var glass := Faces.new()
 var foam := Faces.new()
 var shafts := Faces.new()
 var screws: Array[Node3D] = []
+var _drum:Node3D
+var _float_arm:Node3D
+var _hub:Node3D
+var _compass:Node3D
+var _iris:Array[Node3D]=[]
+var _winch:Node3D
+var _cradle:Node3D
+var _lines:Array[Node3D]=[]
 var mail: MultiMeshInstance3D
 var marks: Array[PackedFloat32Array] = []
 var routes := PackedInt32Array()
@@ -57,6 +65,9 @@ func _draw(ground: Material) -> void:
 	_sorting_house()
 	_lighthouse()
 	_rotors()
+	_pressure_lock()
+	_engine_room()
+	_cartographer()
 	_pipeline()
 	_mail_batch()
 	_freight()
@@ -304,7 +315,7 @@ func _window(i: int,j: int) -> Vector3:
 	var a := TAU*j/24.
 	var t := i*PI/18.
 	var r := maxf(.029,cos(t))
-	return Vector3(15.017+3.861*sin(t),-1.311+3.694*r*sin(a),-.494+4.216*r*cos(a))
+	return Vector3(15.084+3.794*sin(t),-1.311+3.483*r*sin(a),-.494+4.216*r*cos(a))
 
 func _helm() -> void:
 	for i in 9:
@@ -600,17 +611,18 @@ func _kraken() -> void:
 	blocks.sway = -1.
 	blocks.frame = Transform3D(Basis(Vector3.UP,.279)*Basis(Vector3.RIGHT,-.197),HEAD)
 	for j in range(-11,12):
-		var r := sqrt(1.-pow(j/11.31,2.))
+		var r := sqrt(1.-pow(j/11.094,2.))*(1.-.114*smoothstep(5.,11.,j))
 		var crimson := SQUID.lerp(PLUM,.291+.147*sin(j*1.617))
-		var p := Vector3(0,.111+.347*j,-.081*j)
+		var p := Vector3(0,.111+.319*j,-.089*j-.014*maxf(0.,j)*j)
 		for k in 6:
 			var a := Basis(Vector3.UP,k*PI/6.)
-			var shape := Basis.from_scale(Vector3(4.292*r,.403,3.147*r))*a
+			var shape := Basis.from_scale(Vector3(4.479*r,.381,3.218*r))*a
 			blocks.box(p,Vector3(.543,1.,2.),crimson,shape)
 		for k in 19:
 			var a := k*TAU/19.+.291*j
-			var point := p+Vector3(4.326*r*sin(a),.03,3.216*r*cos(a))
+			var point := p+Vector3(4.524*r*sin(a),.03,3.268*r*cos(a))
 			blocks.detail().box(point,Vector3(.341,.279,.198),PLUM if k%2 else RUBY,Basis(Vector3.UP,a))
+	_mantle()
 	for s: float in BOTH:
 		var prev := Vector3(.091*s,1.417,3.021)
 		for ridge in 3:
@@ -629,21 +641,31 @@ func _kraken() -> void:
 			prev = next
 		var orbit := blocks.frame
 		blocks.frame *= Transform3D(Basis(Vector3.UP,s*.419)*Basis(Vector3.BACK,s*.277),
-			Vector3(1.461*s,.369,2.871))
+			Vector3(1.497*s,.379,2.934))
 		blocks.frame *= Transform3D(Basis(Vector3.RIGHT,PI*.5),Vector3.ZERO)
 		disk(Vector3.ZERO,1.428,.597,INK,16)
 		disk(Vector3.UP*.344,1.189,.243,MAROON,16)
 		_ring(Vector3.UP*.491,1.119,.227,.187,SQUID,16)
 		disk(Vector3.UP*.474,.913,.127,NIGHT,16)
+		var focus:=blocks.frame*Vector3.UP*.627
+		(material as ShaderMaterial).set_shader_parameter("eye_west" if s<0. else "eye_east",focus)
+		blocks.sway=4. if s<0. else 5.
 		blocks.glow = 1.667
 		disk(Vector3.UP*.557,.786,.173,Color("f54d14"),16)
 		disk(Vector3.UP*.649,.676,.136,SUN,16)
 		disk(Vector3.UP*.711,.501,.104,LENS,16)
 		blocks.glow = 0.
-		blocks.put(-.094*s,.804,.16,.183,.146,.741,INK)
+		for j in range(16):
+			var axis:=Basis(Vector3.UP,j*PI/8.)
+			blocks.box(axis*Vector3(0,.743,.589),Vector3(.091,.079,.154),RUBY if j%2 else COPPER,axis)
+		blocks.sway=6. if s<0. else 7.
+		blocks.put(-.094*s,.804,.16,.22,.146,.791,INK)
+		blocks.put(-.094*s,.861,.184,.307,.071,.373,NIGHT)
+		blocks.put(-.094*s,.862,-.097,.184,.067,.183,NIGHT,Basis(Vector3.UP,.786))
 		blocks.glow = 2.317
 		blocks.put(-.249*s,.889,-.089,.189,.087,.181,LENS)
 		blocks.glow = 0.
+		blocks.sway=-1.
 		blocks.frame = orbit
 		for i in 8:
 			var x := .187+.391*i
@@ -665,6 +687,7 @@ func _kraken() -> void:
 			var f := (k+1.)/9.
 			var end := Vector3(.427*offset+.431*offset*f-.274*sin(f*4.78+i),
 				-.461-.123*absf(offset)-2.447*f,3.471-.174*absf(offset)+1.41*sin(f*2.214))
+			blocks.sway=-3.1-.821*f
 			var r := .681-.394*f
 			var tangent := end-start
 			var a := Basis.looking_at(tangent,Vector3.BACK)
@@ -673,6 +696,7 @@ func _kraken() -> void:
 				Vector3(r*.917,r,tangent.length()+.311),PLUM,a*Basis(Vector3.BACK,.471))
 			blocks.detail().box(end+Vector3.BACK*r*.697,Vector3(.137,.147,.14),RUBY)
 			start = end
+	blocks.sway=-1.
 	blocks.put(0,2.096,3.141,.881,1.149,.379,COPPER,Basis(Vector3.BACK,.785))
 	blocks.put(0,2.143,3.348,.679,.786,.199,GILT,Basis(Vector3.BACK,.785))
 	blocks.put(0,2.126,3.507,.453,.541,.147,SCARLET,Basis(Vector3.BACK,.785))
@@ -743,7 +767,7 @@ func _arm(points: Array[Vector3],radius: float,side: float) -> void:
 		blocks.put(0,0,0,1.497*r,h+.014,1.792*r,PLUM if i%4 else SQUID)
 		blocks.put(0,0,.166*r,1.074*r,h+.026,1.684*r,RUBY if i%3 else PLUM)
 		blocks.put(0,0,-r*.184,1.166*r,h+.029,1.666*r,SQUID)
-		var turn := Basis(Vector3.UP,side*.497)
+		var turn := Basis(Vector3.UP,side*(.531+.409*sin(f*6.751+p.x*.074)))
 		blocks.box(turn*Vector3(0,0,r*.917),Vector3(.981*r,h+.047,.211*r),SUCKER,turn)
 		blocks.box(turn.inverse()*Vector3(0,0,r*.936),Vector3(.421*r,h+.041,.194*r),BRONZE,turn.inverse())
 		blocks.box(turn.inverse()*Vector3(0,0,r*1.019),Vector3(.176*r,h+.046,.139*r),GILT,turn.inverse())
@@ -761,6 +785,17 @@ func _arm(points: Array[Vector3],radius: float,side: float) -> void:
 				blocks.detail().box(at+up*Vector3.UP*size*.214,Vector3(size*.746,size*.233,size*1.931),PEARL,lip)
 				blocks.detail().box(at+up*Vector3.UP*size*.371,Vector3(size*.359,size*.171,size*.971),BRONZE,lip)
 			blocks.detail().box(turn.inverse()*Vector3(0,0,r*1.088),Vector3(r*.357,r*.414,r*.11),EDGE,turn.inverse()*Basis(Vector3.BACK,.785))
+			if r>.397:
+				var outer:=Basis(Vector3.UP,side*-.169)
+				var rim:=outer*Basis(Vector3.RIGHT,PI*.5)
+				var point:=outer*Vector3(0,size*.416,r*1.096)
+				blocks.box(point,Vector3(size*1.19,size*.531,size*1.19),SUCKER,rim*mark)
+				blocks.box(point+rim*Vector3.UP*size*.172,Vector3(size*1.177,size*.347,size*1.184),PEARL,rim*mark*Basis(Vector3.UP,.748))
+				blocks.box(point+rim*Vector3.UP*size*.361,Vector3(size*.697,size*.091,size*.614),MAROON,rim*mark)
+				blocks.detail().box(point+rim*Vector3.UP*size*.413,Vector3(size*.453,size*.068,size*.412),INK,rim*mark)
+				var crest:=turn.inverse()*Vector3(0.,.0,r*1.07)
+				var oval:=Basis(Vector3.BACK,signf(sin(i*1.42))*.418)
+				blocks.detail().box(crest,Vector3(.246,.231,.141)*r,BRONZE,turn.inverse()*oval)
 			count += 1
 			cup = arc+maxf(.263,size*2.113)
 		arc += segment
@@ -827,7 +862,7 @@ func _couriers() -> void:
 		airscrews.append(prop)
 	for i in 3:
 		var bottle := i==2
-		var at := [Vector3(12.713,2.646,-9.917),Vector3(14.344,3.579,-9.861),Vector3(13.187,-4.637,8.531)][i] as Vector3
+		var at := [Vector3(13.134,2.646,-10.841),Vector3(11.146,3.579,-10.36),Vector3(13.187,-4.637,8.531)][i] as Vector3
 		var start := Vector3(at.x,9.71+i*1.141,at.z) if not bottle else Vector3(13.671,-2.179,7.914)
 		if not bottle:
 			blocks = saved
@@ -928,7 +963,36 @@ func _abyss() -> void:
 		for j in 14:
 			var p := Vector3(s*(10.326+.961*j),-10.311+sin(j*.791)*.536+.273*j,8.311+.176*j)
 			var h := 1.697+1.311*sin(.317*j)
-			backdrop.box(p-Vector3.UP*3.931,Vector3(3.731,h+8.531,5.761),INK,Basis(Vector3.BACK,s*.163))
+			var shelf:=p+Vector3(.0,.27+h*.5,.0)
+			var reef:=Basis(Vector3.UP,s*.387*sin(j*1.491))*Basis(Vector3.BACK,s*(.11+.213*sin(j*1.82)))
+			backdrop.box(shelf-Vector3.UP*4.197,Vector3(2.631,8.421,3.476),INK,reef)
+			# Break the trench silhouette into shelves of black basalt. The
+			# colonies grow up the face of the reef, not on one flat ledge.
+			for n in 4:
+				var v:=shelf+Vector3(.741*sin(j+n),-.641*n-.371,1.477+.314*cos(n*3.12+j))
+				var face:=reef*Basis(Vector3.RIGHT,.367*sin(1.871*j+n))
+				var tone:=Color("2a123a").lerp(Color("4d1c48"),.5+.5*sin(1.746*j+n))
+				backdrop.box(v,Vector3(1.717,1.144,1.361),tone,face)
+				for k in 3:
+					var offset:=face*Vector3(k*.364-.414,.4+.139*sin(j+n+k),.647)
+					backdrop.box(v+offset,Vector3(.511,.314,.417),SQUID.lerp(INK,.28+.177*n),face)
+					if (j+n+k)%4==1:
+						backdrop.glow=.34
+						backdrop.box(v+offset+Vector3.UP*.151,Vector3(.347,.096,.351),SUCKER,face)
+						backdrop.glow=.0
+			if j%4==1:
+				for k in range(-2,3):
+					var axis:=Basis(Vector3.BACK,.317*k)
+					var stalk:=shelf+Vector3(.21*k-.411*s,.191,1.91)
+					for n in 5:
+						var tip:=stalk+axis*Vector3(.099*sin(j+n+k),.37-.064*absf(k),.147)
+						backdrop.sway=.023*n
+						backdrop.glow=.231
+						backdrop.beam(stalk,tip,.217-.026*n,.191,ENAMEL.lerp(CYAN,n*.183))
+						stalk=tip
+					backdrop.box(stalk,Vector3(.117,.263,.137),AQUA,axis)
+					backdrop.sway=.0
+					backdrop.glow=.0
 			for branch in 4:
 				var offset := Vector3(rng.randf_range(-1.337,1.337),rng.randf_range(-.796,.127),rng.randf_range(-1.639,1.633))
 				var r := rng.randf_range(.377,.97)
@@ -988,6 +1052,7 @@ func _airborne() -> void:
 
 func animate(t: float) -> void:
 	super.animate(t)
+	_animate_mechanisms(t)
 	sweep.rotation.y = 1.547+.47*sin(t*1.11)
 	for i in screws.size():
 		var direction := -1. if i==0 else 1.
@@ -1128,3 +1193,261 @@ func _furnish() -> void:
 		blocks.put(0,h,2.183-h*.631,1.377,.177,.417,BRONZE)
 		blocks.put(0,h+.071,2.183-h*.631,1.416,.057,.447,GILT)
 	blocks.frame = Transform3D.IDENTITY
+
+# Chitin spurs converge at the crown. The cheek fins open underneath,
+# leaving a clear socket below the eyebrows in three-quarter view.
+func _mantle()->void:
+	for s:float in BOTH:
+		for j in 4:
+			var base:=Vector3(s*(1.146+j*.742),2.234-.263*j,1.014)
+			var old:=base
+			for k in range(1,10):
+				var u:=k/9.
+				var point:=base+Vector3(s*(.237+.184*j)*sin(u*2.49),(.83+.513*sin(j))*sin(u*2.274),-3.62*u)
+				var thick:=.617-.492*u
+				blocks.beam(old,point,thick,.479-.364*u,SQUID)
+				blocks.beam(old+Vector3.UP*thick*.37,point+Vector3.UP*thick*.37,thick*.631,.142,RUBY)
+				if k%2==0:
+					blocks.detail().box(point+Vector3(.167*s,.197,.0),Vector3.ONE*(.23-.127*u),GILT,Basis(Vector3.BACK,.76))
+				old=point
+		for i in range(-3,4):
+			var v:=i/4.
+			var gill:=Vector3(s*(3.897-.381*v*v),.494*v,1.539-.147*v)
+			var tip:=gill+Vector3(1.201*s+.16*s*v,.253+2.236*v,-1.599)
+			var mid:=gill.lerp(tip,.541)+Vector3(.474*s,.193,.0)
+			blocks.beam(gill,mid,.491,.389,SQUID)
+			blocks.beam(mid,tip,.241,.236,PLUM)
+			blocks.beam(gill+Vector3.BACK*.26,mid+Vector3.BACK*.227,.196,.159,COPPER if i%3==0 else RUBY)
+			blocks.box(tip,Vector3(.194,.265,.31),GOLD if i%3==0 else SUCKER,Basis(Vector3.BACK,.732*s))
+		# Loop chains held under the crest follow the contour of each temple.
+		var last:=Vector3(.073*s,2.167,3.527)
+		for j in 19:
+			var u:=(j+1.)/19.
+			var next:=Vector3((.07+3.262*u)*s,2.216+.511*u-.371*sin(2.*PI*u),3.546-2.677*u*u)
+			blocks.beam(last,next,.117,.116,COPPER)
+			blocks.box(next,Vector3(.199,.239,.161),GILT,Basis(Vector3.UP,.26*s)*Basis(Vector3.BACK,j*.794))
+			blocks.detail().box(next+Vector3.BACK*.114,Vector3(.119,.147,.083),EDGE,Basis(Vector3.BACK,.781))
+			last=next
+
+func _pressure_lock()->void:
+	# Winged steel iris just behind the frame of each post room. The
+	# moving plate reveals strips of light, never extending over a lane.
+	for s:float in BOTH:
+		var station:=framing(Vector3(12.134,0,-2.137),-.267,.977)
+		if s<.0:
+			var from:=layout.path[0]
+			var dir:=from.direction_to(layout.path[1])
+			station=framing(Vector3(from.x,0.,from.y),atan2(dir.x,dir.y)-.661)
+		blocks.frame=station
+		for j in range(-4,5):
+			var x:=j*.208
+			var h:=1.217+.597*sqrt(1.-x*x)
+			blocks.put(x,.5*h,.146,.143,h,.073,NAVY)
+			blocks.put(x,.5*h,.191,.05,h,.041,COPPER)
+			blocks.glow=.84
+			blocks.put(x,.327,.229,.081,.636,.061,SCARLET if s<0. else LENS)
+			blocks.glow=.0
+		blocks.put(0.,.181,.226,1.86,.183,.114,BRONZE)
+		blocks.put(0.,.814,.236,1.829,.126,.137,COPPER)
+		for d:float in BOTH:
+			_lamp(Vector3(1.199*d,.48,.714),.716)
+			for j in 4:
+				var u:=j*.164
+				var axis:=Basis(Vector3.BACK,d*(.184+u))
+				var pos:=Vector3(d*(.671+u*.936),2.056+u,.58-.249*u)
+				blocks.box(pos,Vector3(.471+.937*u,.137,.144),BRONZE,axis)
+				blocks.box(pos+Vector3.BACK*.076,Vector3(.417+.93*u,.116,.149),EDGE,axis)
+		var wheel:=spur_wheel(root,"Iris bolt",.387,12,4,COBALT,GILT)
+		wheel.transform=station*framing(Vector3(0.,.861,.316),0.)
+		wheel.set_meta("home",wheel.transform)
+		_iris.append(wheel)
+		blocks.frame=Transform3D.IDENTITY
+	# The pressure tubes ride on a service gantry with sliding sleeves.
+	for j in range(3):
+		var x:float=[-6.81,-5.839,-4.81][j]
+		var h:float=2.561 if j==0 else (3.684 if j==2 else 1.221)
+		var p:=Vector3(x,.0,-7.61)
+		blocks.box(p-Vector3.UP*.536,Vector3(.657,1.199,1.084),NIGHT)
+		blocks.box(p+Vector3.UP*.11,Vector3(.696,.216,1.13),COPPER)
+		blocks.box(p+Vector3.UP*h*.5,Vector3(.181,h,.221),NAVY)
+		blocks.box(p+Vector3.UP*h*.5+Vector3.BACK*.116,Vector3(.086,h,.073),GOLD)
+		blocks.box(p+Vector3.UP*h+Vector3.BACK*.331,Vector3(.298,.212,.929),GILT)
+		blocks.beam(p+Vector3.UP*(h-.914),p+Vector3(.0,h,.647),.103,.184,BRONZE)
+	for i in 3:
+		var p:=Vector3(-4.727+i*1.394,3.886,-6.913)
+		var lock:=Transform3D(Basis(Vector3.BACK,PI*.5),p)
+		tube(lock,.581,.327,.171,COPPER)
+		tube(lock,.611,.117,.107,EDGE)
+		for j in 8:
+			var axis:=Basis(Vector3.RIGHT,PI*j/4.)
+			blocks.box(p+axis*Vector3.BACK*.619,Vector3(.136,.096,.122),GOLD,axis)
+
+func _engine_room()->void:
+	# The central mail manifold has a crank, inspection fan and a moving
+	# depth needle mounted just below the edge of the deck.
+	var p:=Vector3(.924,-1.874,8.323)
+	blocks.frame=framing(p,.0)
+	blocks.put(.0,.017,-.364,2.867,2.671,1.019,COBALT)
+	for s:float in BOTH:
+		blocks.put(1.363*s,.051,.0,.189,2.716,.246,BRONZE)
+		blocks.put(1.406*s,.048,.093,.089,2.717,.144,GILT)
+		blocks.put(1.398*s,.839,.127,.233,.741,.183,COPPER)
+		blocks.put(1.393*s,.873,.221,.174,.144,.164,EDGE)
+	blocks.put(0.,-1.33,.0,3.077,.163,.349,COPPER)
+	blocks.put(.0,-1.429,.0,2.829,.081,.381,GILT)
+	blocks.frame=Transform3D.IDENTITY
+	var mount:=p+Vector3(-.477,-.462,.233)
+	blocks.frame=Transform3D(Basis(Vector3.RIGHT,PI*.5),mount)
+	disk(Vector3.ZERO,.84,.181,NIGHT,16)
+	tube(Transform3D.IDENTITY,.864,.227,.139,BRONZE,16)
+	blocks.frame=Transform3D.IDENTITY
+	_hub=spur_wheel(root,"Turbine governor",.672,20,5,BLUE,GILT)
+	_hub.position=mount+Vector3.BACK*.173
+	var meter:=p+Vector3(.733,-.389,.269)
+	blocks.frame=Transform3D(Basis(Vector3.RIGHT,PI*.5),meter)
+	disk(Vector3.ZERO,.482,.239,BRONZE,14)
+	disk(Vector3.UP*.139,.421,.127,PARCHMENT)
+	tube(Transform3D(Basis.IDENTITY,Vector3.UP*.219),.479,.106,.107,GOLD,16)
+	for k in 11:
+		var axis:=Basis(Vector3.UP,k*.387-1.94)
+		blocks.box(axis*Vector3(.0,.211,-.31),Vector3(.046,.051,.097),RUBY if k>7 else NIGHT,axis)
+	blocks.frame=Transform3D.IDENTITY
+	var pointer:=Voxels.new()
+	pointer.put(0.,.074,.0,.046,.462,.056,RUBY)
+	pointer.put(.0,.0,.039,.131,.133,.037,COBALT,Basis(Vector3.BACK,.784))
+	_float_arm=pointer.attach(root,"Hydrostatic needle",material,false)
+	_float_arm.position=meter+Vector3.BACK*.261
+	_plaque(p+Vector3(.14,.683,.366),1.193)
+	for s:float in BOTH:
+		var root_p:=Vector3(10.014*s,-2.61,6.784)
+		var frame:=framing(root_p,.423*s)
+		blocks.frame=frame
+		for k in 6:
+			var drop:=.11*sin(.42*k)
+			blocks.put((k-2.5)*.346,-drop,.0,.298,.731,.313,NAVY)
+			blocks.put((k-2.5)*.346,-drop,.16,.187,.537,.084,BRONZE)
+			blocks.glow=.736
+			blocks.put((k-2.5)*.346,-drop,.214,.076,.409,.057,LAMP)
+			blocks.glow=.0
+		blocks.put(.0,.386,.0,2.253,.121,.359,GOLD)
+		blocks.put(.0,-.517,.0,2.249,.137,.363,COPPER)
+		blocks.frame=Transform3D.IDENTITY
+	# Saddle clamps and a pair of lateral flushing ports at each elbow.
+	for side:float in BOTH:
+		var nozzle:=Vector3(-8.29,-2.266,8.066) if side<.0 else Vector3(8.96,-.926,7.797)
+		blocks.frame=framing(nozzle,.327*side)*Transform3D(Basis(Vector3.RIGHT,PI*.5),Vector3.ZERO)
+		disk(Vector3.ZERO,.61,.661,BRONZE,16)
+		disk(Vector3.UP*.317,.511,.119,NIGHT,16)
+		for i in 3:
+			_ring(Vector3.UP*(.397-.179*i),.637-.039*i,.094,.117,EDGE if i==0 else GILT,16)
+		for j in 12:
+			var axis:=Basis(Vector3.UP,j*PI/6.)
+			blocks.box(axis*Vector3(.0,.403,.421),Vector3(.131,.157,.151),COPPER,axis)
+			blocks.box(axis*Vector3(.0,.489,.409),Vector3(.051,.043,.054),EDGE,axis)
+		disk(Vector3.UP*.399,.337,.094,COPPER,12)
+		blocks.glow=1.835
+		disk(Vector3.UP*.443,.263,.124,LENS,12)
+		blocks.glow=.0
+		blocks.frame=Transform3D.IDENTITY
+		for j in 3:
+			var p2:=nozzle+Vector3(-.661*side*(j+1),.0,.111*j)
+			blocks.box(p2-Vector3(.0,.371,.576),Vector3(.137,.571,.651),NAVY)
+			blocks.box(p2-Vector3(.0,.502,.176),Vector3(.126,.144,.481),GILT)
+	# An annular steam jacket behind each propeller conveys depth.
+	for s:float in BOTH:
+		var hub:=framing(Vector3(-17.304,-2.141,s*3.791),-.951)
+		blocks.frame=hub
+		for k in 10:
+			var axis:=Basis(Vector3.BACK,k*PI*.2)
+			var spine:=axis*Vector3(.0,1.41,-1.394)
+			blocks.box(spine,Vector3(.611,.173,1.249),NAVY,axis*Basis(Vector3.RIGHT,.277))
+			blocks.box(spine+axis*Vector3.UP*.089,Vector3(.413,.143,1.231),COPPER,axis*Basis(Vector3.RIGHT,.277))
+			blocks.box(spine+axis*Vector3.UP*.161,Vector3(.227,.104,.679),GILT,axis*Basis(Vector3.RIGHT,.277))
+		for j in 4:
+			tube(Transform3D(Basis(Vector3.RIGHT,PI*.5),Vector3.BACK*(-.439-.341*j)),1.047+.164*j,.106,.093,GOLD,20)
+		blocks.frame=Transform3D.IDENTITY
+		for j in 4:
+			var at:=hub*Vector3(.0,1.087,1.718)
+			_bubble(at+Vector3(.496*j,-2.196,.377*j),.134)
+
+func _cartographer()->void:
+	# A walk-in rotating chart drum and a graduated compass are visible
+	# through the forward pressure blister and from the side of the ship.
+	var desk:=Vector3(16.677,-.719,1.174)
+	disk(desk,.736,.297,NAVY,12)
+	_ring(desk+Vector3.UP*.163,.749,.199,.143,GOLD,16)
+	var map:=Voxels.new()
+	map.glow=.443
+	for j in 24:
+		var axis:=Basis(Vector3.UP,j*TAU/24.)
+		map.box(axis*Vector3(.0,.0,.56),Vector3(.079,.047,.174),AQUA if j%3==0 else ENAMEL,axis)
+	map.put(0.,.062,.221,.116,.089,.617,SCARLET)
+	map.put(0.,.062,-.221,.116,.09,.621,EDGE)
+	_compass=map.attach(root,"Navigator's compass",material,false)
+	_compass.position=desk+Vector3.UP*.224
+	_drum=spur_wheel(root,"Course setting wheel",.594,12,6,BRONZE,GOLD)
+	_drum.position=desk+Vector3(-.319,1.049,-1.064)
+	blocks.beam(_drum.position,desk+Vector3(-.383,-.231,-.916),.176,.144,COPPER)
+	# The mail diving bell has two taut suspension lines. Both are measured
+	# from the axle to the actual lifting points after the bell swings.
+	var point:=Vector3(13.516,3.863,-7.209)
+	var foot:=Vector3(point.x,-.387,point.z)
+	var mount:=Vector3(11.931,-.39,-5.833)
+	blocks.beam(mount,foot,.774,.628,NAVY)
+	blocks.beam(mount+Vector3.UP*.294,foot+Vector3.UP*.294,.561,.147,GILT)
+	blocks.beam(mount-Vector3.UP*1.472,foot,.316,.261,BRONZE)
+	blocks.beam(mount+Vector3.RIGHT*1.526-Vector3.UP*.97,foot,.243,.211,COPPER)
+	disk(foot,.585,.641,NAVY)
+	_ring(foot+Vector3.UP*.297,.651,.187,.121,GILT)
+	disk(point-Vector3.UP*2.314,.301,4.571,NAVY,10)
+	for j in 6:
+		_ring(point-Vector3.UP*(.741*j),.374,.191,.147,GOLD,10)
+	var axle:=point+Vector3(1.043,.4,-1.597)
+	blocks.beam(point,axle,.331,.421,COPPER)
+	blocks.beam(point-Vector3.UP*1.617,axle,.197,.172,GILT)
+	_winch=spur_wheel(root,"Diving bell winch",.483,16,4,NAVY,GILT)
+	_winch.position=axle
+	var saved:=blocks
+	blocks=Voxels.new()
+	disk(Vector3.DOWN*.241,.621,.394,RUBY)
+	disk(Vector3.DOWN*.413,.741,.169,GILT)
+	disk(Vector3.DOWN*1.271,.631,.216,COBALT)
+	_ring(Vector3.DOWN*1.399,.714,.173,.109,GILT)
+	for k in 8:
+		var axis:=Basis(Vector3.UP,k*PI/4.)
+		blocks.box(axis*Vector3(.0,-.849,.559),Vector3(.084,.983,.11),GOLD,axis)
+		blocks.glow=1.298
+		blocks.box(axis*Vector3(.0,-.847,.417),Vector3(.394,.741,.103),LAMP,axis)
+		blocks.glow=.0
+	_letter(blocks,Vector3(.0,-.781,.631),.691)
+	_cradle=blocks.attach(root,"Diving post",material)
+	for s:float in BOTH:
+		blocks=Voxels.new()
+		blocks.put(.0,.0,.0,.044,1.,.047,EDGE)
+		_lines.append(blocks.attach(root,"Lifting tackle",material,false))
+		blocks=saved
+		blocks.box(axle+Vector3(.38*s,.0,.0),Vector3(.191,.207,.318),BRONZE)
+
+func _animate_mechanisms(t:float)->void:
+	for i in _iris.size():
+		var beat:=fposmod(t+i*2.716,6.71)
+		var turn:=smoothstep(.3,1.47,beat)-smoothstep(3.18,4.047,beat)
+		var rest:Transform3D=_iris[i].get_meta("home")
+		_iris[i].transform=rest*Transform3D(Basis(Vector3.BACK,turn*3.417),Vector3.ZERO)
+	var cycle:=fposmod(t+1.387,8.837)
+	var pay:=smoothstep(.21,3.841,cycle)-smoothstep(5.137,8.131,cycle)
+	_hub.rotation.z=-1.721*t-.487*pay
+	_float_arm.rotation.z=.411-1.183*pay+.084*sin(6.421*t)+.044*sin(14.*t)
+	_compass.rotation.y=.41+.893*sin(t*.61)+.063*cos(3.91*t)
+	_drum.rotation.z=.851*sin(.61*t)+.214*cos(1.73*t)
+	_winch.rotation.z=pay*6.817
+	var drop:=Vector3(.139*sin(1.463*t),-1.23-2.434*pay,.091*cos(1.221*t))
+	_cradle.transform=framing(_winch.position+drop,.17*sin(t*1.677))*Transform3D(
+			Basis(Vector3.BACK,.084*cos(1.463*t)),Vector3.ZERO)
+	for i in _lines.size():
+		var s:=i*2.-1.
+		var top:=_winch.position+Vector3.RIGHT*s*.38
+		var tip:=_cradle.transform*Vector3(s*.401,-.077,.0)
+		var axis:=top-tip
+		var width:=axis.normalized().cross(Vector3.BACK).normalized()
+		_lines[i].transform=Transform3D(Basis(width,axis,width.cross(axis.normalized())),top.lerp(tip,.5))

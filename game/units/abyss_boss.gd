@@ -353,10 +353,10 @@ func _faceplates()->void:
 				var fang:=7.161 if i in [3,5,11,13] else 5.732 if i%2==0 else 3.966
 				if lower:fang*=.741
 				push(Vector3(0,side*2.524,1.417),Vector3(-16.*side,-.417*rad_to_deg(a),sin(i*1.719)*7.321))
-				for k in 4:
-					var w:=3.031-k*.663
-					box(0,side*(k+.471)*fang*.251,k*.279,w,fang*.294,w+.367,DENTIN if k==0 else TOOTH,FE)
-					box(-.111,side*(k+.509)*fang*.251,k*.279+w*.486,w*.637,fang*.284,.675,FLINT,FE)
+				var ridge:=Vector3(.0,side*fang*.46,1.01)
+				var point:=Vector3(.0,side*fang*1.14,.21)
+				plume([Vector3.ZERO,ridge,point],[Vector2(3.29,3.61),Vector2(2.24,2.81),Vector2(.21,.18)],[DENTIN,TOOTH],FE)
+				plume([Vector3(-.21,0,1.68),ridge+Vector3(-.21,0,1.37),point],[Vector2(1.46,.61),Vector2(.92,.43),Vector2(.19,.16)],[FLINT],FE)
 				pop()
 			pop()
 		# The corners attach to the cheek armour through two flexing rails.
@@ -429,7 +429,9 @@ func _antenna()->void:
 		slab(0,3.187-1.912*k,0,span,2.076,span,span*.267,color,HOT if k>0 else LIT)
 	for i in 8:
 		push(Vector3.ZERO,Vector3(0.,45.*i,0.))
-		box(0,1.79,6.38,.849,6.159,1.019,BRONZE,BR)
+		plume([Vector3(0,4.17,5.47),Vector3(0,1.43,7.37),Vector3(0,-2.41,7.04),Vector3(0,-5.31,5.35),Vector3(0,-7.32,2.31)],[Vector2(1.49,1.33),Vector2(.91,1.09),Vector2(.74,.97),Vector2(.71,.87),Vector2(.92,.89)],[BRONZE,GOLD,BRONZE,GOLD],BR)
+		box(0,-2.13,7.81,1.35,1.37,.74,NAVY,FE,Vector3(0,0,45))
+		box(0,-2.13,8.24,.81,.81,.53,LAMP,HOT,Vector3(0,0,45))
 		box(0,3.911,6.153,2.083,1.623,1.613,SLATE,FE)
 		box(0,-2.191,6.441,5.506,.741,1.016,GOLD,BR)
 		pop()

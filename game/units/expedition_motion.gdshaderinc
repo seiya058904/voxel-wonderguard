@@ -10,7 +10,9 @@ if (part <= 162) {
 		float s = sign(pivot.x);
 		float flinch = smoothstep(.79,.97,sin(t*2.73+s));
 		pose = around_z(s * (.079 * sin(t*3.44+s) - .18*windup + .14*kick));
+		float tip = smoothstep(.16,.97,VERTEX.y - pivot.y);
 		pose *= around_x(.09 * cos(t*3.37+s) - .27*flinch + .29*kick);
+		pose *= around_z(s * tip * (.113*sin(t*3.73+s-.61)+.23*flinch-.19*kick));
 	}
 	offset += nod*(pivot-neck)-(pivot-neck);
 	pose = nod * pose;
@@ -33,18 +35,24 @@ else if (part == 167) {
 	offset.y = .0;
 }
 else if (part == 168) {
-	pose = around_x(.16 * sin(3.44*t+pivot.x*7.31)+.37*kick);
-	pose *= around_y(.12 * cos(2.79*t-pivot.x*6.44));
+	float span = max(0.,pivot.z-VERTEX.z);
+	float wave = 4.21*t - span*5.36 + pivot.x*7.41;
+	offset.y += span*(.16*sin(wave)+.33*kick-.16*windup);
+	offset.x += span*(.11*cos(wave*.77)-.16*kick);
+	pose = around_x(.083 * sin(3.44*t+pivot.x*7.31)+.14*kick);
 }
 else if (part == 169) {
 	pose = around_x(.067 * sin(t*2.94) + .16*kick);
 }
 
-else if (part <= 172) {
+else if (part <= 172 || part == 522) {
 	vec3 chin = vec3(.0,1.47,-.19);
 	mat3 nod = around_x(.059 * breath + .13 * windup - .17 * kick);
 	nod *= around_y(.14 * cos(1.69 * t));
-	if (part == 171) { pose[1].y -= .86 * smoothstep(.984,.998,cos(1.93*t+1.14)); }
+	if (part == 522) {
+		pose[1].y += .067*breath - .26*windup + .39*kick;
+	}
+	else if (part == 171) { pose[1].y -= .86 * smoothstep(.984,.998,cos(1.93*t+1.14)); }
 	else if (part == 172) {
 		pose = around_z(.14 * sin(t*4.41+pivot.x*5.91));
 		pose *= around_x(.093 * sin(t*4.19+pivot.z*7.31) + .27*kick);
@@ -58,18 +66,27 @@ else if (part == 173) {
 	offset.y += w * (.18 * sin(t*5.74 - w*4.77) + .36*kick);
 	offset.x += w * (.11 * cos(t*4.11 - w*5.17));
 }
-else if (part == 174) {
+else if (part == 174 || part == 521) {
 	if (pivot.x > .0) {
 		pose = around_x(.21*sin(t*3.11)+.77*windup-.81*kick);
 		pose *= around_z(-.16*breath+.43*kick-.37*windup);
 	} else {
-		pose = around_x(.076*sin(t*2.77)-.36*windup+.19*kick);
+		float drive = .076*sin(t*2.77)-.36*windup+.19*kick;
+		if (part == 521) {
+			float guide = smoothstep(.67,1.24,VERTEX.y);
+			pose = around_x(drive * guide);
+		} else { pose = around_x(drive); }
 	}
 }
-else if (part == 175) {
+else if (part == 175 || part == 520) {
 	float roll = .089*windup-.277*kick;
 	offset = vec3(.0,.0,roll*.21);
-	pose = around_x(roll);
+	mat3 wheel = around_x(roll);
+	if (part == 520) {
+		// Both pins have the same throw. The bar translates without rotating.
+		vec3 pin = vec3(.0,-.0675,.0905);
+		offset += wheel * pin - pin;
+	} else { pose = wheel; }
 }
 else if (part == 176) {
 	float turn = t*.86 + .41*windup + .81*kick;
@@ -94,11 +111,14 @@ else if (part == 179) {
 	pose *= sin(w*3.14159)*(.94+w*.47+.53*kick);
 }
 
-else if (part <= 184) {
+else if (part <= 184 || part == 523) {
 	vec3 neck = vec3(.0,1.43,.0);
 	mat3 nod = around_x(.047*breath-.14*windup+.196*kick);
 	nod *= around_y(.12 * cos(1.71*t) + .16*windup);
-	if (part == 181) {
+	if (part == 523) {
+		pose[1].y += .052*breath + .26*windup -.17*kick;
+	}
+	else if (part == 181) {
 		pose[1].y -= .87 * smoothstep(.974,.992,cos(2.27*t+.92));
 	} else if (part == 182) {
 		pose = around_y(.13*sin(t*3.67+pivot.x*6.34));

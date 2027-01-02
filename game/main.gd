@@ -351,24 +351,51 @@ func _home(snap:bool=false)->void:
 	cam.home()
 	if _map>=8:
 		var i:=_map-8
-		cam.goal_yaw=[0.,0.,11.,0.,0.,-4.,7.,7.][i]
-		cam.goal_pitch=[29.,29.,31.,32.,31.,29.,32.,28.][i]
-		cam.goal_centre=Vector3(1.65 if book.prefs.rightbar else 0.,[-.25,-.30,-.93,.23,.0,.485,-.33,.48][i],0.)
-		cam.goal_span=[21.7,22.3,24.1,22.8,22.7,23.4,23.9,23.55][i]+(1.3 if book.prefs.rightbar else 0.)
+		cam.goal_yaw=[-5.,1.5,14.,-3.,6.,11.,13.,7.][i]
+		cam.goal_pitch=[26.,28.,27.,28.,23.5,26.,27.,26.][i]
+		cam.goal_centre=Vector3(1.65 if book.prefs.rightbar else (-.44 if i==0 else 0.),[.194,-.30,-1.23,.411,-.137,-.07,-1.48,-.36][i],0.)
+		cam.goal_span=[22.468,23.446,25.05,23.76,24.128,24.08,25.05,23.62][i]+(1.3 if book.prefs.rightbar else 0.)
 	elif _map==7:
-		cam.goal_yaw=6.
-		cam.goal_pitch=38.
-		cam.goal_centre=Vector3(2.2,.28,.56) if book.prefs.rightbar else Vector3(0.,.28,.42)
-		cam.goal_span=21.8 if book.prefs.rightbar else 20.5
+		cam.goal_yaw=5.4
+		cam.goal_pitch=29.5
+		cam.goal_centre=Vector3(2.21 if book.prefs.rightbar else .024,-.221,.033)
+		cam.goal_span=22.176 if book.prefs.rightbar else 20.743
 	elif _map==6:
-		cam.goal_yaw= -18.
+		cam.goal_yaw=-27.25
+		cam.goal_pitch=23.45
+		cam.goal_centre=Vector3(2.71 if book.prefs.rightbar else .575,-1.598,.0)
+		cam.goal_span=25.831 if book.prefs.rightbar else 24.628
+	elif _map==5:
+		cam.goal_yaw=-9.5
+		cam.goal_pitch=27.5
+		cam.goal_centre=Vector3(1.87 if book.prefs.rightbar else -.086,.179,.0)
+		cam.goal_span=22.875 if book.prefs.rightbar else 21.32
+	elif _map==4:
+		cam.goal_yaw=-3.
+		cam.goal_pitch=38.7
+		cam.goal_centre=Vector3(1.803 if book.prefs.rightbar else .531,.067,-.116)
+		cam.goal_span=24.131 if book.prefs.rightbar else 22.519
+	elif _map==3:
+		cam.goal_yaw=3.
 		cam.goal_pitch=32.
-		cam.goal_centre=Vector3(3.612,-1.79,.14) if book.prefs.rightbar else Vector3(1.211,-1.79,0.)
-		cam.goal_span=24.51 if book.prefs.rightbar else 24.07
+		cam.goal_centre=Vector3(1.644 if book.prefs.rightbar else .0,.243,.236)
+		cam.goal_span=22.681 if book.prefs.rightbar else 21.367
+	elif _map==2:
+		cam.goal_yaw=-3.7
+		cam.goal_pitch=32.
+		cam.goal_centre=Vector3(1.973 if book.prefs.rightbar else .057,.748,.0)
+		cam.goal_span=24.582 if book.prefs.rightbar else 23.146
+	elif _map==1:
+		cam.goal_yaw=4.
+		cam.goal_pitch=30.5
+		cam.goal_centre=Vector3(2.276 if book.prefs.rightbar else .177,.537,.0)
+		cam.goal_span=24.714 if book.prefs.rightbar else 23.296
 	elif _map==0:
 		# Leave headroom for the western lookout tree and the drifting balloon.
-		cam.goal_centre=Vector3(1.39,.353,.075) if book.prefs.rightbar else Vector3(0.,.419,.199)
-		cam.goal_span=22.14 if book.prefs.rightbar else 21.48
+		cam.goal_yaw=4.5
+		cam.goal_pitch=36.7
+		cam.goal_centre=Vector3(1.429,.279,.19) if book.prefs.rightbar else Vector3(.081,.279,.19)
+		cam.goal_span=21.47 if book.prefs.rightbar else 20.483
 	elif book.prefs.rightbar:
 		cam.goal_centre=Vector3(1.33,0.,.21)
 		cam.goal_span=21.5

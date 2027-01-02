@@ -33,19 +33,46 @@ void vertex(){
 	float wave = sin(moment*7.849 + phase + local.z*7.31);
 	float weight = smoothstep(0.037,0.374,-local.z);
 	float immersion = sin(moment*1.621+phase);
+	// Leave the water on the long side of the ellipse. Turning at the
+	// tip would spin the whole fish in mid-air.
+	float age = mod(progress-(right ? 2.297 : .176)+3.141593,6.283186)-3.141593;
+	float hop = lake_level<0.0 ? 0. : max(0.,1.-(age/.197)*(age/.197));
+	float splashing = smoothstep(.1,.197,age)*(1.-smoothstep(.197,.406,age));
+	float leap = .452*hop;
 	bubble = INSTANCE_CUSTOM.g > 0.0 ? 1.0 : 0.0;
-	if (bubble>0.5) {
+	bool drop = INSTANCE_CUSTOM.g > 1.01;
+	if (drop) {
+		float seed=INSTANCE_CUSTOM.g-1.;
+		float time=clamp((age-.122-.047*seed)/.181,.0,1.);
+		float size=sin(3.141593*time);
+		local=(VERTEX-MODEL_MATRIX[3].xyz)*size;
+		local.y+=size*(.181+.173*seed);
+		local.xz+=MODEL_MATRIX[3].xz*(.797+2.171*time);
+	} else if (bubble>0.5) {
 		float expand = 1.38+0.147*sin(moment*4.672+phase);
+		if (lake_level>=0.) {
+			expand+=2.44*splashing*INSTANCE_CUSTOM.g;
+			local.y+=splashing*.087-hop*.159;
+		}
 		local.xz *= expand;
 	} else {
 		local.x += wave * (0.019+weight*0.173);
+		if (lake_level>=0.) {
+			// Pitch rises on take-off. The flexible tail is still in the
+			// pool when the head clears the surface, then folds on landing.
+			float tilt = -1.07*sin(11.784*age)*smoothstep(.0,.853,hop);
+			tilt-=weight*hop*.31;
+			local.yz = mat2(vec2(cos(tilt),-sin(tilt)),vec2(sin(tilt),cos(tilt)))*local.yz;
+			local.y+=leap-.023+.064*weight*sin(phase+moment*5.13);
+			local.z+=.093*hop*sin(8.594*age);
+		}
 	}
 	VERTEX.xz = mid + offset + tangent*local.z + side*local.x;
 	VERTEX.y = (bubble > 0.5 ? -0.373 : -0.437) + 0.041*immersion + local.y;
 	if (lake_level<0.) {
 		VERTEX.y = lake_level + .021 + .052*immersion + local.y;
-		if (OUTPUT_IS_SRGB) { COLOR.rgb = sqrt(COLOR.rgb); }
 	}
+	if (OUTPUT_IS_SRGB) { COLOR.rgb = sqrt(COLOR.rgb); }
 }
 
 void fragment(){

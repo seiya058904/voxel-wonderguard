@@ -282,16 +282,18 @@ func _lotus(at: Vector3, tint: Color, light: Color) -> void:
 	push(at)
 	joint(J.BODY)
 	slab(0,-2.,0,11.,2.,11.,2.7,GILT,BR)
-	for i in 8:
-		var a := TAU*i/8.
-		push(Vector3(0,0,0),Vector3(0,45*i,0))
-		joint(J.PETAL_L if sin(a)>0. else J.PETAL_R,Vector3(0,0,3))
-		for j in 4:
-			var w: float = [4.1,5.1,4.3,2.37][j]
-			box(0,j*1.44,4.47+j*1.39,w,2.41,2.73,BISQUE.lerp(tint,.27+j*.24),GLAZE)
-		if rank>=3:
-			mask(0,3.,3.6,3.,5.,1.74,.81,tint.lightened(.47),GLAZE)
-		pop()
+	for band in 2 if rank<3 else 3:
+		var n:=8-band
+		for i in n:
+			push(Vector3.ZERO,Vector3(0,360.*i/n+band*24.,0))
+			var root:=Vector3(0,-.77,2.91-band*.77)
+			joint(J.LOTUS_CUP,root)
+			var mid:=root+Vector3(0,1.97+band*.87,3.74-.96*band)
+			var end:=root+Vector3(0,4.11+band*1.07,5.91-1.91*band)
+			plume([root,mid,end],[Vector2(3.11,1.71),Vector2(4.61-band*.67,2.44),Vector2(.31,.57)],
+				[tint.darkened(.21),tint.lightened(.27+band*.13)],CUT)
+			wedge(mid+Vector3(0,-.81,.94),end,Vector2(1.24,.67),Vector2(.11,.31),tint,GLAZE)
+			pop()
 	joint(J.STAMEN,Vector3(0,3.,0))
 	_oval(Vector3(0,3.,0),Vector3(6.,6.,6.),light,CUT)
 	box(0,6.,0,2.44,1.77,2.44,LEMON,LIT)
@@ -329,8 +331,8 @@ func _rabbit() -> void:
 		joint(J.BODY)
 		for i in 3:
 			push(Vector3(s*10.41,11.41,-5.41+i*3.71),Vector3(7.,0,-s*(11.+i*11.)))
-			box(0,2.77,0,2.41,6.11,2.74,light,CUT)
-			box(0,6.41,0,1.67,2.17,1.67,ICE,CUT)
+			taper(0,3.,0,Vector2(2.41,2.67),Vector2(3.11,2.71),6.11,light,CUT)
+			taper(0,7.,0,Vector2(3.11,2.71),Vector2(.17,.34),2.17,ICE,CUT)
 			pop()
 		for j in range(2+mini(rank,3)):
 			push(Vector3(s*8.71,11.71,3.11-j*2.41),Vector3(0,s*(41.+j*21.),0))
@@ -339,17 +341,40 @@ func _rabbit() -> void:
 			pop()
 		if rank>=2:
 			_bud(Vector3(s*13.41,12.71,-1.71),1.41,LOTUS_PINK)
-		_bud(Vector3(9.71*s,11.41,7.44),1.14,LOTUS_PINK)
+		_bud(Vector3(10.77*s,12.41,8.87),1.61,LOTUS_PINK)
+		for i in 4:
+			push(Vector3(9.81*s,12.11,8.21),Vector3(0,i*90+41.,0))
+			plume([Vector3.ZERO,Vector3(0,.14,3.31),Vector3(0,1.61,5.41)],
+				[Vector2(1.64,.67),Vector2(3.71,1.21),Vector2(.41,.54)],
+				[JADE,MINT],GLAZE,Vector3.UP)
+			pop()
+		box(s*11.91,5.17,0,1.41,1.14,17.91,GILT,BR)
+		push(Vector3(s*12.41,5.11,0),Vector3(0,s*90,0))
+		mask(0,0,0,7.41,6.71,1.21,1.37,INDIGO,GLAZE)
+		_flower(Vector3(0,0,.87),.81,GILT)
+		pop()
 		_pendant(Vector3(11.74*s,10.17,10.14),RED)
 	# A separate luminous moon and orbit rim frame the lifted lotus.
-	push(Vector3(13.47,44.41,-7.41),Vector3(-14.,-21.,0))
+	push(Vector3(16.27,46.47,-5.41),Vector3(-14.,-8.,0))
 	joint(J.BODY)
-	for i in range(-4,5):
-		var w := 2.*sqrt(9.47*9.47-i*i*4.)
-		box(0,2.*i,0,w,2.04,4.41,moon,GLAZE)
-		box(0,2.*i,2.11,w-1.11,2.07,1.67,moon,CUT)
-	for i in 5:
-		box(4.11-2.71*(i%3),4.77-2.31*i,3.,2.47,1.61,.67,moon.darkened(.21),GLAZE)
+	var limb:Array[Vector3]=[]
+	for i in range(-6,7):
+		var u:=i*1.91
+		var half:=sqrt(11.61*11.61-u*u)
+		limb.append(Vector3(-half,u,half))
+	inlay(limb,0,4.41,moon,GLAZE)
+	inlay(limb,2.11,1.44,moon,GLAZE)
+	ring(0,0,2.71,11.54,.67,.87,GILT,BR,20)
+	for k in 3:
+		var x:=9.47-2.94*k
+		var top:=-sqrt(11.61*11.61-x*x)
+		var fall:=3.47+(2-k)*1.77
+		joint(J.PENDULUM,Vector3(x,top,1.11))
+		box(x,top-.5*fall,1.11,.44,fall,.47,GILT,BR)
+		box(x,top-fall,1.11,1.61,1.61,1.41,BUTTER,BR,Vector3(0,0,45))
+	joint(J.BODY)
+	for i in 3:
+		mask(4.71-3.11*(i%2),5.21-3.31*i,2.94,2.97-i*.47,2.11-i*.31,.57,.57,moon.darkened(.16),GLAZE)
 	for i in mini(rank,3):
 		var p:=Vector3(6.41+i*2.41,6.41-i*2.41,2.41)
 		strip([p,p+Vector3(3.41,1.11,0),p+Vector3(6.41,.71,0)],1.91,1.61,MILK,GLAZE,.71)
@@ -360,10 +385,10 @@ func _rabbit() -> void:
 	_flower(Vector3(2.84,4.21,.31),.64,LOTUS_PINK)
 	pop()
 	joint(J.PRISM_LENS)
-	ring(0,0,-1.,12.17,.81,1.04,GILT,BR,16)
+	ring(0,0,-1.,13.31,.81,1.04,GILT,BR,20)
 	for i in 4:
 		push(Vector3.ZERO,Vector3(0,0,90*i))
-		_stud(0,12.17,-.81,2.41)
+		_stud(0,13.31,-.81,2.41)
 		pop()
 	pop()
 	push(Vector3(-3.71,3.11,-1.41))
@@ -398,23 +423,31 @@ func _rabbit() -> void:
 		box(s*.77,29.11,9.71,1.71,.41,.64,COPPER,BR,Vector3(0,0,19*s))
 		push(Vector3(s*3.41,36.,-1.),Vector3(-17.,0,56. if s<0. else -9.))
 		joint(J.PORCELAIN_EAR)
-		mask(0,5.71,0,6.41,12.31,4.51,1.81,BISQUE,GLAZE)
-		mask(0,5.71,2.21,3.61,9.74,.97,1.17,BLUSH.lightened(.31),GLAZE)
-		if s>0.:
-			mask(0,13.71,0,6.11,7.11,4.41,1.41,BISQUE,GLAZE)
-			mask(0,12.77,2.11,3.61,5.71,1.11,1.17,BLUSH.lightened(.31),GLAZE)
-		else:
-			box(-2.11,12.71,0,6.11,7.74,4.41,BISQUE,GLAZE,Vector3(0,0,44.))
-			box(-2.11,12.41,2.21,3.41,5.47,.94,BLUSH.lightened(.31),GLAZE,Vector3(0,0,44.))
+		var bend:=1.27 if s>0 else -3.41
+		var end:=Vector3(1.91,19.77,-2.14) if s>0 else Vector3(-7.71,15.11,.74)
+		var p:=Vector3(0,7.61,.0)
+		var q:=Vector3(bend,13.11,-.47)
+		plume([Vector3.ZERO,p,q,end],
+			[Vector2(4.61,3.71),Vector2(7.17,4.67),Vector2(6.81,4.07),Vector2(2.11,2.17)],
+			[BISQUE,MILK,BISQUE],GLAZE)
+		var peak:=end.lerp(q,.26)+Vector3(0,0,1.31)
+		plume([Vector3(0,1.71,2.04),p+Vector3(0,0,2.37),q+Vector3(0,0,2.01),peak],
+			[Vector2(1.21,.57),Vector2(4.11,.87),Vector2(3.91,.71),Vector2(.31,.51)],
+			[BLUSH,BLUSH.lightened(.31),BLUSH.lightened(.49)],GLAZE)
 		_flower(Vector3(0,3.41,2.91),.71,GILT)
 		pop()
+		var knot:=Vector3(s*3,26,-6)
+		joint(J.LUNAR_SILK,knot)
+		var a:=Vector3(s*9,27,-12)
+		var b:=Vector3(s*14,24,-16)
+		var c:=Vector3(s*18,26,-14)
+		var end_silk:=Vector3(s*(19.+rank),27.-rank,-9.)
+		plume([knot,a,b,c,end_silk],[Vector2(1.11,2.31),Vector2(1.31,3.91),Vector2(1.27,3.31),
+			Vector2(1.21,4.11),Vector2(.91,2.37)],[ink,ink.lightened(.16),ink,ink],GLAZE,Vector3.UP)
+		wedge(c,end_silk,Vector2(1.41,.67),Vector2(.47,1.77),GILT,BR)
 		if rank>=2:
-			joint(J.PENDULUM,Vector3(s*3,26.,-6.))
-			strip([Vector3(s*3,26,-6),Vector3(s*9,27,-12),Vector3(s*14,24,-16),Vector3(s*16,27,-19)],
-				3.91,1.44,ink,GLAZE)
-			strip([Vector3(s*16,27.,-19.),Vector3(s*19.,29.,-16.),Vector3(s*21.,27.,-11.),
-				Vector3(s*20.,24.11,-7.)],3.41,1.41,ink,GLAZE,.67)
-			box(s*16,27.,-19.,4.11,1.67,2.11,GILT,BR)
+			var v:=Vector3(0,-3.41,-1.41)
+			strip([knot,a+v,b+v,c+v,end_silk+v],.91,1.47,ink,GLAZE,.67)
 	joint(J.BODY)
 	for i in range(-3,4):
 		var a := i*.41

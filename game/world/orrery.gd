@@ -1,4 +1,4 @@
-extends "res://world/atelier.gd"
+extends "res://world/meridian.gd"
 ## An open clockwork planetarium. The floor dials are stationary, the shafts,
 ## wheels and verge beneath are driven by a common escapement.
 const Face := preload("res://world/dial.gdshader")
@@ -15,9 +15,9 @@ const CHAMPAGNE := Color("ffca67")
 const BERRY := Color("ee147c")
 const IVORY := Color("ffe6b5")
 const LEMON := Color("fff08c")
-const HUB := Vector3(-11.284,1.898,5.591)
+const HUB := Vector3(-12.394,1.933,7.074)
 const DOME := Vector3(13.328,2.69,-5.214)
-const RADIANT := Vector3(5.782,-9.364,-23.163)
+const RADIANT := Vector3(9.314,-8.947,-25.867)
 
 var _wheels: Array[Node3D] = []
 var _rpm := PackedFloat32Array()
@@ -40,6 +40,8 @@ func _draw(_torrent: Material) -> void:
 	_observatory()
 	_armillary_globe()
 	_skies()
+	_carillon()
+	_transit_circle()
 
 func _lit(shader: Shader) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
@@ -120,13 +122,16 @@ func _gear(p: Vector3, r: float, n: int, rate: float, open := true) -> void:
 	var previous := blocks
 	blocks = Voxels.new()
 	var trim := CHAMPAGNE if open else COPPER
-	var tooth := 1.62*r/n
+	var tooth := (1.62 if open else 2.11)*r/n
 	_collar(0,r-tooth*0.79,0.148,tooth*1.354,trim,n)
 	_collar(0.081,r-tooth*1.4,0.059,tooth*0.782,GOLD,n)
 	for i in n:
 		blocks.frame = Transform3D(Basis(Vector3.UP,i*TAU/n),Vector3.ZERO)
-		blocks.put(0,0,r-tooth*0.383,tooth*1.72,0.216,tooth*1.853,CHAMPAGNE if i%2==0 else GOLD)
-		if i%4==0:
+		blocks.put(0,0,r-tooth*0.383,tooth*1.68,.236 if open else .411,tooth*1.93,CHAMPAGNE if i%2==0 and open else (GOLD if open else COPPER))
+		if not open:
+			blocks.put(0,.174,r+tooth*.086,tooth*1.76,.071,tooth*.963,CHAMPAGNE)
+			blocks.detail().put(.0,.0,r+.613*tooth,tooth*.617,.109,.043,GOLD)
+		elif i%4==0:
 			blocks.put(0,0.117,r-tooth*0.211,tooth*0.552,0.031,tooth*0.501,TEAL)
 		if open and i%3 == 0:
 			blocks.put(0,0,r*0.453,0.171,0.112,r*0.878,trim)
@@ -234,8 +239,8 @@ func _counterweights() -> void:
 
 func _portal(base: Vector3, yaw: float) -> void:
 	var turn := Basis(Vector3.UP,yaw-0.942)*Basis(Vector3.RIGHT,0.126)
-	turn = turn.scaled(Vector3.ONE*0.84)
-	var frame := Transform3D(turn,base+Vector3(-0.184,0,0.193))
+	turn = turn.scaled(Vector3.ONE*.799)
+	var frame := Transform3D(turn,base+Vector3(-.213,-.047,.301))
 	threshold(frame,2.562,2.557,true)
 	var hub := frame * Vector3(0,1.193,-0.227)
 	var previous := blocks
@@ -255,8 +260,8 @@ func _portal(base: Vector3, yaw: float) -> void:
 	blocks.frame = frame
 	for s in [-1.0,1.0]:
 		for j in 2:
-			blocks.put(s*(1.721+j*0.468),0.683-j*0.18,0.116,0.519,1.473-j*0.341,0.644,BLUE)
-			blocks.put(s*(1.721+j*0.468),1.4-j*0.34,0.116,0.598,0.207,0.734,GOLD)
+			blocks.put(s*(1.663+j*.344),0.683-j*0.18,0.116,0.519,1.473-j*0.341,0.644,BLUE)
+			blocks.put(s*(1.663+j*.344),1.4-j*0.34,0.116,0.598,0.207,0.734,GOLD)
 		blocks.put(s*1.689,0.167,0.112,0.72,0.389,1.028,COPPER)
 		blocks.put(s*1.712,0.879,0.461,0.307,0.782,0.092,TEAL)
 		lantern(Vector3(s*1.709,1.519,0.12),0.965,true)
@@ -268,6 +273,16 @@ func _sundial() -> void:
 	# The golden equatorial, ecliptic and polar rings use different
 	# inclinations and speeds, with a common Sun at the centre.
 	blocks.frame = Transform3D(Basis.IDENTITY,Vector3(HUB.x,0,HUB.z))
+	# A cantilever from the western dial keeps the spinning hoops away
+	# from occupied tiles. The bearings sit on their own lower terrace.
+	disk(Vector3.DOWN*.511,1.551,.983,BLUE,16)
+	disk(Vector3.DOWN*.039,1.59,.121,COPPER,16)
+	disk(Vector3.DOWN*1.016,1.321,.223,GOLD,16)
+	for i in 12:
+		var axis:=Basis(Vector3.UP,i*PI/6.)
+		blocks.box(axis*Vector3(.0,-.531,1.513),Vector3(.211,.91,.216),GOLD,axis)
+		blocks.box(axis*Vector3(.0,-.491,1.437),Vector3(.344,.633,.219),NAVY,axis)
+		blocks.box(axis*Vector3(.0,-.951,1.419),Vector3(.411,.149,.284),CHAMPAGNE,axis)
 	disk(Vector3.UP*0.112,1.27,0.245,STEEL,16)
 	disk(Vector3.UP*0.315,1.074,0.247,TEAL,12)
 	_collar(0.443,1.08,0.073,0.11,CHAMPAGNE)
@@ -279,7 +294,7 @@ func _sundial() -> void:
 	var previous := blocks
 	for i in 3:
 		blocks = Voxels.new()
-		var r := 1.837-i*0.196
+		var r := 2.03-i*.233
 		_collar(0,r,0.211,0.117,GOLD,40)
 		_collar(0.103,r+0.019,0.046,0.134,CHAMPAGNE,40)
 		_collar(-0.093,r+0.019,0.046,0.134,COPPER,40)
@@ -297,7 +312,7 @@ func _sundial() -> void:
 	blocks = Voxels.new()
 	blocks.glow = 2.17
 	blocks.box(Vector3.ZERO,Vector3.ONE*0.657,CHAMPAGNE)
-	blocks.glow = 5.761
+	blocks.glow = 2.436
 	for i in 16:
 		var axis := Basis(Vector3.UP,i*2.39996) * Basis(Vector3.RIGHT,asin(2.0*(i+0.5)/16-1.0))
 		blocks.box(axis*Vector3(0,0,0.4),Vector3(0.124,0.123,0.428),LEMON,axis)
@@ -306,7 +321,7 @@ func _sundial() -> void:
 	_armillary = blocks.attach(root,"Corona",material,false)
 	_armillary.position = HUB
 	blocks = previous
-	accent(HUB,8.976,5.681,Color("ffab18"))
+	accent(HUB,5.713,4.839,Color("ffab18"))
 
 func _helmet(p: Vector3, r: float, globe: bool) -> void:
 	var bubble := MeshInstance3D.new()
@@ -355,7 +370,7 @@ func _observatory() -> void:
 		blocks.put(0,1.862,2.36,0.624,0.223,0.123,GOLD)
 		var h := 1.329 if door else 0.793
 		var y := 1.747-h*0.5
-		blocks.glow = 3.254
+		blocks.glow = 1.779
 		blocks.put(0,y,2.367,0.529,h,0.052,LEMON if door else Color("ff9e3b"))
 		blocks.put(0,1.773,2.367,0.355,0.15,0.055,LEMON if door else LAMP)
 		blocks.glow = 0.0
@@ -485,7 +500,7 @@ func _skies() -> void:
 	var body := MeshInstance3D.new()
 	body.name = "Viridian"
 	body.mesh = planet
-	var orbit := Basis(Vector3.BACK,-0.415)*Basis(Vector3.RIGHT,-0.571)
+	var orbit := Basis(Vector3.BACK,-.347)*Basis(Vector3.RIGHT,-.333)
 	body.transform = Transform3D(orbit,RADIANT)
 	body.material_override = sky
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -506,7 +521,7 @@ func _skies() -> void:
 		var p := Vector3(r*cos(a),rng.randf_range(-10.157,-3.746),r*sin(a))
 		if p.distance_to(RADIANT) < 10.453 or absf(p.z) < 3.621:
 			continue
-		var size := rng.randf_range(0.426,1.671)
+		var size := rng.randf_range(.671,1.717)
 		blocks.frame = Transform3D(Basis.from_euler(Vector3(0.14,a,0.123)).scaled(Vector3.ONE*size),p)
 		for j in 16:
 			var angle := j*2.39996
@@ -572,14 +587,96 @@ func _clip_ship(idx: int) -> void:
 
 func animate(t: float) -> void:
 	super.animate(t)
+	_calibrate(t)
 	for i in _wheels.size():
 		_wheels[i].basis = _inclination[i] * Basis(Vector3.UP,_rpm[i]*t)
 	_pendulum.basis = Basis(Vector3.RIGHT,0.299)*Basis(Vector3.BACK,sin(t*1.72)*0.413)
 	_armillary.basis = Basis(Vector3.UP,0.448*t)*Basis(Vector3.BACK,0.467+0.15*sin(t))
 	_telescope.basis = Basis(Vector3.UP,-1.079)*Basis(Vector3.RIGHT,0.842+sin(t*0.268)*0.247)
 	for i in _ships.size():
-		var a := t*0.0414-0.514+i*0.198
+		var a := t*.0381-.106+i*.181
 		var radius := 19.816 + 0.978*sin(i*2.271)
-		var p := Vector3(radius*sin(a),-7.956+0.411*sin(0.781*t+i)-0.188*i,-radius*cos(a))
+		var p := Vector3(radius*sin(a),-4.009+0.411*sin(0.781*t+i)-0.188*i,-radius*cos(a))
 		var axis := Basis(Vector3.UP,-a)*Basis(Vector3.RIGHT,0.115*sin(t*1.113+i))
 		_ships[i].transform = Transform3D(axis.scaled(Vector3.ONE*(1.088-i*0.172)),p)
+
+func _transit_circle()->void:
+	# A second observing pier holds the transit lens. The luminous spot
+	# travels from the hanging objective onto a fixed, ruled brass plate.
+	var centre:=Vector3(5.661,.0,-9.437)
+	_dais(centre,1.86,BLUE)
+	blocks.frame=framing(centre,.0)
+	disk(Vector3.UP*.42,1.091,.311,STEEL,20)
+	disk(Vector3.UP*.574,1.039,.143,NAVY,20)
+	_collar(.62,.938,.126,.118,CHAMPAGNE,20)
+	disk(Vector3.UP*.675,.693,.074,TEAL,20)
+	blocks.glow=2.137
+	disk(Vector3.UP*.741,.57,.061,AZURE,20)
+	blocks.glow=.0
+	for i in 16:
+		var rot:=Basis(Vector3.UP,i*TAU/16)
+		blocks.box(rot*Vector3(.0,.439,1.531),Vector3(.341,.096,.377),INK if i%2 else STEEL,rot)
+		blocks.box(rot*Vector3(.0,.478,1.525),Vector3(.176,.083,.193),CHAMPAGNE,rot*Basis(Vector3.UP,.782))
+	blocks.put(-1.271,1.148,.0,.427,1.541,.497,NAVY)
+	for s:float in [-1.,1.]:
+		blocks.put(-1.271,1.14,.267*s,.16,1.477,.104,CHAMPAGNE)
+	var cap:=Vector3(-1.271,1.79,.0)
+	for i in 18:
+		var u:=i/17.
+		var top:=Vector3(-1.27*cos(u*PI*.5),1.816+1.238*sin(u*PI*.5),.0)
+		blocks.beam(cap,top,.372,.318,ALLOY)
+		for s:float in [-1.,1.]:
+			var strip:=Vector3(.0,.0,s*.191)
+			blocks.beam(cap+strip,top+strip,.063,.163,CHAMPAGNE)
+		cap=top
+	blocks.put(.0,2.678,.0,.341,1.216,.352,INK)
+	for h in [.581,1.871,2.476,3.062]:
+		var x:=-1.271 if h<2. else .0
+		disk(Vector3(x,h,.0),.421,.17,NAVY,12)
+		disk(Vector3(x,h+.091,.0),.47,.133,GOLD,12)
+		disk(Vector3(x,h+.162,.0),.451,.047,CHAMPAGNE,12)
+	disk(Vector3.UP*3.38,.142,.414,TEAL,8)
+	blocks.frame=Transform3D.IDENTITY
+	var prev:=blocks
+	blocks=Voxels.new()
+	blocks.glow=1.793
+	for h in [.0,.167]:
+		_collar(h,.716,.061,.091,AZURE,24)
+	for i in 12:
+		var axis:=Basis(Vector3.UP,TAU*i/12.)
+		blocks.glow=1.111
+		blocks.box(axis*Vector3(.0,.087,.669),Vector3(.116,.178,.127),LEMON if i%3==1 else AZURE,axis)
+		blocks.glow=.731
+		blocks.detail().box(axis*Vector3(.0,-.514,.334),Vector3(.019,.941,.021),AZURE,axis)
+	_spin(blocks.attach(root,"Meridian reticle",material,false),centre+Vector3.UP*1.914,1.17)
+	blocks=prev
+	accent(centre+Vector3.UP*1.314,1.696,2.49,AZURE,2)
+	# Layered plates stop the back rim reading as a thin, empty oval.
+	for j in 11:
+		var theta:=PI+.1+.294*j
+		var axis:=Basis(Vector3.UP,atan2(.63*cos(theta),sin(theta)))
+		var p:=Vector3(16.23*cos(theta),.0,10.026*sin(theta)-.459)
+		if j==2: p+=Vector3(-.237,-.36,-.681)
+		blocks.frame=Transform3D(axis,p)
+		var h:=.491+.317*cos(2.733*j)
+		blocks.put(.0,(h-2.)*.5,.0,.663,2.+h,.6,BLUE)
+		blocks.put(.0,h-.36,.0,.684,.219,.653,COPPER)
+		blocks.put(.0,h,.0,.769,.143,.742,CHAMPAGNE)
+		blocks.put(.0,h+.071,.0,.593,.132,.564,NAVY)
+		blocks.glow=1.848
+		blocks.put(.0,h+.176,.0,.267,.171,.269,AZURE)
+		blocks.put(.0,h-.911,-.317,.213,.593,.115,TEAL)
+		blocks.glow=.0
+		for s:float in [-1.,1.]:
+			blocks.put(.29*s,(h-2.)*.5,-.314,.084,2.+h,.137,ALLOY)
+	blocks.frame=Transform3D.IDENTITY
+	for j in 25:
+		var theta:=PI+.083+.122*j
+		var axis:=Basis(Vector3.UP,atan2(.63*cos(theta),sin(theta)))
+		var p:=Vector3(16.23*cos(theta),-.624,10.026*sin(theta)-.459)
+		var next:=theta+.123
+		var end:=Vector3(16.23*cos(next),-.624,10.026*sin(next)-.459)
+		blocks.beam(p,end,.376,.794,NAVY)
+		blocks.beam(p+Vector3.UP*.373,end+Vector3.UP*.373,.489,.132,COPPER)
+		blocks.box(p+axis*Vector3(.0,.146,.0),Vector3(.313,.79,.454),BRASS,axis)
+		blocks.box(p+axis*Vector3(.0,.46,.0),Vector3(.339,.114,.526),GOLD,axis)

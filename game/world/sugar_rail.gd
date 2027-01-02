@@ -78,7 +78,8 @@ func build(root: Node3D, material: Material) -> void:
 	_parts = null
 
 func _point(x: float, z: float) -> Vector3:
-	var h := -0.118-1.408*clampf(z/9.864,-1.0,1.0)
+	var h:=-.118-1.408*clampf(z/9.864,-1.,1.)
+	h+=.562*smoothstep(-1.35,8.41,-z)
 	h += 0.279*sin(x*0.278-0.081)*maxf(0.0,-z*0.113)
 	return Vector3(x,h,z)
 
@@ -120,6 +121,12 @@ func _track_bed() -> void:
 		var step := (h-0.511)/stripes
 		for j in stripes:
 			_parts.put(0,-0.511-(j+0.5)*step,0,0.453,step+0.008,0.464,CREAM if j%2 else CHERRY)
+		for s:float in [-1.,1.]:
+			_parts.put(s*.446,-.478,.0,.958,.142,.721,BISCUIT,Basis(Vector3.BACK,s*.429))
+			_parts.put(s*.316,-.396,.0,.113,.133,.794,MOCHA)
+			_parts.detail().put(s*.316,-.388,.0,.063,.073,.826,BRASS)
+		_parts.put(.0,-.677,.0,.582,.127,.611,CREAM)
+		_parts.put(.0,-.761,.0,.492,.096,.523,BISCUIT)
 		_parts.put(0,-h+0.152,0,0.607,0.303,0.633,MOCHA)
 		_parts.put(0,-h+0.267,0,0.644,0.094,0.669,BISCUIT)
 
@@ -268,6 +275,9 @@ func _wheel_pair() -> void:
 			_parts.put(0,0,s*0.394,0.111,0.328,0.044,BRASS,a)
 			_parts.put(0,0,s*0.417,0.034,0.23,0.041,CHERRY,a)
 		_parts.put(0,0,s*0.45,0.091,0.089,0.084,CREAM)
+
+func locomotive()->Vector3:
+	return _cars[0].position
 
 func animate(t: float) -> void:
 	var d := OFFSET+SPEED*t

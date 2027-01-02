@@ -63,6 +63,8 @@ func build(map_id: int, q: int) -> void:
 		_ground = ShaderMaterial.new()
 		_ground.shader = GroundShader
 		_ground.set_shader_parameter("biome", layout.biome())
+		_ground.set_shader_parameter("island",layout.map_id)
+		_voxel.set_shader_parameter("island",layout.map_id)
 	var lamps := PackedVector3Array()
 	_fine.clear()
 	_soft_shadows.clear()
@@ -170,7 +172,7 @@ func advance(dt: float) -> void:
 		_egret.animate(clock)
 
 static func file(id:int)->String:
-	return "res://baked/v21_isle%d.scn"%id
+	return "res://baked/v22_isle%d.scn"%id
 
 func mount(scene:PackedScene,q:int)->void:
 	_stage=scene.instantiate()

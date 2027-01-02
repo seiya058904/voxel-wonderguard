@@ -71,13 +71,13 @@ func make(kind: String) -> void:
 # A leaf runs along local +Z. One inset vein, with its sides folded along it.
 func _leaf(p: Vector3, angles: Vector3, length: float, width: float, dark: Color, light: Color) -> void:
 	push(p,angles)
-	box(0,0,length*0.49,width*0.19,width*0.19,length,dark)
-	for side in [-1.0,1.0]:
-		box(side*width*0.227,0.12,length*0.426,width*0.527,width*0.196,length*0.622,
-			dark if side>0 else light,0,Vector3(0,-side*6,side*13))
-		box(side*width*0.136,0.076,length*0.768,width*0.312,width*0.187,length*0.296,
-			light if side>0 else dark,0,Vector3(0,-side*11,side*9))
-	box(0,width*0.119,length*0.423,width*0.083,width*0.069,length*0.747,light.lightened(0.16))
+	var center:=Vector3(0,width*.21,length*.44)
+	var tip_at:=Vector3(0,-.11*width,length)
+	for s in [-1.,1.]:
+		var bend:=Vector3(s*.53*width,-.04*width,length*.39)
+		panel(Vector3.ZERO,bend,tip_at,center,width*.17,dark if s>0 else light)
+	wedge(Vector3(0,.11,0),center,Vector2(.27,.34),Vector2(.41,.39),light)
+	wedge(center,tip_at,Vector2(.41,.39),Vector2(.14,.14),light.lightened(.14))
 	pop()
 
 func _flower(at: Vector3, angles: Vector3, radius: float, petals := SNOW) -> void:
@@ -192,10 +192,9 @@ func _sunbird() -> void:
 			var length := 11.49-i*0.819
 			var tint := [JADE,MIST,SEA,CYAN,BLUE][i] as Color
 			push(Vector3(s*0.426*i,0,1.717-i*0.911),Vector3(0,s*(i*12-4),0))
-			box(s*length*0.48,0,0,length,0.973,1.576,tint,GEM)
-			box(s*length*0.81,0.174,0,length*0.56,0.785,1.097,MIST,GEM)
-			box(s*length*0.374,0.476,0.46,length*0.739,0.387,0.59,LAGOON)
-			box(s*length*0.706,0.613,0.417,length*0.241,0.386,0.442,CYAN,LIT)
+			plume([Vector3.ZERO,Vector3(s*length*.61,.41,0),Vector3(s*length*1.11,1.41,-.91)],
+				[Vector2(1.21,1.74),Vector2(1.14,2.67),Vector2(.34,.21)],[tint,MIST],GEM)
+			link(Vector3(0,0,.67),Vector3(s*length*.91,1.31,.61),.49,.41,CYAN,LIT)
 			pop()
 		_leaf(Vector3.ZERO,Vector3(-7,108*s,0),7.139,3.096,BLUE,SEA)
 		pop()
@@ -223,9 +222,9 @@ func _pinecone() -> void:
 			push(Vector3(0,ring_y,-1.516),Vector3(0,a,0))
 			joint(W.SCALE,Vector3(0,-1,r-1))
 			var tint := [TAWNY,CEDAR,WOOD][(i+2*j)%3] as Color
-			box(0,0,r-0.297,3.582,3.651,2.157,tint,0,Vector3(28,0,0))
-			box(0,1.214,r+0.688,2.821,1.191,1.687,OAK,0,Vector3(21,0,0))
-			box(0,1.712,r+0.893,1.392,0.552,1.138,HUSK)
+			plume([Vector3(0,-1.31,r-1.47),Vector3(0,.87,r+.41),Vector3(0,2.94,r+1.31)],
+				[Vector2(3.14,2.11),Vector2(4.31,2.17),Vector2(1.47,.74)],[tint,OAK])
+			wedge(Vector3(0,-.64,r+.41),Vector3(0,2.91,r+1.63),Vector2(.41,.71),Vector2(.61,.24),HUSK)
 			pop()
 	joint(J.BODY)
 	slab(0,15.453,-1.58,6.771,2.057,6.679,1.361,TAWNY)
@@ -295,11 +294,10 @@ func _lantern_cap() -> void:
 		pop()
 	push(Vector3(0,16.343,-0.651),Vector3(-14,0,-8))
 	joint(W.CAP,Vector3.ZERO)
-	slab(0,0,0,15.839,1.781,14.89,3.669,LAGOON)
-	slab(0,1.191,0,14.374,2.459,13.772,3.176,SEA)
-	slab(0,3.052,0,12.185,2.461,11.688,3.055,JADE)
-	slab(0,4.618,0,8.616,1.999,8.121,1.971,JADE)
-	slab(0,5.701,0,5.116,0.861,4.817,1.174,MIST)
+	casing(-.61,1.61,8.41,7.71,2.74,LAGOON,0,16)
+	casing(1.61,4.31,7.71,5.31,2.67,SEA,0,16)
+	casing(4.31,5.91,5.31,2.11,2.71,JADE,0,16)
+	slab(0,5.17,0,4.61,1.74,4.71,1.17,MIST,GEM)
 	for i in 16:
 		push(Vector3.ZERO,Vector3(0,i*22.5,0))
 		box(0,-0.194,6.317,1.064,1.891,3.329,MIST if i%2 else JADE,0,Vector3(-12,0,0))
@@ -363,9 +361,11 @@ func _clock_seed() -> void:
 		var r := 4.166-1.116*u
 		box(0,0,radius*0.607,0.417,0.438,radius*0.664,CORN)
 		box(0,0,radius*0.817,0.886,0.846,radius*0.278,PEARL)
-		box(0,0,radius,r,1.543,1.397,IVORY if i%3==0 else MILK,FUR)
-		box(0,0,radius+0.113,1.524,r,1.421,SNOW,FUR)
-		box(0.221,0.179,radius+0.832,2.113,2.013,1.47,PEARL if i%2 else SNOW,FUR,Vector3(0,0,31))
+		for k in 4:
+			var angle:=TAU*k*.25+i*1.745
+			wedge(Vector3(0,0,radius-.84),Vector3(cos(angle)*r*.67,sin(angle)*r*.67,radius+1.31),
+				Vector2(.74,.71),Vector2(1.87,1.21),IVORY if i%3==0 else MILK,FUR)
+		box(.21,.11,radius+.57,2.31,2.41,1.51,PEARL if i%2 else SNOW,FUR,Vector3(0,0,31))
 		pop()
 	for j in 3:
 		push(Vector3.ZERO,Vector3(0,67+121*j,0))
@@ -422,8 +422,8 @@ func _hawthorn() -> void:
 		var p := Vector3(i*1.371,15.448,6.884-absf(i)*0.373)
 		joint(W.LICHEN,p)
 		var length := 10.187-absf(i)*1.929
-		box(p.x,p.y-length*0.406,p.z,1.795,length,2.693,IVORY if i%2 else KNIFE,FUR,Vector3(-11,0,i*4))
-		box(p.x,p.y-length*0.747,p.z+1.571,1.193,length*0.684,1.676,MILK,FUR,Vector3(-7,0,-i*5))
+		plume([p,p+Vector3(i*.47,-length*.61,1.47),p+Vector3(i*.31,-length,3.47)],
+			[Vector2(2.31,3.11),Vector2(1.91,2.41),Vector2(.38,.73)],[IVORY if i%2 else KNIFE,MILK],FUR)
 	joint(W.WAND,Vector3(-5.11,14.016,0.32))
 	link(Vector3(-5.121,14.135,0.143),Vector3(-10.745,12.147,5.178),3.644,3.391,BARK)
 	box(-10.776,12.13,5.39,3.886,4.672,3.83,WOOD)
@@ -531,7 +531,8 @@ func _cape() -> void:
 			var p := Vector3(3.832*s,0.297,2.647*j)
 			var q := Vector3(10.734*s,1.449,3.716*j+3.027)
 			var end := Vector3(s*(17.679-absf(j)*1.774),-0.937-absf(j)*0.335,j*4.479+4.847)
-			strip([p,q,end],5.346,2.723,PLUM if j%2 else MULBERRY,FUR,0.69)
+			wedge(p,q,Vector2(5.61,2.73),Vector2(6.17,3.17),PLUM if j%2 else MULBERRY,FUR)
+			wedge(q,end,Vector2(6.41,3.24),Vector2(.71,.44),PLUM if j%2 else MULBERRY,FUR)
 			link(q+Vector3.UP*1.391,end,0.914,0.747,Color("ed95bc"),FUR)
 			box(end.x,end.y,end.z,2.169,1.136,2.283,DAWN,BR,Vector3(13,0,21*s))
 		_flower(Vector3(s*6.828,0.313,12.618),Vector3(-29,22*s,15),3.487)
@@ -605,9 +606,9 @@ func _lichen_face() -> void:
 		var a := q+Vector3(1.761*u,-length*0.374,2.952)
 		var b := q+Vector3(1.892*u+1.137*sin(i),-length*0.766,3.011)
 		var c := q+Vector3(1.374*u+1.357*sin(i+0.327),-length,1.296)
-		link(q+Vector3.UP*2.371,a,4.013,5.421,tint,FUR)
-		link(a+Vector3.UP*1.719,b,3.489,4.033,tint.lightened(0.026),FUR)
-		link(b+Vector3.UP*1.262,c,2.06,2.81,GREEN if i%2 else MOSS,FUR)
+		plume([q+Vector3.UP*2.371,a,b,c+Vector3(0,-2.37,1.11)],
+			[Vector2(4.61,5.61),Vector2(4.34,4.91),Vector2(3.71,3.17),Vector2(.44,.71)],
+			[tint,tint.lightened(.09),GREEN if i%2 else MOSS],FUR)
 		box(b.x+0.212,b.y+1.871,b.z+1.874,1.291,length*0.348,1.237,GREEN,FUR,Vector3(-6,0,i*2))
 		if i%3==0:
 			_leaf(a+Vector3(0,1.349,1.572),Vector3(56,29*i,-i*17),length*0.374,3.993,MOSS,GREEN)
@@ -833,7 +834,8 @@ func _diadem() -> void:
 			box(0,4.454,10.227,1.399,1.538,1.041,COPPER,BR,Vector3(0,0,45))
 			box(0,4.478,10.781,0.963,0.968,0.743,PEARL,GEM,Vector3(0,0,45))
 		else:
-			var h := 13.917 if i%6==0 else 11.368
+			var h := 14.31 if i%6==0 else 11.368
+			wedge(Vector3(0,5.74,9.71),Vector3(0,h-1.,11.17),Vector2(6.47,1.31),Vector2(.61,1.11),CRIMSON,GEM)
 			for s in [-1,1]:
 				link(Vector3(s*3.29,5.666,9.722),Vector3(s*0.637,h,11.294),1.469,1.538,GOLD,BR)
 				link(Vector3(s*2.699,5.766,10.219),Vector3(s*0.513,h-0.359,11.888),0.611,0.871,HONEY,BR)

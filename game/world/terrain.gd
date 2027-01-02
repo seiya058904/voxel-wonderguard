@@ -37,11 +37,11 @@ func build(host: Node3D, layout: Layout, mat: Material, ground: Material) -> Pac
 			var centre := Vector3(p.x, h, p.y)
 			var grass := _turf(p)
 			if h == 0 and land.map_id == 1 and _plaza(p):
-				var tile := Color("966759").lerp(Color("db9b72"),rng.randf_range(.17,.77))
+				var tile:=Color("955e51").lerp(Color("f0b27d"),rng.randf_range(.26,.87))
 				var patch := .56+.21*sin(.83*p.x-.56*p.y)+.129*cos(1.2*p.y+.76*p.x)
-				var moss := Color("65702d").lerp(Color("c6b74f"),patch)
+				var stone:=Color("926962").lerp(Color("d1a47c"),patch)
 				var d := land.road2_at(ix,iz)
-				grass = tile.lerp(moss,smoothstep(.63,1.42,d)*(.81+.147*sin(p.y*1.71+p.x)))
+				grass=tile.lerp(stone,smoothstep(.74,1.663,d)*(.43+.246*sin(p.y*1.71+p.x)))
 			var channel := h == Layout.BED or land.headwater(p) > 0.0
 			var shadow := 0.0
 			for d: Vector2i in SIDES:
@@ -54,8 +54,14 @@ func build(host: Node3D, layout: Layout, mat: Material, ground: Material) -> Pac
 			if channel:
 				face = Color("175274").lerp(Color("359a9b"), rng.randf())
 			if land.map_id == 1:
+				if h==0. and not _plaza(p):
+					var fringe:=Color("924039").lerp(Color("bd8559"),.517+.281*sin(p.x*1.78+p.y))
+					face=face.lerp(fringe,.467)
 				# Contact shade follows the real foot of the elevated causeway.
-				face = face.darkened(.31*(1.-smoothstep(.56,1.46,land.road2_at(ix,iz))))
+				face = face.darkened(.519*(1.-smoothstep(.589,1.541,land.road2_at(ix,iz))))
+			if not channel and land.map_id==2:
+				var r:=land.road2_at(ix,iz)
+				face=face.lerp(Color("394d87"),.47*(1.-smoothstep(.447,2.383,r)))
 			if not channel and land.map_id==0:
 				var verge := 1.0-smoothstep(0.85,1.813,land.road2_at(ix,iz))
 				face = face.lerp(Color("416027"),verge*0.253)
@@ -345,10 +351,10 @@ func _lane() -> void:
 					if curb:
 						col = Color("bd866b").lerp(Color("e0b48c"), shade)
 				elif land.map_id == 2:
-					col = Color("866b94").lerp(Color("b88bad"), shade)
+					col = Color("764887").lerp(Color("bd78ad"), shade)
 					if curb:
 						col = Color("a6afcb").lerp(Color("d9dff4"), shade)
-				var margin := .021 if land.map_id==0 else .011
+				var margin := .021 if land.map_id!=1 else .011
 				_paver(_edge(t+margin, left, h), _edge(t+margin, right, h),
 					_edge(end-margin, right, h), _edge(end-margin, left, h), col, curb)
 			t = end
@@ -380,12 +386,13 @@ func _causeway(i: int, last: int) -> void:
 			continue
 		if palace:
 			supports.beam(_edge(i, s * 0.762, 0.227), _edge(i + 1, s * 0.762, 0.227),
-				0.066, 0.066, lacquer)
+				0.114, 0.092, lacquer)
+			supports.beam(_edge(i,s*.767,.137),_edge(i+1,s*.767,.137),.071,.046,timber)
 			if i % 2 == 0:
 				var q := _edge(i, s * 0.753, 0.178)
-				supports.box(q, Vector3(0.128, 0.251, 0.131), timber)
-				supports.box(q + Vector3.UP * 0.138, Vector3(0.141,0.059,0.14), trim)
-				supports.box(q + Vector3.UP * 0.177, Vector3(0.082,0.051,0.081), trim)
+				supports.box(q, Vector3(0.156, 0.309, 0.173), stone if i%6==0 else timber)
+				supports.box(q + Vector3.UP * 0.145, Vector3(0.188,0.069,0.183), trim)
+				supports.box(q + Vector3.UP * 0.195, Vector3(0.098,0.054,0.103), trim)
 		if i % (6 if palace else 4) != 0:
 			continue
 		var foot := _edge(i, s * 0.707, 0)
@@ -413,8 +420,8 @@ func _quay_lamp(p: Vector3) -> void:
 	supports.box(p, Vector3(0.183,0.213,0.184), Color("753c2c"))
 	supports.box(p + Vector3.UP * 0.072, Vector3(0.21,0.058,0.21), Color("dfaa68"))
 	supports.box(p + Vector3.UP * 0.119, Vector3(0.232,0.04,0.233), Color("863726"))
-	supports.glow = 6.14
-	supports.box(p + Vector3.UP * 0.223, Vector3(0.166,0.191,0.166), Color("ffbb48"))
+	supports.glow = 6.86
+	supports.box(p + Vector3.UP * 0.223, Vector3(0.166,0.191,0.166), Color("ff9637"))
 	supports.glow = 0
 	for s in [-1, 1]:
 		for z in [-1, 1]:

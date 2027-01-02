@@ -253,7 +253,10 @@ func _focus(p:Vector3,b:Vector3,e:Dictionary,i:int,size:float)->void:
 		return
 	var heat:=clampf(e.get("heat",0)/16.,0.,1.)
 	var hue:Color=[Color(1.,.09,.016),Color(1.,.38,.044),Color(1.,.24,.095),Color(1.,.56,.071),Color(1.,.69,.052),Color(.27,.28,1.)][e.skin]
-	if e.branch==2:hue=[PINK,BLUE,AMBER][(i+e.skin)%3]
+	if e.skin==5:
+		hue=Color(1.,.29,.043) if e.branch==1 else Color(.073,.56,1.)
+	if e.branch==2:
+		hue=[BLUE,PINK,Color(.45,1.,.07)][i%3] if e.skin==0 else [PINK,BLUE,AMBER][(i+e.skin)%3]
 	var focus:=size*(.78+heat*.46)*(.85 if e.branch==2 else 1.)
 	_line(p,b,.076*focus,hue,.198,2.06)
 	# Prism, sun mirror, harbor lantern, hummingbird, sunflower and eclipse.
@@ -316,8 +319,18 @@ func _leaf(p:Vector3,b:Vector3,e:Dictionary,index:int,size:float)->void:
 					_billow(b+spray*.31,spray*2.+Vector3.UP*.64,Vector3(.43,.52,.43),tone,.54,2,.84,.14+.011*j)
 			_shatter(b,4,ICE,.41,.15)
 		else:
-			foes._curl(b,HOT,5,.54,.88,.52,.156)
-			_halo(b,.76,bloom,.31,12,1.21,.11)
+			var spores:=MINT if e.branch==1 else HOT
+			foes._curl(b,spores,5,.54,.88,.52,.156,e.branch==2)
+			_halo(b,.76,spores if e.branch else bloom,.31,8 if e.branch==1 else 12,1.21,.11)
+			if quality>=2 and index==0 and e.branch:
+				var soil:=Vector3(b.x,.079,b.z)
+				for k in 3:
+					var side:=_angle(k*TAU/3.)*.61
+					if e.branch==1:
+						_line(soil,soil+side,.049,spores,.347,1.58,.17+k*.021)
+						_halo(soil+side,.37,spores,.314,8,1.03,.23+k*.021)
+					else:
+						_halo(b+side,.31,spores,.358,12,1.16,.17+k*.031,Vector3.UP*1.31-side)
 	elif e.skin==3:
 		_ribbon(p,b,.67*size,tone,.217,2,1.2)
 		for j in 3:
@@ -478,7 +491,14 @@ func _impact(e:Dictionary)->void:
 		voice("impact",skin,p,.92)
 		return
 	if not big and skin>=8:frontier.detonate(p,e)
-	elif not big and skin==4:gardens.orchard(p,e.radius,e.echo)
+	elif not big and skin==4:
+		gardens.orchard(p,e.radius,e.echo)
+		if quality>=2 and e.get("branch",0)==2:
+			# The shell splits on the first hit and sheds leaves on the echo.
+			for k in 6:
+				var axis:=_angle(k*TAU/6.+(.51 if e.echo else .0))
+				var thrust:=axis*(1.47 if e.echo else 2.93)+Vector3.UP*(2.3 if e.echo else 3.27)
+				_box(p+axis*.29,thrust,Vector3(.13,.055,.27),MINT if e.echo else GOLD,.54,12 if e.echo else 0,1.28,k*.009)
 	elif not big and skin==5:gardens.pressure(p,e.radius,e.echo)
 	elif not big and skin in [6,7]:style.detonate(p,e)
 	else:_shock(p,e.radius,big,e.echo,.0,0 if big else skin)
@@ -584,6 +604,7 @@ func _freeze(a:Vector3,b:Vector3,e:Dictionary) -> void:
 				_halo(a.lerp(b,.41),.46,HOT,.25,12,1.57,.021,shaft*2.6)
 	for i in count:
 		var phase:=i*2.399963 if skin!=1 else TAU*i/count
+		if skin==4 and e.branch==1:phase=TAU*floorf(i*.5)/ceilf(count*.5)+(i%2)*.24
 		var angle:=_angle(phase)
 		var f:float=(float(i)+.45)/count
 		var radius:=.12+f*volume*.85
@@ -593,6 +614,14 @@ func _freeze(a:Vector3,b:Vector3,e:Dictionary) -> void:
 		at.y=.046
 		var height:=power*lerpf(1.62,.33,f)*_rng.randf_range(.66,1.24)
 		if skin==1:height=power*(1.24-.53*(i%2))
+		if skin==4 and e.branch==1:
+			at=b+angle*volume*(.23+.31*(i%2))
+			at.y=.046
+			height=power*(1.17-.58*(i%2))
+			dir=angle*(.47+.79*(i%2))
+		elif skin==4 and e.branch==2 and i%2==0:
+			dir=angle*1.42
+			height*=.73
 		var lift:=Vector3.UP*height+dir*height*.69
 		var width:=clampf(height*.201,.108,.267)
 		var wait:=.037+f*.099
@@ -670,9 +699,15 @@ func _shot(e:Dictionary) -> void:
 					_sparks(b,HOT,6,3.4,1.1)
 				if i<2: _lamp(b+Vector3.UP*.21,hue,2.35,1.12,.18)
 				a=b
-			"bolt":_bolt(p,b,e,i,size)
-			"sun":_focus(p,b,e,i,size)
-			"bloom":_leaf(p,b,e,i,size)
+			"bolt":
+				var bore:Vector3=actors.muzzle(e.tower,i) if e.skin in [0,3,4,5] and e.branch==1 else p
+				_bolt(bore if not bore.is_zero_approx() else p,b,e,i,size)
+			"sun":
+				var prism:Vector3=actors.muzzle(e.tower,i) if e.skin in [0,2,3,4,5] and e.branch==2 else p
+				_focus(prism if not prism.is_zero_approx() else p,b,e,i,size)
+			"bloom":
+				var seed:Vector3=actors.muzzle(e.tower,i) if e.skin in [0,3] and e.points.size()>1 else p
+				_leaf(seed if not seed.is_zero_approx() else p,b,e,i,size)
 
 func retire(events:Array)->void:
 	# Capture the last articulated pose before syncing the live list.
@@ -762,7 +797,7 @@ func _bolt(p:Vector3,b:Vector3,e:Dictionary,i:int,size:float)->void:
 		return
 	var delay:=0.
 	var relay:int=e.get("relay",0)
-	# Multi-shot launches from the same muzzle. A ricochet jumps from the
+	# Each shot starts at its assigned port. A ricochet jumps from the
 	# primary victim, and a piercing shot continues from there in depth order.
 	if relay>0 and i>=relay:
 		var prev:=0 if i==relay else i-1

@@ -22,13 +22,13 @@ float garden(vec2 a){
 void fragment() {
 	vec2 coords = p.xy - INV_VIEW_MATRIX[2].xy*0.673;
 	float trees = 0.684*garden(coords*0.517)+0.268*garden(coords*2.987)+0.136*garden(coords*7.389);
-	float crown = p.y + trees*3.57;
+	float crown = p.y + -3.42 + trees*1.87;
 	float day = smoothstep(0.211,0.894,crown);
-	vec3 fresh = mix(vec3(0.262,0.458,0.095),vec3(1.312,1.467,0.626),trees);
+	vec3 fresh = mix(vec3(.071,.242,.024),vec3(1.071,1.327,.432),trees);
 	vec3 sky = mix(vec3(1.461,1.563,1.294),vec3(0.479,1.136,1.792),0.51+0.413*sin(coords.x*0.418));
 	vec3 light = mix(fresh,sky,day);
 	float bar = p.x+p.y*0.847;
 	float shaft = pow(0.5 + 0.5*cos(bar*1.41),6.82);
 	float flare = 1.0-smoothstep(0.0,8.391,abs(p.x+6.017));
-	ALBEDO = light*0.774+vec3(1.27,0.52,0.103)*(0.192+flare*0.413+shaft*0.177);
+	ALBEDO = light*.684+vec3(1.27,.658,.254)*(.143+flare*.411+shaft*.233);
 }

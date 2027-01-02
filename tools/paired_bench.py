@@ -1,4 +1,4 @@
-"""Interleave isolated 2.0 and 2.1 captures on one machine. See docs/Benchmarks.md."""
+"""Interleave isolated baseline and candidate captures on one machine. See docs/Benchmarks.md."""
 import argparse
 import functools
 import http.server
@@ -17,6 +17,9 @@ CASES = {
     'reef': '7 35 0 2 300 stress triple',
     'dense': '0 35 0 2 300 stress dense triple',
     'garden': '11 35 0 2 300 stress frontier triple',
+    'tide': '10 35 0 2 300 stress frontier triple',
+    'starport': '13 35 0 2 300 stress frontier triple',
+    'storm': '15 35 0 2 300 stress frontier triple',
 }
 LOAD = ('towers', 'kills', 'start_sim', 'end_sim', 'frames', 'enemies')
 
@@ -31,7 +34,12 @@ def native(root, tag, scenario):
         cmd += [str(Path(__file__).resolve().with_name('title_bench.gd')), '--', '--guest']
     else:
         cmd += ['res://qa/frame_bench.gd', '--', tag, *CASES[scenario].split(), 'metrics']
-    result = subprocess.run(cmd, capture_output=True, timeout=180, cwd=root)
+    startup = None
+    if hasattr(subprocess, 'STARTUPINFO'):
+        startup = subprocess.STARTUPINFO()
+        startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        startup.wShowWindow = subprocess.SW_HIDE
+    result = subprocess.run(cmd, capture_output=True, timeout=180, cwd=root, startupinfo=startup)
     log = (result.stdout + result.stderr).decode('utf8', 'replace')
     if result.returncode or 'ERROR:' in log:
         raise RuntimeError(log[-2000:])

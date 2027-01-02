@@ -352,7 +352,9 @@ func _mask() -> void:
 		var antler: Array[Vector3] = [Vector3(s * 6.77, 60.47, 9.73), Vector3(s * 11.49, 62.63, 10.47),
 			Vector3(s * 14.41, 66.71, 11.66), Vector3(s * 14.14, 70.77, 12.37),
 			Vector3(s * 11.47, 73.01, 12.84)]
-		strip(antler, 4.73, 4.87, GILT, BR, 0.28)
+		plume(antler,[Vector2(5.87,5.74),Vector2(5.01,4.87),Vector2(3.91,3.84),Vector2(2.47,2.11),Vector2(.24,.43)],
+			[COPPER,GILT,GILT,HONEY],BR)
+		wedge(antler[1],antler[2]+Vector3(4.61*s,-2.47,-3.11),Vector2(2.41,3.01),Vector2(.21,.47),GILT,BR)
 		for i in 4:
 			var p := antler[i]
 			var w := 5.42 - 1.17 * i
@@ -373,7 +375,10 @@ func _mask() -> void:
 		var pts: Array[Vector3] = [anchor, anchor + Vector3(a * 1.61, h * 0.49, -3.47),
 			anchor + Vector3(a * 3.31, h, -9.37), anchor + Vector3(a * 6.84, h * 0.93, -15.24),
 			anchor + Vector3(a * 8.17, h * 0.61, -19.74), anchor + Vector3(a * 8.11, h * 0.34, -22.56)]
-		strip(pts, 4.54, 4.18, BRICK if i % 2 == 0 else WINE, YARN, 0.36)
+		for j in range(1,pts.size()):
+			var ratio:=float(j)/float(pts.size()-1)
+			wedge(pts[j-1],pts[j],Vector2(5.41,5.14)*(1.31-ratio),Vector2(5.11,4.17)*(1.07-ratio),
+				BRICK if i%2==0 else WINE,YARN)
 		if i % 3 == 0:
 			strip([pts[1], pts[2] + Vector3(0, 1.57, 0), pts[3] + Vector3(0, 1.22, 0)],
 				1.29, 1.31, VERMILION_SILK, YARN, 0.67)
@@ -417,6 +422,10 @@ func _paper_imp() -> void:
 	push(Vector3(0, 13.14, -1.43), Vector3(41, 0, 0))
 	box(0, 0, 0, 8.66, 7.31, 0.83, FOLDS, YARN)
 	box(0, -0.69, -0.74, 7.21, 2.11, 0.88, PAPER, YARN)
+	for s in [-1,1]:
+		panel(Vector3(4.31*s,-2.71,-.31),Vector3(4.31*s,2.71,-.31),
+			Vector3(7.74*s,-1.41,-3.41),Vector3(7.74*s,-1.41,-3.41),.41,PAPER_LIGHT,YARN)
+		wedge(Vector3(3.61*s,1.71,0),Vector3(6.17*s,5.11,-.87),Vector2(2.14,.91),Vector2(.14,.17),BRICK,YARN)
 	pop()
 	push(Vector3(0, 11.83, 2.83), Vector3(-21, 0, 0))
 	box(0, 0, 0, 8.76, 11.21, 0.97, PAPER, YARN)
@@ -444,14 +453,19 @@ func _paper_imp() -> void:
 
 func _lantern() -> void:
 	joint(J.LANTERN, Vector3(0, 17.18, 0))
-	slab(0, 17.21, 0, 16.33, 8.24, 16.23, 3.78, WINE, YARN)
-	for i in 7:
-		var r := 16.16 - pow(absf(i - 3), 1.89) * 0.78
-		var y := 17.19 + (i - 3.0) * 2.11
-		var tint: Color = [BRICK, VERMILION_SILK, PERSIMMON, VERMILION_SILK, RED, BRICK, WINE][i]
-		slab(0, y, 0, r + 0.57, 2.09, r + 0.57, r * 0.23, tint, YARN)
-		if i > 0 and i < 6:
-			slab(0, y - 0.97, 0, r + 0.61, 0.28, r + 0.61, r * 0.23, BRICK, YARN)
+	for i in 8:
+		var a:=PI*(.11+i*.0975)
+		var b:=a+PI*.0975
+		var r:=8.21*sin(a)
+		var end:=8.21*sin(b)
+		var y:=17.11-8.17*cos(a)
+		casing(y,17.11-8.17*cos(b),r,end,1.41,BRICK if i%2==0 else VERMILION_SILK,YARN,10)
+		if i>0:casing(y-.17,y+.17,r+.14,r+.14,.71,MAROON,YARN,10)
+	for j in 8:
+		push(Vector3.ZERO,Vector3(0,22.5+45.*j,0))
+		strip([Vector3(0,10.47,4.61),Vector3(0,13.41,7.61),Vector3(0,17.11,8.51),
+			Vector3(0,21.11,7.41),Vector3(0,24.11,4.41)],.41,.54,GILT,BR)
+		pop()
 	for s: int in [-1, 1]:
 		push(Vector3(s * 3.63, 17.34, 7.24), Vector3(0, s * 16, s * 17))
 		box(0, 0, 0.41, 4.91, 3.61, 1.61, WINE)
@@ -544,6 +558,14 @@ func _stone_lion() -> void:
 		box(s * 3.61, 15.23, 17.99, 1.1, 1.74, .66, JADE)
 		box(s * 4.19, 16.91, 16.77, 5.14, 1.44, 2.53, CELADON, 0, Vector3(0, 0, s * 19))
 		box(s * 4.11, 9.66, 15.01, 1.61, 3.21, 1.77, IVORY, 0, Vector3(0, 0, -s * 11))
+	for s in [-1,1]:
+		var ear:=Vector3(s*7.61,17.11,8.41)
+		joint(J.RUFF,ear)
+		wedge(ear,ear+Vector3(s*4.41,6.11,-4.41),Vector2(5.17,5.11),Vector2(.41,.64),CELADON,0)
+		for k in 3:
+			var p:=ear+Vector3(s*1.17,-3.11*k,-1.17)
+			plume([p,p+Vector3(s*2.71,.11,-3.41),p+Vector3(s*1.41,2.11,-8.71)],
+				[Vector2(3.71,4.11),Vector2(3.41,4.31),Vector2(.34,.41)],[JADE_GREY,CELADON],0,Vector3.UP)
 	joint(J.JAW, Vector3(0, 10.36, 8.92))
 	mask(0, 9.51, 13.77, 10.07, 3.47, 5.81, 0.91, INKSTONE)
 	mask(0, 8.47, 14.43, 8.27, 2.91, 5.11, 0.76, CELADON)
@@ -566,9 +588,7 @@ func _fox_fire() -> void:
 	for s: int in [-1, 1]:
 		joint(J.BODY)
 		push(Vector3(s * 4.81, 21.14, 4.51), Vector3(-19, 0, -s * 24))
-		box(0, 0.47, 0, 4.01, 3.83, 3.47, pearl)
-		box(0, 2.69, 0, 2.94, 2.26, 2.81, pearl)
-		box(0, 4.14, 0, 1.79, 1.43, 1.81, pearl)
+		taper(0,1.71,0,Vector2(4.71,4.11),Vector2(.31,.41),7.31,pearl,0)
 		box(0, 1.81, 1.22, 1.94, 4.42, 1.31, BUTTERFLY)
 		pop()
 		box(s * 2.94, 17.46, 7.14, 3.51, 1.71, 0.68, dusk, 0, Vector3(0, 0, s * 26))
@@ -634,9 +654,9 @@ func _marionettist() -> void:
 			box(s * 9.61 + 0.91 * k, 4.29, 6.38, 0.89, 2.37, 1.11, WOOD, 0, Vector3(0, 0, k * 11))
 			box(s * 9.61 + 1.69 * k, 7.07, 5.97, 0.93, 2.07, 1.18, WOOD, 0, Vector3(0, 0, -k * 17))
 	joint(J.CREST, Vector3(0, 20.61, 0))
-	for i in 5:
-		var w := 20.71 - i * 3.11
-		slab(0, 21.81 + i * 1.11, 0, w, 1.18, w, w * 0.24, OAK if i % 2 == 0 else CEDAR)
+	casing(20.71,21.67,10.71,10.21,1.77,WINE,YARN)
+	casing(21.61,24.71,10.41,5.71,1.41,OAK,0)
+	casing(24.61,27.11,5.91,1.31,1.17,CEDAR,0)
 	for i in 12:
 		push(Vector3.ZERO, Vector3(0, 30 * i, 0))
 		box(0, 24.39, 6.29, 0.56, 0.71, 9.31, GILT, BR, Vector3(33, 0, 0))
@@ -681,6 +701,12 @@ func _monk() -> void:
 			box(9.44, 29.31, 7.77, 2.41, 2.41, 1.67, CYAN, LIT, Vector3(0, 0, 45))
 			for k in [-1, 1]:
 				ring(9.44 + k * 2.93, 26.73, 7.77, 1.14, 0.47, 0.78, GILT, BR, 6)
+	for s in [-1,1]:
+		var collar:=Vector3(4.91*s,18.61,3.41)
+		joint(J.HEM,collar)
+		plume([collar,Vector3(6.71*s,12.41,4.71),Vector3(9.41*s,7.31,2.71),Vector3(11.14*s,5.11,-4.11)],
+			[Vector2(2.71,2.31),Vector2(2.41,3.41),Vector2(2.21,3.87),Vector2(1.17,3.67)],
+			[goldcloth,robe,goldcloth],YARN,Vector3.RIGHT)
 	joint(J.SIGIL, Vector3(0, 22.94, -5.31))
 	ring(0, 22.94, -5.31, 10.77, 1.06, 1.38, GILT, BR, 12)
 	for i in 8:

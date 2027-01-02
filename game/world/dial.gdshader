@@ -31,8 +31,10 @@ void fragment() {
 	if (pattern > 2.5) {
 		vec2 tile = abs(fract(UV*5.5)-0.5);
 		float gap = line(max(tile.x,tile.y)-0.5,0.014,aa*5.5);
-		float frost = 1.0-smoothstep(0.65-aa,0.65+aa,r);
-		ground = mix(tone,vec3(0.787,0.547,0.354)*(1.0-gap*0.243),frost);
+		float square=max(abs(UV.x),abs(UV.y));
+		float frost = 1.-smoothstep(.525-aa,.525+aa,square);
+		etch += line(square-.52,.017,aa)+line(square-.569,.006,aa);
+		ground = mix(tone,vec3(0.879,0.697,0.509)*(1.0-gap*.489),frost);
 		etch += line(r-0.637,0.014,aa);
 		// The enamel sun has long gilt rays between the dark hour lines.
 		float rays = line(abs(sin(a*6.0))*r,.054,aa*6.)*line(r-.36,.173,aa);
@@ -62,6 +64,12 @@ void fragment() {
 		compass = line(abs(sin(a*3.))*r,.017,aa*3.)*line(r-.148,.13,aa)
 			+line(r-.168,.037,aa)+line(r,.087,aa);
 	}
+	float rivet=line(ticks,.217,aa*16.)*line(r-.929,.016,aa);
+	float plate=line(r-.916,.046,aa);
+	float segment=sin(32.*a);
+	ground=mix(ground,mix(vec3(.054,.029,.068),vec3(.319,.144,.101),.671+.319*cos(32.*a)),plate);
+	plated*=.94-.471*plate;
+	etch+=rivet+line(segment,.106,aa*21.)*plate;
 	float brass = clamp(plated+etch+compass,0.0,1.0);
 	float facet = step(0.0,sin(8.0*a));
 	float tick = 0.5 + 0.5 * cos(a*88.0);
@@ -70,7 +78,7 @@ void fragment() {
 	float ceramic = 0.86 + cos(a*8.0)*0.06 + 0.135*step(0.0,cos(a*8.0+0.45)) + r*0.103;
 	float key = 0.944+0.056*sin(r*172.0+1.16*cos(a*8.0)) + 0.025*cos(r*513.0);
 	ALBEDO = mix(ground*ceramic*key*(1.0-0.33*min(1.0,seam)),metal,brass);
-	ROUGHNESS = 0.622 - 0.236*brass;
+	ROUGHNESS = 0.571 - 0.243*brass;
 	METALLIC = 0.124 + 0.344*brass;
 	SPECULAR = 0.52;
 	EMISSION = metal*brass*(0.145+light*0.582) + tone*0.12;

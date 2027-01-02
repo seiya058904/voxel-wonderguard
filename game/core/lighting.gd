@@ -127,7 +127,7 @@ func theme(id: int) -> void:
 	sky_clock=0.
 	var sky_colors := [
 		["2572db","89bbea","fef2db","86aeed"],
-		["ed9274","ffdeb1","ffe7ad","ffdfcb"],
+		["c06980","ffc894","ffe7ad","f9d2ce"],
 		["101d58","3861ad","64eaeb","42629e"],
 		["6f4c46","e7a95e","ffd38f","614040"],
 		["060720","181132","705ec5","31265c"],
@@ -146,35 +146,60 @@ func theme(id: int) -> void:
 	sky_mat.set_shader_parameter("upper",Color(sky_colors[0]))
 	sky_mat.set_shader_parameter("lower",Color(sky_colors[1]))
 	sky_mat.set_shader_parameter("haze",Color(sky_colors[2]))
-	sky_mat.set_shader_parameter("dusk",[0.,0.,1.,0.,2.,0.,0.,3.,0.,4.,2.,5.,3.4,2.,2.,0.][id])
+	sky_mat.set_shader_parameter("dusk",[0.,.71,1.,0.,2.2,0.,0.,3.,0.,4.,2.,5.,3.4,2.,2.,0.][id])
 	env.ambient_light_color = Color(["bdd5ff","c1c8fc","9cbfff","b5dbfb","9eb5ff","c8c6ff","c4d8ff","9fbcff","d0edff","ac99e3","c1b6ff","a5bdf5","9fbcff","c1b6ff","c1b6ff","9cbfff"][id])
-	env.ambient_light_energy = [0.402,0.4,0.35,0.49,0.295,0.398,0.348,0.414,.34,.295,.34,.335,.338,.326,.304,.314][id]
+	env.ambient_light_energy = [.313,.326,.289,.338,.341,.321,.344,.311,.303,.268,.315,.293,.292,.274,.276,.277][id]
 	env.fog_light_color = Color(sky_colors[3])
-	env.fog_light_energy = [0.99,0.95,0.67,0.68,0.54,0.88,1.07,0.78,.91,.81,1.02,.65,0.78,1.02,1.02,0.67][id]
-	env.tonemap_exposure = [0.962,0.97,0.91,0.96,0.92,0.916,0.947,0.956,.944,.945,.937,.97,0.956,.937,.937,0.91][id]
-	env.adjustment_saturation = [1.108,1.11,1.13,1.11,1.1,1.11,1.13,1.177,1.086,1.068,1.11,1.13,1.177,1.11,1.11,1.13][id]
-	env.adjustment_contrast = [1.129,1.06,1.05,1.07,1.173,1.06,1.157,1.14,1.156,1.15,1.136,1.155,1.16,1.136,1.145,1.161][id]
+	env.fog_light_energy = [0.99,0.95,0.67,0.68,0.54,0.88,1.07,.66,.91,.81,1.02,.65,0.78,1.02,1.02,0.67][id]
+	env.tonemap_exposure = [.983,.998,.925,.959,.981,.973,.923,.931,.993,.981,1.014,.979,1.022,1.045,.972,1.029][id]
+	env.adjustment_saturation = [1.133,1.134,1.164,1.151,1.121,1.118,1.131,1.199,1.125,1.068,1.146,1.149,1.177,1.174,1.131,1.173][id]
+	env.adjustment_contrast = [1.172,1.169,1.147,1.161,1.189,1.162,1.174,1.143,1.193,1.172,1.163,1.188,1.184,1.179,1.17,1.184][id]
 	sun.light_color = Color(["ffebc6","ffcf91","abcaff","ffd197","ffdfaf","ffe3ba","ffe1ad","ffe2b0","ffefbe","ffc486","ffcc9b","ffe1be","ffe2b0","ffcc9b","ffcc9b","ffdbab"][id])
-	sun.light_energy = [2.16,1.94,1.45,2.08,2.13,1.91,2.56,1.9,2.05,2.19,2.16,1.87,1.9,2.16,2.16,1.45][id]
-	sun.rotation_degrees = [Vector3(-46,-112,0),Vector3(-36,51,0),Vector3(-43,-33,0),Vector3(-49,-127,0),Vector3(-38,-121,0),Vector3(-51,-131,0),Vector3(-38,-79,0),Vector3(-46,-126,0),Vector3(-48,-117,0),Vector3(-34,64,0),Vector3(-46,-115,0),Vector3(-43,41,0),Vector3(-46,-126,0),Vector3(-46,-115,0),Vector3(-46,-115,0),Vector3(-43,-33,0)][id]
-	rim.light_color = Color(["fff1da","ff8570","52ffec","a1f2ff","9baaff","fffada","f4fbff","a3e6ff","fff4cd","bf9cff","ffa5cb","78c6ff","a3e6ff","ffa5cb","ffa5cb","52ffec"][id])
-	rim.light_energy = [0.285,0.28,0.62,0.31,0.62,0.282,0.298,0.351,.31,.63,.73,.83,0.351,.73,.73,0.62][id]
+	sun.light_energy = [2.391,2.135,1.813,2.15,2.276,2.279,2.107,2.399,2.224,2.472,2.28,2.196,2.493,2.463,2.386,2.319][id]
+	sun.rotation_degrees = [Vector3(-33,-123,0),Vector3(-28,127,0),Vector3(-32,-52,0),Vector3(-34,-114,0),Vector3(-32,-121,0),Vector3(-33,-121,0),Vector3(-39,-109,0),Vector3(-42,-109,0),Vector3(-36,-125,0),Vector3(-36,126,0),Vector3(-37,-54,0),Vector3(-39,129,0),Vector3(-33,-128,0),Vector3(-34,-46,0),Vector3(-31,-122,0),Vector3(-33,-46,0)][id]
+	rim.light_color = Color(["fff1da","ff8570","52ffec","a1f2ff","9baaff","ffcc96","f4fbff","a3e6ff","fff4cd","bf9cff","ffa5cb","78c6ff","a3e6ff","ffa5cb","ffa5cb","52ffec"][id])
+	rim.light_energy = [.781,.814,.674,.544,.917,.679,.604,.626,.656,.839,.85,.996,.794,.923,.814,.921][id]
 	rim.rotation_degrees=Vector3(-26,29,0) if id in [0,3,4,5,8,10,13,14,15] else Vector3(-29,-160,0)
+	rim.light_specular=.28
+	if id in [10,13,15]:
+		rim.light_specular=.439
+		rim.light_color=Color("ffc0ae") if id!=15 else Color("ffdfa2")
+		rim.rotation_degrees=Vector3(-19.,-162.,.0)
+	if id in [11,14]:
+		rim.light_color=Color("f59aff" if id==14 else "b5d9ff")
+		rim.rotation_degrees=Vector3(-19.,41.,0.)
+		rim.light_specular=.493
 	if id==6:rim.rotation_degrees=Vector3(-8.,157.,0.)
 	if id in [7,12]:rim.rotation_degrees=Vector3(-20.,38.,0.)
 	env.fog_depth_begin=47.5 if id==7 else (50.5 if id>=8 else 48.)
 	env.fog_depth_end=69. if id in [7,12] else 77.
 	env.fog_depth_curve=1.43 if id==7 else (2.16 if id>=8 else 1.78)
+	if compatible:
+		# The LDR path has neither indirect illumination nor the volumetric
+		# return from the sky. Lift the shade, not the clipped highlights.
+		var dark:=id in [2,4,7,8,9,11,12,14]
+		var copper:=id in [8,9,10,13,14,15]
+		env.ambient_light_energy*=1.921 if dark else 1.485
+		env.ambient_light_color=env.ambient_light_color.lerp(Color("efedff"),.431)
+		sun.light_energy*=.793 if copper else .861
+		env.tonemap_exposure*=.979 if copper else 1.031
+		env.adjustment_contrast=1.034 if dark else 1.062
+		env.adjustment_saturation=1.027 if copper else 1.056
 	rays.set_shader_parameter("underwater",id in [7,12])
 	rays.set_shader_parameter("sun_vector",sun.global_transform.basis.z)
 	rays.set_shader_parameter("halo",Color(["ffda87","ffae71","86caff","ffd295","806fb1","ffce74","ffe7b8","89efed","ffe9a1","ff966c","ffeeac","abdfff","89efed","ffeeac","ffeeac","86caff"][id]))
-	rays.set_shader_parameter("density",[.021,.014,.011,.019,.013,.015,.018,.016,.016,.021,.018,.010,.016,.018,.018,.011][id])
+	rays.set_shader_parameter("density",[.034,.014,.011,.019,.013,.015,.018,.016,.016,.021,.018,.010,.016,.018,.018,.011][id])
 	rays.set_shader_parameter("offset",[0.,2.,-2.,1.2,0.,2.,1.7,1.24,1.,-1.8,1.2,-1.,1.24,1.2,1.2,-2.][id])
 	_glow()
 
 func _glow()->void:
 	env.glow_intensity = (0.25 if calm else 0.74) * (1.28 if scene_id in [2,4] else 1.0)
 	env.glow_bloom=.028 if scene_id in [0,1,3,5,6] else .008
+	env.glow_hdr_threshold=1.26
+	if scene_id in [10,13,14,15]:
+		env.glow_intensity=.251 if calm else .937
+		env.glow_hdr_threshold=1.073
+		env.glow_bloom=.013 if calm else .033
 
 func set_quality(q: int, dim: bool = false) -> void:
 	chosen = q

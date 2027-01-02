@@ -662,12 +662,17 @@ func _threat(e: Dictionary, dt: float, stable: bool) -> void:
 	actor.last = _frame
 	var pos: Vector2 = e.pos
 	actor.position = Vector3(pos.x, 0.035, pos.y)
-	if index == 1:
-		# Bank about the wing roots in the direction of an actual lane change.
-		var lean := -clampf(angle_difference(actor.yaw, angle) * 1.85, -.39, .39)
-		actor.bank = lerpf(actor.bank, lean, _foe_bank_rate)
+	# Follow the real corner. Keep walkers upright over planted feet, and
+	# roll flying units about their wing roots with a species-specific lag.
+	if index == 1 or index == 3 and (key >> 6) != 7:
+		var limit := .41 if index == 1 else .19
+		var lean := -clampf(angle_difference(actor.yaw,angle) * 1.85,-limit,limit)
+		actor.bank = lerpf(actor.bank, lean, _foe_bank_rate * (.74 if index == 3 else 1.))
 		if absf(actor.bank) < .0001: actor.bank = 0.0
-	actor.yaw = lerp_angle(actor.yaw, angle, _foe_yaw_rate)
+	var steering := _foe_yaw_rate
+	if index == 6: steering = 1.0 - exp(-8.7 * dt)
+	elif index == 2: steering = 1.0 - exp(-13.4 * dt)
+	actor.yaw = lerp_angle(actor.yaw, angle, steering)
 	if actor.impulse > 0.0:
 		actor.impulse = maxf(0.0, actor.impulse - dt * STAGGER_RATE[index])
 	if actor.impact_lock > 0.0:

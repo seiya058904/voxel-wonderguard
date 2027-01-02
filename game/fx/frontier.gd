@@ -178,7 +178,11 @@ func shot(p:Vector3,e:Dictionary,size:float)->void:
 				var heat:=minf(1.,float(e.heat)/8.)
 				var width:=size*(.039+.026*heat)
 				if group==1:hue=Color("ff5512").lerp(Color("ffc62c"),heat)
-				_tracer(p,b,width,hue,.171,[1,6,8,4,5,4][group])
+				var origin:Vector3=fx.actors.muzzle(e.tower,i) if group==2 and e.branch==2 else p
+				if group==2:
+					hue=Color("fff390") if i==0 else Color("76edff")
+					if i>0:fx._halo(origin,.26,hue,.19,2,1.04)
+				_tracer(origin,b,width,hue,.171,[1,6,8,4,5,4][group])
 				if i==0:
 					fx._halo(p,.31+.26*heat,hue,.16,2,.96)
 					if group==1 and e.get("proc",false):
@@ -346,6 +350,14 @@ func _winter(p:Vector3,b:Vector3,r:float,size:float)->void:
 		fx.ammo.shoot(Ammo.RIME,p,tip,fx.clock+wait,.181,size*(.67+.16*(j%3)),.12*(j%3))
 	fx._line(p,updraft,.067*size,frost,.187,1.47)
 	fx._ribbon(p,updraft,.91*size,frost,.241,8,1.27)
+	if fx.quality>0:
+		var axis:=p.direction_to(updraft)
+		var normal:=side.cross(axis)
+		for k in 3:
+			var phase:float=k*TAU/3.+fx.clock*2.41
+			var wake:Vector3=(normal*cos(phase)+side*sin(phase))*.17*size
+			fx._ribbon(p+wake*.3,updraft+wake,.28*size,GLASS,.187,4,1.13,k*.016)
+			fx._halo(p.lerp(updraft,.23+k*.21),(.28+k*.084)*size,frost,.201,20,1.17,.034*k,axis*2.41)
 	fx._halo(p,.41*size,GLASS,.177,12,1.21)
 	fx._halo(b,r,frost,.48,0,1.47)
 	fx._halo(b,r*.5,GLASS,.37,0,1.36,.03)
@@ -365,6 +377,11 @@ func _storm(a:Vector3,b:Vector3,size:float,i:int,last:bool)->void:
 	if i==0:
 		fx._line(a,b,thickness*.47,spark,.137,2.11)
 		fx._halo(a,.47*size,spark,.21,12,1.61)
+		if fx.quality>0:
+			var cut:=a.direction_to(b)
+			for k in 3:
+				var crest:=a.lerp(b,.22+.18*k)
+				fx._halo(crest,(.27-.047*k)*size,shock,.157,20,1.27,k*.026,cut*3.44)
 	if last:
 		fx.foes._curl(b,shock,7,.71,.36,.29,wait,true)
 		fx._halo(b,.47*size,spark,.21,6,1.14,wait)

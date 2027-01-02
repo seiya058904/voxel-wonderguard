@@ -31,9 +31,9 @@ void fragment() {
 	float fog = density(uv);
 	float light = density(uv + vec3(-0.024,0.053,0.068));
 	float rim = smoothstep(0.043,0.263,fog - light);
-	vec3 tint = mix(vec3(0.328,0.214,0.397),vec3(1.16,0.892,0.867),smoothstep(0.19,0.755,fog));
+	vec3 tint = mix(vec3(.244,.156,.336),vec3(1.016,.796,.822),smoothstep(0.19,0.755,fog));
 	float far_fade = smoothstep(8.5,26.5,away);
 	vec3 col = mix(tint + vec3(0.661,0.352,0.201) * rim,vec3(1.189,0.799,0.654),far_fade * 0.58);
 	ALBEDO = col;
-	ALPHA = smoothstep(0.0,3.61,column + (fog-0.5)*0.84) * (1.0 - smoothstep(18.4,31.3,away));
+	ALPHA = smoothstep(0.0,3.61,column + (fog-0.5)*0.84) * (1.0 - smoothstep(14.3,25.814,away));
 }

@@ -1,4 +1,4 @@
-extends "res://world/atelier.gd"
+extends "res://world/story_figures.gd"
 ## A playable pop-up folio. The x-z ground remains level and clean for
 ## placement; the fore edge, page stacks and leather boards bow into a spine.
 const DESK := -2.152
@@ -40,11 +40,14 @@ func _draw(_torrent: Material) -> void:
 	_hamlets()
 	_scriptorium()
 	_scraps()
+	_figures()
+	_gilded_margins()
 	folded.attach(root,"Folded leaves",paper_mat)
 	folded = null
 
 func animate(t: float) -> void:
 	super.animate(t)
+	_wind_figurines(t)
 	if twist:
 		twist.rotation.z = t * 0.633 + 0.318
 	if minute:
@@ -215,7 +218,28 @@ func _page() -> void:
 	]:
 		_ink_pool(run,drop.x,drop.y,drop.z,drop.w,10)
 	run.attach(root,"The inkwell river",ink_mat)
-	_spill(Vector3(2.644,0.822,-7.649),0.901,INK_Y,Vector3(-0.593,0,0.369))
+	# Three ledges line up with the actual meanders of the channel.
+	var lip:=Vector3(3.416,1.802,-8.109)
+	for i in 3:
+		var dir:=Vector3(-.811,0,.558) if i<2 else Vector3(-.431,.0,.921)
+		var bottom:=1.213-.593*i if i<2 else INK_Y
+		var dx:=.523+.163*i
+		_spill(lip,dx*1.876,bottom,dir)
+		var bed:=lip+dir*.983
+		bed.y=bottom
+		var spin:=Basis(Vector3.UP,atan2(dir.x,dir.z))
+		river.box(bed,Vector3(dx*1.879,.169,1.071),INK,spin)
+		if i<2:
+			blocks.box(bed-Vector3.UP*1.241,Vector3(dx*1.976,2.267,1.106),FIBRE,spin)
+			for side:float in [-1.,1.]:
+				for j in 5:
+					var ledge:=bed+spin*Vector3(side*(dx+.134+.123*sin(3.173*i+j*1.837)),0.,(j-2.)*.238)
+					var h:=.353+.309*sin(.943*i+j*1.773)
+					blocks.box(ledge+Vector3(0,h-1.341,0),Vector3(.365,2.621,.349),CREAM.lerp(FIBRE,j/5.),spin)
+					_bush(ledge+Vector3.UP*(h-.041),.285,PINE)
+			lip=bed+dir*.444
+		else:
+			river.box(bed-dir*.387,Vector3(.726,.191,.765),INK,spin)
 	river.attach(root,"Waterfall of ink",ink_mat)
 	river = null
 
@@ -252,8 +276,8 @@ func _spill(lip: Vector3, w: float, bottom: float, outward := Vector3.BACK) -> v
 
 func _vial() -> void:
 	# Axis lies along the outward stream, with the octagonal lip tipped down.
-	var mouth := Vector3(2.659,1.032,-7.637)
-	var away := Vector3(0.823,0.126,-0.548).normalized()
+	var mouth := Vector3(3.426,2.009,-8.129)
+	var away := Vector3(0.811,0.18,-0.558).normalized()
 	var radial := away.cross(Vector3.UP).normalized()
 	var axis := Basis(radial,away,radial.cross(away))
 	blocks.frame = Transform3D(axis,mouth)
@@ -270,6 +294,15 @@ func _vial() -> void:
 	blocks.put(0,2.008,1.297,0.899,0.817,0.044,IVORY)
 	flat_star(Vector3(0,2.008,1.339),0.634,INK)
 	blocks.frame = Transform3D.IDENTITY
+	# The neck tips just above the cut in a stack of mossy paper rocks.
+	for i in 10:
+		var axis2:=Basis(Vector3.UP,i*TAU/10.)
+		var rock:=Vector3(4.816,.0,-8.836)+axis2*Vector3(.0,.0,1.293)
+		var h:=.694+.426*(.5+.5*sin(4.93*i))
+		blocks.box(rock+Vector3(0,h*.5-.83,0),Vector3(.898,h+1.663,.936),FIBRE.lerp(CREAM,.574+.413*sin(1.9*i)),axis2)
+		blocks.box(rock+Vector3(0,h,0),Vector3(.923,.157,.947),MOSS,axis2)
+		_bush(rock+Vector3(0,h+.081,0),.316,PINE)
+	blocks.put(4.813,.371,-8.849,2.639,1.347,2.438,FIBRE)
 	blocks.put(4.536,-0.213,-8.247,2.344,0.443,1.893,CREAM)
 	blocks.put(4.536,0.067,-8.247,2.216,0.176,1.86,MOSS)
 	for j in 14:
@@ -335,7 +368,7 @@ func _castle() -> void:
 		Vector4(-3.131,0.278,0.551,1.913),Vector4(-1.497,0.913,0.54,2.566),
 		Vector4(1.444,0.834,0.557,2.744),Vector4(3.039,-0.116,0.534,2.173),
 		Vector4(-2.42,-0.88,0.549,3.218),Vector4(2.131,-0.941,0.456,3.336),
-		Vector4(-0.638,-0.69,0.754,3.872),Vector4(0.697,-0.479,0.537,3.164)
+		Vector4(-0.638,-0.69,0.697,4.077),Vector4(0.697,-0.479,0.537,3.164)
 	]:
 		_turret(t.x,t.y,t.z,t.w)
 	_belfry()
@@ -399,7 +432,7 @@ func _turret(x: float, z: float, r: float, h: float) -> void:
 	for y in [0.144,h-0.106]:
 		tube(Transform3D(Basis.IDENTITY,Vector3.UP*y),r+0.119,0.156,0.157,IVORY,8)
 	tube(Transform3D(Basis.IDENTITY,Vector3.UP*h),r+0.122,0.105,0.137,GOLD,8)
-	var height := r*2.17
+	var height := r*(3.113 if h > 3. else 2.517)
 	for i in 13:
 		var u := (i+0.5)/13.0
 		var ring := r*(1.294 - pow(u,0.824)*1.269)
@@ -412,71 +445,71 @@ func _turret(x: float, z: float, r: float, h: float) -> void:
 		var a := arm * Vector3(0,h+0.109,r*1.27)
 		var b := Vector3(0,h+height+0.091,0)
 		blocks.beam(a,b,0.034,0.034,BRASS)
+	# Pendants hang below the corner corbels in the lantern gallery.
+	for i in 8:
+		var rot:=Basis(Vector3.UP,i*PI*.25+.391)
+		blocks.box(rot*Vector3(0,h-.247,r),Vector3(.127,.379,.17),FIBRE,rot*Basis(Vector3.RIGHT,.214))
+		blocks.box(rot*Vector3(0,h+.107,r+.09),Vector3(.173,.217,.162),IVORY,rot)
+		blocks.box(rot*Vector3(0,h+.217,r+.09),Vector3(.186,.076,.177),GOLD,rot)
 	var peak := h+height+0.121
 	blocks.put(0,peak,0,0.153,0.197,0.153,GOLD)
 	blocks.put(0,peak+0.123,0,0.089,0.183,0.087,GOLD)
-	if x < -2.5 or x > 2.76:
-		blocks.put(0,peak+0.313,0,0.044,0.569,0.044,BRASS)
+	if absf(x)>2.037 or h>3.9:
+		blocks.put(0,peak+0.313,0,0.044,0.837,0.044,BRASS)
 		for i in 9:
 			var f := (i+0.5)/9.0
-			blocks.sway = 0.099*f
-			blocks.put(f*0.811,peak+0.476+cos(f*TAU)*0.041,sin(f*6.0)*0.077,0.111,0.271-0.117*f,0.062,SCARLET)
+			blocks.sway = -1.-f*.467
+			var pennant:=Vector3(f*.966,peak+.463+cos(f*TAU)*.046,sin(f*6.)*.077)
+			for s:float in [-1.,1.]:
+				var c:=pennant+Vector3(.0,s*(.109+maxf(f-.538,.0)*.13),.0)
+				blocks.box(c,Vector3(.148,.244-.119*f,.094),SCARLET if f<.5 else CLARET)
+				blocks.box(pennant+Vector3(.0,s*.22,.0),Vector3(.167,.038,.084),GOLD)
+		blocks.sway=.0
+		blocks.put(0,peak+.793,0,.119,.119,.119,GOLD,Basis(Vector3.BACK,.783))
 		blocks.sway = 0
 	blocks.frame = prev
 
-func _portal(base: Vector3, yaw: float) -> void:
-	var gate := Transform3D(Basis(Vector3.UP,yaw*0.417),base)
-	threshold(gate,3.079,2.838)
-	blocks.frame = gate
-	blocks.put(0,0.007,0.144,2.325,0.038,0.884,CLARET)
-	blocks.put(0,0.051,0.126,2.338,0.042,0.097,GOLD)
-	# A ragged paper tear peels out of the page, revealing the night behind.
-	for i in 23:
-		var u := (i+0.5)/23.0
-		var a := u*PI
-		var pivot := Vector3(0,1.369,0)
-		var axis := Basis(Vector3.BACK,a)
-		var p := pivot + axis*Vector3(1.601,0,-0.012)
-		blocks.box(p,Vector3(0.539,0.391,0.251),CREAM,axis)
-		var angle := rng.randf_range(-0.614,-0.242)
-		var fold := axis * Basis(Vector3.UP,angle)
-		var t := rng.randf_range(0.581,1.299)
-		for j in 5:
-			var f := (j+0.5)/5.0
-			var paper := p + fold * Vector3(f*t,0,0.109)
-			blocks.box(paper,Vector3(t*0.221,0.421-f*0.323,0.116),IVORY if i%2 else CREAM,fold)
-	for s in [-1,1]:
-		for j in 6:
-			var p := Vector3(s*1.516,0.123+j*0.232,0)
-			var tilt := Basis(Vector3.UP,-s*0.626)
-			blocks.box(p,Vector3(0.52,0.26,0.219),FIBRE)
-			blocks.box(p+Vector3(s*0.217,0.024,0.362),Vector3(0.84,0.219,0.111),IVORY,tilt)
-		blocks.put(s*1.173,0.317,0.262,0.279,0.686,0.276,INK)
-		blocks.put(s*1.173,0.657,0.262,0.324,0.097,0.327,GOLD)
-		blocks.glow = 1.998
-		flat_star(Vector3(s*1.173,0.999,0.338),0.491,Color("ffbe47"))
-		blocks.glow = 0
-	blocks.frame = Transform3D.IDENTITY
-	accent(gate*Vector3(0,1.237,0.317),1.546,2.341,Color("6e46ff"))
+func _portal(base:Vector3,_yaw:float)->void:
+	var gate:=framing(base+Vector3(-.421,.0,-.636),.371)
+	threshold(gate,3.83,3.691)
+	blocks.frame=gate
+	blocks.put(.0,.007,.156,1.763,.039,1.693,CLARET)
+	blocks.put(.0,.054,.127,1.777,.037,.103,GOLD)
+	for j in 19:
+		var turn:=Basis(Vector3.BACK,(j-9)*.171)
+		var q:=Vector3.UP*1.201+turn*Vector3(0,1.974,.0)
+		var shade:=CREAM if j%2 else FIBRE
+		blocks.box(q,Vector3(.467,.347,.491),shade,turn)
+		blocks.box(q+Vector3.BACK*.221,Vector3(.414,.189,.134),IVORY,turn)
+	for s:float in [-1.,1.]:
+		for j in 7:
+			var axis:=Basis(Vector3.UP,-s*(.561-.163*cos(4.17*j)))
+			var center:=Vector3(s*(1.96+.136*sin(1.641*j)),.104+j*.177,-.137)
+			blocks.box(center,Vector3(.691,.247,.336),FIBRE,axis)
+			blocks.box(center+axis*Vector3(.121*s,.021,.183),Vector3(.76,.181,.122),IVORY,axis)
+		blocks.put(1.616*s,.276,.077,.316,.644,.272,INK)
+		blocks.put(1.616*s,.62,.077,.351,.081,.291,GOLD)
+	blocks.frame=Transform3D.IDENTITY
+	accent(gate*Vector3(.0,.926,.474),1.917,2.113,Color("6841ee"))
 
 func _hamlets() -> void:
-	_cottage(Vector3(-13.456,0,-0.86),0.726,0.691,0)
-	_cottage(Vector3(-13.226,0,5.102),0.917,0.511,1)
-	_cottage(Vector3(10.616,0,7.039),0.976,-0.381,1)
-	_cottage(Vector3(13.293,0,5.316),0.908,-0.417,2)
+	_cottage(Vector3(-13.571,0,-0.766),0.611,0.691,0)
+	_cottage(Vector3(-13.374,0,5.458),0.817,0.511,1)
+	_cottage(Vector3(10.616,0,7.307),0.894,-0.381,1)
+	_cottage(Vector3(13.324,0,5.576),0.786,-0.417,2)
 	for tree: Vector4 in [
 		Vector4(-13.79,-6.26,0.723,0),Vector4(-12.706,-6.687,1.15,0),
-		Vector4(-11.884,-6.938,0.757,0),Vector4(-11.493,-5.164,0.737,1),
+		Vector4(-11.884,-6.938,0.757,0),Vector4(-11.754,-5.406,0.667,1),
 		Vector4(-13.187,-5.366,0.617,1),Vector4(-5.635,-7.769,0.731,0),
 		Vector4(-3.586,-7.384,0.974,0),Vector4(-2.614,-7.136,0.676,0),
 		Vector4(-3.601,-6.457,0.53,1),Vector4(3.981,-6.837,0.552,0),
 		Vector4(5.89,-6.85,0.752,0),Vector4(6.722,-7.516,0.82,0),
 		Vector4(8.641,-6.013,0.641,1),Vector4(10.491,-6.983,0.921,0),
-		Vector4(12.61,-5.712,0.671,0),Vector4(13.854,-3.677,0.516,0),
-		Vector4(13.715,3.694,0.665,0),Vector4(12.441,5.541,0.676,1),
+		Vector4(12.61,-5.712,0.671,0),Vector4(13.839,-3.354,0.461,0),
+		Vector4(13.819,3.95,.468,0),Vector4(12.441,5.541,0.676,1),
 		Vector4(11.597,7.469,0.601,0),Vector4(5.476,7.848,0.714,1),
 		Vector4(-6.461,7.931,0.56,0),Vector4(-14.246,4.354,0.618,0),
-		Vector4(-13.536,3.983,0.612,1),Vector4(-13.996,-1.718,0.561,0)
+		Vector4(-13.587,4.297,.456,1),Vector4(-14.113,-1.505,.43,0)
 	]:
 		_tree(Vector3(tree.x,0,tree.y),tree.z,tree.w>0.5)
 	for home in layout.props:
@@ -500,7 +533,7 @@ func _hamlets() -> void:
 			var post := Vector3(q.x,0,q.y)
 			blocks.box(post+Vector3.UP*0.214,Vector3(0.118,0.61,0.117),BRASS)
 			blocks.box(post+Vector3.UP*0.128,Vector3(0.217,0.182,0.218),GOLD)
-			lantern(post + Vector3.UP*0.486,0.829)
+			lantern(post + Vector3.UP*.389,.604)
 	_atlas()
 	# Fine edge growth stays within the outside half-cell of the pages.
 	for j in 168:
@@ -759,8 +792,8 @@ func _scriptorium() -> void:
 	_paper_cloud(Vector3(7.486,1.756,-6.713),0.769)
 	# Leather-bound books on the desktop and a porcelain cup.
 	for j in 3:
-		var yaw := -0.123 + j*0.063
-		blocks.frame = Transform3D(Basis(Vector3.UP,yaw),Vector3(0.71+j*0.401,DESK+0.534+j*1.081,-14.931))
+		var yaw := -.378+j*.139
+		blocks.frame = Transform3D(Basis(Vector3.UP,yaw),Vector3(-.723+j*.187,DESK+0.534+j*1.081,-17.931))
 		var jacket := [Color("1b4952"),LEATHER,Color("3c2b49")][j] as Color
 		blocks.put(0,0,0,9.167,0.816,5.469,FIBRE)
 		blocks.put(0,0,2.669,9.737,0.941,0.351,jacket)
@@ -784,7 +817,7 @@ func _scriptorium() -> void:
 	_cup(Vector3(-16.818,DESK,-4.191))
 	_lamp(Vector3(-16.617,DESK,-10.719))
 	_quill(Vector3(15.068,DESK,-9.441))
-	_gold_glass(Vector3(-8.456,DESK+0.112,10.767))
+	_gold_glass(Vector3(-11.349,DESK+0.112,10.637))
 	# Cut scraps behind the page catch shadows from the taller silhouettes.
 	for j in 37:
 		var a := rng.randf_range(0.0,TAU)
@@ -901,8 +934,8 @@ func _scraps() -> void:
 	var confetti := Voxels.new()
 	for j in 42:
 		var phi := TAU*j/42.0
-		var pos := Vector3(16.773*cos(phi),rng.randf_range(0,1.828),9.739*sin(phi))
-		if pos.z > 3.693 and absf(pos.x)<13.57:
+		var pos := Vector3(18.961*cos(phi),rng.randf_range(0,1.828),10.973*sin(phi))
+		if pos.z > 1.23 and absf(pos.x)<17.37:
 			continue
 		confetti.sway = 8.0
 		confetti.gradient = rng.randf()
@@ -946,3 +979,85 @@ func _scraps() -> void:
 		echo.extra_cull_margin = 0.697
 		root.add_child(echo)
 		flock.append(echo)
+
+func _gilded_margins()->void:
+	# Cartouches surround the old ink sketches. The gold lines never act
+	# as build slots: every stroke lies entirely on the paper surface.
+	for picture:Vector4 in [Vector4(-7.46,2.36,1.994,1.086),Vector4(-3.57,2.81,1.317,1.067),
+			Vector4(4.157,-1.931,1.584,1.127),Vector4(7.353,1.91,1.817,1.041),
+			Vector4(-4.739,-2.204,2.187,.981)]:
+		var c:=Vector3(picture.x,.009,picture.y)
+		for s:float in [-1.,1.]:
+			for d:float in [-1.,1.]:
+				var a:=c+Vector3(s*picture.z,0,d*picture.w)
+				blocks.box(a,Vector3(.159,.013,.159),FIBRE,Basis(Vector3.UP,.786))
+				blocks.box(a+Vector3.UP*.006,Vector3(.097,.017,.097),IVORY,Basis(Vector3.UP,.786))
+				for dir:Vector3 in [Vector3(-s,.0,.0),Vector3(0,0,-d)]:
+					var seed:=a+dir*.14
+					var length:=picture.z if dir.z==0 else picture.w
+					blocks.beam(seed,a+dir*length,.028,.011,Color("c08449"))
+					blocks.beam(seed+(c-a).normalized()*.147,a+dir*.568+(c-a).normalized()*.147,.024,.009,FIBRE)
+					blocks.box(seed+dir*.26,Vector3(.097,.013,.097),FIBRE,Basis(Vector3.UP,.781))
+	# The river banks are miniature stepped cliffs, below defender height.
+	for i in 73:
+		var z:=-6.41+i*.209
+		for s:float in [-1.,1.]:
+			var x:=.0
+			var found:=false
+			for k in 25:
+				x=-1.341+(k if s==1. else 24-k)*.134
+				if layout.surface(Vector2(x,z)) == Layout.BED:
+					found=true
+					break
+			if not found: continue
+			var v:=Vector2(x-s*.17,z)
+			if layout.road_distance_squared(v)<.89 or layout.surface(v)!=.0: continue
+			var h:=.071+.057*cos(i*1.731)
+			var p:=Vector3(v.x,h,v.y)
+			blocks.box(p-Vector3.UP*.136,Vector3(.337,.279,.264),FIBRE.lerp(CREAM,.631+.316*sin(i*4.47)))
+			if i%4:
+				blocks.box(p-Vector3.UP*.037,Vector3(.327,.093,.271),MOSS if i%3 else FERN)
+				_bush(p,.129,PINE)
+	for side:float in [-1.,1.]:
+		var margin:=side*14.694
+		for i in 41:
+			var z:=-7.733+.379*i
+			var p:=Vector3(margin+.073*sin(1.847*i),.0,z)
+			blocks.box(p-Vector3.UP*.127,Vector3(.441,.31,.473),FERN if i%4 else MOSS)
+			_bush(p,.293+.117*cos(1.93*i),PINE)
+			if i%3==1: _roses(p+Vector3(side*.041,.067,.0))
+		for j in 37:
+			var x:=(j*.341+1.629)*side
+			var p:=_leaf(x,0,.0)
+			p.z-=.23
+			var lining:=.059+.14*cos(j*.739)
+			blocks.box(p+Vector3.UP*(lining-.161),Vector3(.457,.329,.426),MOSS)
+			_bush(p+Vector3.UP*lining,.344+.077*cos(j*.741),PINE)
+			if j%3: _roses(p+Vector3(.073,lining+.129,.031))
+			if j in [1,4,9,13,22,27,34,36]:
+				_tree(p,.361+.074*sin(j*14.33),j%4==2)
+		var home:=Vector3(side*14.629,-.063,7.961)
+		_tree(home,.486 if side>0 else .703,true)
+		for i in 9:
+			var a:=Basis(Vector3.UP,i*TAU/9)
+			_bush(home+a*Vector3(0,0,.419),.318,FERN)
+			_roses(home+a*Vector3(0,.107,.483))
+	for entry:Vector3 in [Vector3(-11.928,4.023,-7.266),Vector3(-3.827,3.792,-7.277),Vector3(-6.34,4.946,-7.935)]:
+		blocks.beam(Vector3(entry.x,.0,entry.z),entry,.079,.075,BRASS)
+		blocks.glow=1.713
+		flat_star(entry,.731,GOLD)
+		blocks.glow=.0
+	# Small splashes climb the foaming wake around the two bookends.
+	var spray:=Voxels.new()
+	var drops:=ShaderMaterial.new()
+	drops.shader=Drift
+	_flows.append(drops)
+	for loc:Vector3 in [STAG,WHALE]:
+		for i in 54:
+			var spin:=Basis(Vector3.UP,i*TAU/54.)
+			var at:=loc+spin*Vector3(.847 if loc==STAG else 1.339,-.141,.0)
+			spray.sway=7.
+			spray.gradient=fposmod(.731*i,1.)
+			spray.box(at,Vector3(.051,.157,.049),RIME if i%2 else IVORY,spin)
+	var foaming:=spray.attach(root,"Brine and glacial spray",drops,false)
+	foaming.extra_cull_margin=1.177

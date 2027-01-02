@@ -114,6 +114,18 @@ func _causeway(i: int) -> void:
 			pier.beam(_edge(i,.797*side,arch.x),_edge(i+1,.797*side,arch.y),.123,.093,rim)
 			pier.beam(_edge(i,.792*side,arch.x+.052),_edge(i+1,.792*side,arch.y+.052),.107,.041,GILT)
 			pier.beam(_edge(i,.773*side,-.264),_edge(i+1,.773*side,-.264),.127,.111,rim)
+			pier.beam(_edge(i,.827*side,.097),_edge(i+1,.827*side,.097),.071,.064,Color("99551c"))
+			pier.beam(_edge(i,.793*side,-.172),_edge(i+1,.793*side,-.172),.129,.104,Color("2647a4"))
+			if i==0 or i+2==land.path.size() or land.surface(land.path[i-1].lerp(land.path[i],.5))==0. or land.surface(
+					land.path[i+1].lerp(land.path[i+2],.5))==0.:
+				var t:=i+.5
+				pier.box(_edge(t,.824*side,.145),Vector3(.217,.321,.217),Color("e69a3a"))
+				pier.box(_edge(t,.824*side,.304),Vector3(.244,.097,.243),stone)
+				pier.glow=1.56
+				pier.box(_edge(t,.824*side,.407),Vector3(.169,.137,.157),Color("ffdf74"))
+				pier.glow=.0
+				pier.box(_edge(t,.824*side,.511),Vector3(.239,.066,.249),Color("bc6324"))
+				pier.box(_edge(t,.824*side,.551),Vector3(.133,.096,.116),GILT,Basis(Vector3.BACK,.786))
 		elif land.biome()==Layout.CANYON:
 			pier.beam(_edge(i,.797*side,.178),_edge(i+1,.797*side,.178),.065,.075,BRASS)
 			pier.beam(_edge(i,.781*side,-.269),_edge(i+1,.781*side,-.269),.139,.107,rim)
@@ -206,6 +218,13 @@ func _mosaic(i: int) -> void:
 			pier.beam(_edge(s+.009,side*.777,.082),_edge(s+.487,side*.777,.082),.126,.073,tint)
 		pier.beam(_edge(i,side*.683,.064),_edge(i+1,side*.683,.064),.063,.07,Color("db9337"))
 		if land.is_river(land.path[i].lerp(land.path[i+1],.5)):
+			# Keep a level walking surface above the stone arch. Close-fitting
+			# offsets follow both bends instead of a straight decorative span.
+			var at:=_edge(i+.5,.81*side,.147)
+			pier.beam(_edge(i,side*.808,.146),_edge(i+1,side*.808,.146),.145,.139,Color("dcbd91"))
+			pier.beam(_edge(i,side*.813,.218),_edge(i+1,side*.813,.218),.162,.051,Color("ffedd1"))
+			pier.box(at,Vector3(.186,.177,.188),Color("226e68"),Basis(Vector3.UP,.658))
+			pier.box(at+Vector3.UP*.111,Vector3(.146,.061,.151),GILT,Basis(Vector3.UP,.658))
 			pier.beam(_edge(i,side*.779,-.17),_edge(i+1,side*.779,-.17),.146,.34,Color("f1e0bb"))
 			pier.beam(_edge(i,side*.836,-.286),_edge(i+1,side*.836,-.286),.077,.086,GILT)
 

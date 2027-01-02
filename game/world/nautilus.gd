@@ -27,10 +27,14 @@ const SKIN := [
 	Color("c66346"),Color("ea7d57"),Color("ff9862"),Color("fba987"),
 	Color("fff3d2"),Color("ffeaca"),Color("ffd2b0"),Color("ffae7a")
 ]
-var shell := Transform3D(Basis(Vector3.UP,.163)*Basis(Vector3.RIGHT,-.239),Vector3(10.956,2.899,-7.036))
-var face := Transform3D(Basis(Vector3.UP,-.882).scaled(Vector3.ONE*1.01),Vector3(8.036,1.039,-5.612))
+var shell := Transform3D(Basis(Vector3.UP,-.141)*Basis(Vector3.RIGHT,-.336),Vector3(11.21,2.936,-6.809))
+var face := Transform3D(Basis(Vector3.UP,-.949).scaled(Vector3.ONE*1.113),Vector3(8.041,1.084,-5.484))
 var hour := Transform3D.IDENTITY
 var armillary: Node3D
+var _page:Node3D
+var _book:Transform3D
+var _compass:Node3D
+var _gimbal:Transform3D
 var blink: Node3D
 var frame_eyes := Transform3D.IDENTITY
 
@@ -63,6 +67,9 @@ func finish() -> void:
 func animate(t: float) -> void:
 	if armillary:
 		armillary.transform = hour*Transform3D(Basis(Vector3.UP,.58*t),Vector3.ZERO)
+	var u:=smoothstep(-.413,.753,sin(.876*t+.137))
+	_page.transform=_book*Transform3D(Basis(Vector3.BACK,.126+u*2.816),Vector3.ZERO)
+	_compass.transform=_gimbal*Transform3D(Basis(Vector3.UP,.994+.161*cos(.81*t))*Basis(Vector3.RIGHT,-.188+.153*sin(t*1.134)),Vector3.ZERO)
 	if blink:
 		var blink_t := maxf(0.,1.-absf(fposmod(t+1.742,6.631)-3.336)*8.364)
 		var close := Basis.IDENTITY.scaled(Vector3(1.,1.-.91*blink_t,1.))
@@ -91,7 +98,7 @@ func _envelope() -> void:
 			var basis := Basis(tangent,normal.cross(tangent),normal)
 			var bar := angle*5.467+sin(angle*2.161)*.291+sin(phi*3.116)*.31
 			var ridged := pow(maxf(0.,cos(angle*22.)),6.)
-			var shift := .027*ridged+.026*sin(3.8*bar)+rng.randf_range(-.024,.013)
+			var shift:=.079*ridged+.031*sin(3.8*bar)+rng.randf_range(-.016,.012)
 			var grain := .498+.497*cos(4.*bar+.069*cos(3.4*p.x))
 			var tint := ROSE.lerp(PEACH,grain)
 			if grain>.763:
@@ -120,21 +127,21 @@ func _cut(x: float,y: float) -> bool:
 func _whorl(rear: bool) -> void:
 	var t := .0
 	var age := .0
-	var tip := Vector2(.519,.248) if rear else Vector2(-1.327,.193)
+	var tip := Vector2(.519,.248) if rear else Vector2(-1.417,.193)
 	while t<16.21:
-		var r := (.114 if rear else .091)*exp(.199*t)
+		var r:=(.114 if rear else .091)*exp(.199*t)
 		var a := (20.785 if rear else 20.298)-t
 		var d := Vector2(cos(a),sin(a))
 		var pos := tip+d*r
 		var edge := Vector2(pos.x/HALF.x,pos.y/HALF.y)
-		var z := HALF.z*sqrt(maxf(.024,1.-edge.length_squared()))+.115-.337*smoothstep(15.383,16.213,t)
+		var z := HALF.z*sqrt(maxf(.024,1.-edge.length_squared()))+.278-.503*smoothstep(15.383,16.213,t)
 		var p := Vector3(pos.x,pos.y,z)
 		var tangent := Vector3(sin(a)+.199*cos(a),-cos(a)+.199*sin(a),0).normalized()
 		var outside := Vector3(-tangent.y,tangent.x,0.)
-		var width := .044+r*.384
+		var width:=.036+r*.387
 		var step := minf(.264,.126/r)
 		var pieces := maxi(6,roundi(PI*width/(.142 if rear else .118)))
-		var band := floori(age*1.41)%8
+		var band:=floori(age*.491)%8
 		var paint := SKIN[band] as Color
 		var narrow := r*step*1.227+.011
 		var bead := pow(maxf(0.,cos(age*.933)),4.)
@@ -144,11 +151,16 @@ func _whorl(rear: bool) -> void:
 			var crossgrain := outside*cos(arc)-Vector3.BACK*sin(arc)
 			var tint := paint.lerp(PEARL,.206*bead+rng.randf_range(-.111,.087))
 			var dim := pow(maxf(0.,cos(arc)),2.17)
-			tint = tint.lerp(Color("73291b"),.772*(1.-dim))
+			tint = tint.lerp(Color("73291b"),.881*(1.-dim))
 			var p2 := p+normal*(width*(.966+bead*.066)+rng.randf_range(-.013,.011))
 			var w := narrow*clampf(1.+sin(arc)*.371,.571,1.364)
 			var body := Basis(tangent,crossgrain,normal)
 			blocks.box(p2,Vector3(w,width*PI/pieces*1.181+.017,.139+width*.431),tint,body)
+			if i==0 or i==pieces-1:
+				var groove:=Color("943d2c").lerp(CRUST,.496*sin(age*.59)+.47)
+				blocks.box(p2+normal*(.054+.21*width),Vector3(w*1.31,.046,.048),groove,body)
+			if fposmod(age,16.)==.0:
+				blocks.detail().box(p2+normal*(.063+width*.223),Vector3(w*.177,width*PI/pieces*1.283,.047),PEARL,body)
 			if rng.randf()<.108:
 				blocks.glow = .393
 				blocks.detail().box(p2+normal*(.084+width*.217),Vector3(w*.412,.044,.03),VANILLA,body)
@@ -241,6 +253,7 @@ func _cabins() -> void:
 		var room := CHAMBERS[j] as Vector4
 		var frame := shell.translated_local(Vector3(room.x,room.y,0.))
 		var width := room.z-room.x
+		_wainscot(frame,width,room.w,j)
 		blocks.frame = frame
 		var reaches := 11
 		for i in reaches:
@@ -355,6 +368,22 @@ func _observatory(frame: Transform3D,w: float) -> void:
 	_desk(side,.726,.593,.513)
 	_lamp(side.translated_local(Vector3(.057,.568,0)))
 	_chest(frame.translated_local(Vector3(w-.484,.043,.541)),.437)
+	_gimbal=frame.translated_local(Vector3(1.319,.691,.609))
+	blocks.frame=frame
+	for j in 3:
+		var a:=j*TAU/3.+.411
+		blocks.beam(Vector3(1.319,.691,.609),
+			Vector3(1.319+.217*cos(a),.0,.609+.216*sin(a)),.042,.044,BRASS)
+	var tripod:=blocks
+	blocks=Voxels.new()
+	blocks.frame=Transform3D(Basis(Vector3.RIGHT,PI*.5),Vector3.ZERO)
+	for i in 8:
+		var u:=i/8.
+		disk(Vector3.UP*(-.312+i*.086),.066+.063*u,.096,TEAK if i%2 else GOLD)
+	disk(Vector3.UP*.398,.164,.133,BRASS)
+	disk(Vector3.UP*.476,.119,.061,SEA)
+	_compass=blocks.attach(root,"Hydrographic telescope",material)
+	blocks=tripod
 
 func _study(frame: Transform3D,w: float) -> void:
 	var centre := frame.translated_local(Vector3(w*.621,.87,-.599))
@@ -374,7 +403,17 @@ func _study(frame: Transform3D,w: float) -> void:
 	var desk := frame.translated_local(Vector3(w*.608,0,.093))
 	_desk(desk,1.273,.606,.473)
 	blocks.frame = desk
-	blocks.put(-.077,.521,.067,.477,.043,.309,VANILLA,Basis(Vector3.UP,.337))
+	_book=desk*Transform3D(Basis(Vector3.UP,.068),Vector3(-.041,.616,.132))
+	blocks.put(-.063,.521,.121,.561,.07,.393,CRUST)
+	for s:float in [-1.,1.]:
+		blocks.put(-.041+s*.136,.574,.12,.247,.069,.336,VANILLA,Basis(Vector3.BACK,.133*s))
+		for j in 5:
+			blocks.detail().put(-.044+s*.146,.614,.021+j*.051,.136,.013,.016,OLIVE,Basis(Vector3.BACK,.133*s))
+	var sheet:=Voxels.new()
+	sheet.put(.123,.0,.0,.252,.014,.342,PEARL)
+	for k in 6:
+		sheet.put(.119,.0,k*.048-.124,.187,.018,.013,THATCH if k%3 else CRUST)
+	_page=sheet.attach(root,"Chart book",material,false)
 	blocks.put(.176,.55,.124,.286,.036,.049,INK,Basis(Vector3.UP,.744))
 	blocks.put(-.371,.554,-.011,.123,.124,.11,IRIS)
 	blocks.beam(Vector3(-.372,.572,-.029),Vector3(-.461,.821,-.016),.042,.034,PEARL)
@@ -394,6 +433,14 @@ func _bedroom(frame: Transform3D,w: float) -> void:
 	blocks.put(0,.58,-.37,1.121,.737,.144,ROSE)
 	blocks.put(0,.501,.223,1.311,.139,.742,Color("ea9034"))
 	blocks.put(0,.578,.212,1.273,.017,.082,PEACH)
+	for j in 8:
+		var x:=(j-3.5)*.149
+		blocks.put(x,.578,.256,.039,.027,.638,Color("d97131"))
+		blocks.put(x,.436,.603,.041,.281,.056,Color("e69a4f"))
+		blocks.put(x,.298,.616,.067,.071,.071,VANILLA)
+	for j in 3:
+		blocks.put(.0,.596,.017+j*.219,1.284,.026,.051,PEACH)
+		blocks.put(.0,.593,.039+j*.219,1.297,.021,.019,GOLD)
 	blocks.put(0,.564,-.077,1.319,.102,.126,PALE)
 	for side: float in [-1.,1.]:
 		blocks.put(side*.313,.554,-.241,.519,.178,.304,VANILLA,Basis(Vector3.RIGHT,-.236))
@@ -462,3 +509,23 @@ func _planter(frame: Transform3D) -> void:
 		var axis := Basis(Vector3.UP,TAU*j/7.)*Basis(Vector3.RIGHT,.566+.33*cos(j*1.614))
 		blocks.box(Vector3.UP*.212+axis*Vector3.UP*.143,Vector3(.079,.299,.067),
 			Color("70a449").lerp(Color("b7da53"),rng.randf()),axis)
+
+func _wainscot(frame:Transform3D,width:float,h:float,index:int)->void:
+	blocks.frame=frame
+	for j in 7:
+		var x:=(j+.5)*width/7.
+		blocks.put(x,.129,-.661,width/7.-.009,.244,.106,THATCH)
+		blocks.detail().put(x,.163,-.594,width/7.-.061,.134,.047,TEAK)
+		blocks.detail().put(x,h-.147,-.493,.057,.191,.329,OLIVE)
+		blocks.detail().put(x,-.068,1.039,.063,.116,.054,BRASS)
+	for x:float in [.127,width-.127]:
+		blocks.put(x,h*.5,-.569,.143,h,.166,TEAK)
+		for y:float in [.167,h-.279]:
+			blocks.put(x,y,-.539,.194,.119,.191,GOLD)
+	if index==2:
+		blocks.put(1.679,1.298,-.579,1.071,.331,.093,TEAK)
+		var accent_col:=Color("64afba")
+		for j in 11:
+			var up:=.067*sin(j*.749)+.109
+			blocks.put(1.133+j*.091,1.152+up*.59,-.521,.091,up,.053,accent_col)
+			blocks.detail().put(1.133+j*.091,1.169+up,-.503,.087,.066,.051,PEARL)

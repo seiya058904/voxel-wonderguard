@@ -1,15 +1,6 @@
-extends "res://world/landmarks.gd"
+extends "res://world/summit.gd"
 ## Watch temple in the maple pass. Roof courses turn up toward the four
 ## corners; the cornices, ridge tiles, bells and open gallery are actual solids.
-const LACQUER := Color("a82519")
-const PAINT := Color("dd3120")
-const DEEP := Color("5d1920")
-const JADE := Color("17616a")
-const COPPER := Color("d48c30")
-const DARK_TILE := Color("133949")
-const ROOF := [Color("19576a"), Color("154655"), Color("20626d"), Color("1c5362"), Color("255a68")]
-const GRANITE := Color("aa8574")
-const MARBLE := Color("e7c8ab")
 const LOCATION := Vector3(-11.103, 0, -4.518)
 var _temple_bell: Node3D
 var _tassel: Node3D
@@ -50,13 +41,14 @@ func _portal(base: Vector3,yaw: float) -> void:
 	blocks.frame = Transform3D.IDENTITY
 
 func animate(t: float) -> void:
+	_breeze(t)
 	var breeze := 0.411+0.287*sin(0.616*t)+0.216*sin(0.761*t+1.331)
 	var swing := (0.073+breeze*0.243)*sin(t*2.748)
 	_temple_bell.basis = Basis(Vector3.UP,0.37)*Basis(Vector3.BACK,swing)
 	_tassel.rotation.z = 0.342*breeze*sin(t*2.748-1.243)-0.246*swing
 
 func _draw(_torrent: Material) -> void:
-	blocks.frame = Transform3D(Basis(Vector3.UP,0.267), LOCATION)
+	blocks.frame=Transform3D(Basis(Vector3.UP,.237).scaled_local(Vector3(1.183,1.041,1.03)),LOCATION)
 	_platform()
 	_storey(0.0, 1.56, 1.785, true)
 	_roof(1.838, 2.156, 0.88, 0.379)
@@ -72,13 +64,18 @@ func _draw(_torrent: Material) -> void:
 	_walkways()
 	_inlays()
 	_festival()
-	_gate_of_daybreak()
+	_gate_of_daybreak(Vector3(.391,-1.661,-14.627),.131,1.106)
+	_gate_of_daybreak(Vector3(13.99,-2.181,-14.831),-.389,1.151)
+	_gate_of_daybreak(Vector3(3.963,-3.957,-19.667),.046,.731)
 	_prayer_garden()
+	_mountains()
+	_east_court()
+	_palace()
 	for p: Vector2 in [Vector2(-12.44,-1.79), Vector2(-9.11,-1.79), Vector2(-5.29,-5.49),
 		Vector2(11.68,5.92), Vector2(5.31,6.5), Vector2(-11.91,4.847),
 		Vector2(-3.71,7.48), Vector2(10.77, -4.29), Vector2(12.03,-5.99)]:
 		if layout.surface(p) > Layout.VOID:
-			var scale := 0.663 if p.x>11.0 and p.y>5.0 else 1.0
+			var scale:=.371 if p.x>11. and p.y>5. else (.543 if p.y>4. else 1.)
 			_stone_lamp(Vector3(p.x, layout.surface(p), p.y),scale)
 
 func _prayer_garden() -> void:
@@ -151,7 +148,7 @@ func _festival() -> void:
 	for t: Vector4 in [
 		Vector4(-13.8,-3.189,3.641,0.14), Vector4(-8.735,-5.717,3.378,0.33),
 		Vector4(6.597,-7.343,1.835,0.34), Vector4(11.341,-7.002,1.931,0.02),
-		Vector4(-11.904,6.624,2.079,0.637), Vector4(14.422,3.784,2.087,0.933)
+		Vector4(-12.318,6.624,1.534,0.637), Vector4(14.422,3.784,2.087,0.933)
 	]:
 		var h := layout.surface(Vector2(t.x,t.y))
 		if h == Layout.VOID:
@@ -167,7 +164,7 @@ func _festival() -> void:
 			var x := -1.748 * f
 			var z := sin(f * TAU * 1.208) * 0.121
 			var y := t.z - 0.407 + sin(f * TAU) * 0.119
-			blocks.sway = f * 0.123
+			blocks.sway = -1.-f
 			if i < 10:
 				blocks.put(x,y,z,0.129,0.51,0.052,LACQUER)
 				blocks.put(x,y + 0.249,z,0.133,0.043,0.059,GOLD)
@@ -176,7 +173,7 @@ func _festival() -> void:
 				blocks.put(x,y + 0.166,z,0.136,0.128,0.059,PAINT)
 				if i < 15:
 					blocks.put(x,y - 0.122 - f * 0.031,z,0.136,0.146,0.049,LACQUER)
-		blocks.sway = 0.028
+		blocks.sway = -1.268
 		blocks.put(-0.469,t.z - 0.313,0.112,0.228,0.228,0.081,GOLD,Basis(Vector3.BACK,0.786))
 		blocks.put(-0.469,t.z - 0.313,0.156,0.108,0.108,0.031,PAINT,Basis(Vector3.BACK,0.786))
 		blocks.sway = 0.0
@@ -203,9 +200,9 @@ func _garland(a: Vector3, b: Vector3, count: int, sag: float) -> void:
 			blocks.glow = 0
 			blocks.sway = 0
 
-func _gate_of_daybreak() -> void:
+func _gate_of_daybreak(p:Vector3,yaw:float,size:float)->void:
 	# Twin stone spurs hold an open gilded arch. Its void frames the dawn sky.
-	blocks.frame = Transform3D(Basis(Vector3.UP,0.11),Vector3(-0.635,-3.294,-12.98))
+	blocks.frame=framing(p,yaw,size)
 	for s in [-1.0,1.0]:
 		for j in 21:
 			var x: float = s * 1.439 + rng.randf_range(-0.625,0.581)
@@ -223,6 +220,10 @@ func _gate_of_daybreak() -> void:
 		for y in [0.243, 0.609, 1.85]:
 			blocks.put(s * 1.441,y,0,0.671,0.136,0.737,GOLD)
 		lantern(Vector3(s * 1.971,0.229,0.429),0.74)
+		blocks.put(s*1.446,1.374,.218,.22,.211,.129,JADE,Basis(Vector3.BACK,.785))
+		blocks.put(s*1.446,1.374,.292,.114,.103,.091,DAWN,Basis(Vector3.BACK,.785))
+		blocks.put(s*1.44,1.733,.0,.827,.103,.863,COPPER)
+		blocks.put(s*1.44,1.611,.0,.651,.117,.628,JADE)
 	for i in 21:
 		var a := (i + 0.5) * PI / 21.0
 		var b := Basis(Vector3.BACK,a)
@@ -273,7 +274,7 @@ func _storey(base: float, r: float, h: float, lower: bool) -> void:
 	var prev := blocks.frame
 	var body_y := base + h * 0.5 + 0.021
 	var body := r * 2.0
-	blocks.put(0, body_y, -0.04 if lower else 0.0, body, h, 2.624 if lower else body, PALE)
+	blocks.put(0,body_y,-.04 if lower else .0,body,h,2.624 if lower else body,Color("842321") if lower else Color("ab3026"))
 	blocks.put(0, base + 0.114, 0, body + 0.187, 0.141, body - 0.684 if lower else body + 0.187, DEEP)
 	for side in 4:
 		var frame := prev * Transform3D(Basis(Vector3.UP, side * PI * 0.5), Vector3.ZERO)
@@ -344,13 +345,20 @@ func _roof(base: float, width: float, rise: float, turn: float) -> void:
 				var tile: Color = ROOF[rng.randi() % ROOF.size()]
 				blocks.put(x, (h0 + h1) * 0.5, span, 2.0 * span / count + 0.018, 0.088, len + 0.035, tile, tilt)
 				blocks.put(x, (h0 + h1) * 0.5 + 0.046, span, 0.071, 0.048, len + 0.025, JADE, tilt)
+				if j%3==0:
+					blocks.detail().put(x-.047,(h0+h1)*.5+.067,span,.039,.027,len+.023,ROOF[2].lightened(.137),tilt)
 				if i == rows - 1:
+					blocks.put(x,h1-.031,width+.047,.089,.093,.069,GOLD,tilt)
 					blocks.put(x, h1 - 0.105, width, 2.0 * span / count + 0.036, 0.162, 0.13, DEEP, tilt)
 					blocks.put(x, h1 - 0.059, width + 0.047, 2.0 * span / count + 0.026, 0.051, 0.078, COPPER, tilt)
 			var a := Vector3(f0 * width, _tile_height(base, f0, f0, rise, turn), f0 * width)
 			var b := Vector3(f1 * width, _tile_height(base, f1, f1, rise, turn), f1 * width)
 			blocks.beam(a + Vector3.UP * 0.016, b + Vector3.UP * 0.016, 0.158, 0.156, DARK_TILE)
 			blocks.beam(a + Vector3.UP * 0.106, b + Vector3.UP * 0.106, 0.088, 0.068, GOLD if i >= rows - 3 else JADE)
+		# Bowed ridge caps with a stepped, folded end and a gilt bead.
+		for j in 5:
+			var tip:=Vector3(width+.046*j,base+turn+.016*j*j,width+.036*j)
+			blocks.box(tip,Vector3(.164-.018*j,.141,.166-.018*j),GOLD,Basis(Vector3.BACK,.193*j))
 		var corner := Vector3(width, base + turn, width)
 		blocks.box(corner, Vector3(0.169, 0.223, 0.169), COPPER)
 		blocks.box(corner + Vector3(0.068, 0.149, 0.068), Vector3(0.149, 0.211, 0.149), GOLD)
@@ -397,8 +405,8 @@ func _galleries() -> void:
 		for i in 12:
 			var f := (i + 0.5) / 12.0
 			var x := 8.265 + (f - 0.5) * 4.816
-			var lift := sin(PI * f) * 0.396
-			var pitch := cos(PI * f) * 0.261
+			var lift:=sin(PI*f)*(.184 if s>0. else .396)
+			var pitch:=cos(PI*f)*(.121 if s>0. else .261)
 			blocks.put(x, 0.53 + lift, z, 0.428, 0.108, 0.174, LACQUER, Basis(Vector3.BACK, pitch))
 			blocks.put(x, 0.608 + lift, z, 0.424, 0.059, 0.209, DARK_TILE, Basis(Vector3.BACK, pitch))
 			var arc := -1.75 + sin(PI * f) * 1.34
@@ -433,6 +441,7 @@ func _walkways() -> void:
 		a = b
 
 func _walk(a: Vector3, b: Vector3, index: int, hanging := false) -> void:
+	if hanging: blocks.sway=-2.651
 	var forward := a.direction_to(b)
 	var across := forward.cross(Vector3.UP).normalized()
 	var count := maxi(2,ceili(a.distance_to(b) / 0.18))
@@ -447,6 +456,7 @@ func _walk(a: Vector3, b: Vector3, index: int, hanging := false) -> void:
 			var point := left.lerp(right,j)
 			blocks.box(point + Vector3.UP * 0.231,Vector3(0.081,0.467,0.078),PAINT)
 			blocks.box(point + Vector3.UP * 0.481,Vector3(0.101,0.078,0.101),COPPER)
+	blocks.sway=.0
 	if not hanging:
 		if index in [4,5,6,7]:
 			_votives(a+across*.365,b+across*.365,across)
@@ -515,3 +525,118 @@ func _stone_lamp(p: Vector3, scale: float) -> void:
 	blocks.put(0, 0.741, 0, 0.466, 0.111, 0.451, MARBLE)
 	lantern(Vector3(0, 0.793, 0), 1.268)
 	blocks.frame = Transform3D.IDENTITY
+
+func _east_court()->void:
+	# A short stair climbs from the back of the entry gate to the court.
+	for j in 12:
+		var u:=(j+1.)/12.
+		var h:=1.354*smoothstep(-.114,.79,u)
+		var z:=-2.057+u*2.924
+		blocks.put(14.677,h-.306,z,.927,.582,.256,GRANITE)
+		blocks.put(14.677,h,z,.973,.062,.261,MARBLE)
+		for s:float in [-1.,1.]:
+			if s>0. and j>=9:continue
+			blocks.put(14.677+.456*s,h+.124,z,.131,.336,.267,DEEP)
+			blocks.put(14.677+.456*s,h+.264,z,.135,.076,.262,COPPER)
+	blocks.put(15.344,1.287,.643,1.321,.154,.867,MARBLE)
+	blocks.put(15.381,1.159,.643,1.469,.187,.912,LACQUER)
+	for p:Vector3 in [PINE_COURT,HART]:
+		for s:float in [-1.,1.]:
+			_stone_lamp(p+Vector3(s*1.419,.0,.969),.763)
+	# The southern stair continues from the end of the cliff gallery.
+	var a:=Vector3(.114,.0,7.082)
+	for i in 14:
+		var u:=(i+1.)/14.
+		var b:=Vector3(.114+1.47*u,-1.429*u,7.082+2.216*u)
+		var mid:=(a+b)*.5
+		var spin:=Basis(Vector3.UP,.583)
+		blocks.box(mid,Vector3(1.224,.187,.279),GRANITE if i%2 else MARBLE,spin)
+		for s:float in [-1.,1.]:
+			var out:=spin*Vector3(.541*s,.0,.0)
+			blocks.box(out+mid,Vector3(.139,.397,.251),LACQUER,spin)
+			blocks.beam(a+out+Vector3.UP*.257,b+out+Vector3.UP*.257,.097,.079,GOLD)
+		a=b
+	for i in 6:
+		var x:=5.938+.914*i
+		var y:=-1.463+.993*sin(.583*i)
+		blocks.put(x,y-.974,5.489,.211,1.914,.246,LACQUER)
+		blocks.put(x,y-.147,5.489,.336,.146,.417,GOLD)
+		blocks.put(x,y-.514,5.489,.294,.367,.319,JADE)
+		blocks.put(x,y-.579,5.701,.179,.172,.127,GOLD,Basis(Vector3.BACK,.783))
+		blocks.put(x,y-1.934,5.486,.362,.239,.381,COPPER)
+		lantern(Vector3(x,y-2.393,5.49),.917)
+		blocks.beam(Vector3(x,y-1.738,5.493),Vector3(x,y-2.363,5.493),.051,.043,BARK)
+	for i in 31:
+		var u:=i/30.
+		var theta:=u*PI
+		var p:=Vector3(8.283+cos(theta)*2.448,-2.711+sin(theta)*1.014,5.489)
+		blocks.box(p,Vector3(.322,.201,.266),LACQUER,Basis(Vector3.BACK,-.547*cos(theta)))
+		blocks.box(p-Vector3.UP*.111,Vector3(.292,.066,.291),GOLD,Basis(Vector3.BACK,-.547*cos(theta)))
+
+func _palace()->void:
+	# Gatehouse, paired pavilions, brackets and raised side galleries.
+	# Keep the lower lintels clear of the final turn of the road.
+	for entry:Vector4 in [Vector4(-15.615,1.822,-4.426,.478),Vector4(-7.44,2.043,-7.294,.137)]:
+		var p:=Vector3(entry.x,entry.y,entry.z)
+		var court:=framing(p,entry.w)
+		blocks.frame=court
+		blocks.put(.0,-3.861,.0,2.523,7.137,2.394,SHALE)
+		blocks.put(.0,-.246,.0,2.971,.277,2.749,GRANITE)
+		blocks.put(.0,-.107,.0,3.119,.163,2.914,MARBLE)
+		_storey(.017,.761,1.287,false)
+		_roof(1.396,1.439,.656,.307)
+		_storey(1.729,.541,.884,false)
+		_roof(2.668,1.061,.511,.287)
+		blocks.put(.0,3.257,.0,.363,.174,.369,COPPER)
+		blocks.put(.0,3.493,.0,.129,.391,.116,GOLD)
+		blocks.put(.0,3.971,.0,.071,1.243,.089,DEEP)
+		blocks.put(.0,4.609,.0,.138,.156,.169,GOLD)
+		for j in 20:
+			var u:=(j+.5)/20.
+			blocks.sway=-1.-u
+			blocks.put(-1.712*u,4.158-.161*u+.173*sin(6.97*u),.128*cos(9.134*u),
+				.127,.529-.261*u,.067,PAINT if j%7 else LACQUER)
+			blocks.put(-1.712*u,4.424-.291*u+.173*sin(6.97*u),.128*cos(9.134*u),.124,.053,.082,GOLD)
+		blocks.sway=.0
+		for s:float in [-1.,1.]:
+			blocks.put(s*1.16,.641,1.036,.131,1.337,.138,PAINT)
+			blocks.put(s*1.16,.113,1.036,.317,.247,.291,MARBLE)
+			blocks.put(s*1.166,1.147,1.038,.213,.141,.219,GOLD)
+			lantern(Vector3(s*.767,.919,1.081),.746)
+		blocks.frame=Transform3D.IDENTITY
+		var flank:=(-1. if p.x<-11. else 1.)
+		var centre:=LOCATION+Vector3(2.156*flank,.731,-.691)
+		var outer:=court*Vector3(-1.161*flank,.0,.613)
+		var sideways:=(outer-centre).normalized().cross(Vector3.UP)
+		for j in 16:
+			var u:=j/16.
+			var start:=centre.lerp(outer,u)
+			var end:=centre.lerp(outer,u+.066)
+			blocks.beam(start,end,1.064,.126,WOOD if j%2 else BARK)
+			for s:float in [-1.,1.]:
+				var c:=sideways*.441*s
+				blocks.beam(start+c+Vector3.UP*.362,end+c+Vector3.UP*.362,.083,.079,LACQUER)
+				if j%3==0:
+					blocks.box(start+c+Vector3.UP*.179,Vector3(.111,.467,.103),PAINT)
+					blocks.box(start+c+Vector3.UP*.411,Vector3(.158,.086,.146),GOLD)
+		_garland(court*Vector3(-flank*.746,2.977,1.156),LOCATION+Vector3(flank*1.657,3.779,.807),11,.683)
+		accent(court*Vector3(.0,1.167,1.368),2.89,3.717,LAMP,2)
+	blocks.frame=framing(LOCATION,.237)
+	for bay:Vector3 in [Vector3(2.124,1.687,1.763),Vector3(1.591,3.382,1.403),Vector3(1.101,4.687,1.117)]:
+		var base:=blocks.frame
+		for i in 4:
+			blocks.frame=base*Transform3D(Basis(Vector3.UP,PI*.5*i),Vector3.ZERO)
+			for j in 8:
+				var x:=(j/7.-.5)*1.879*bay.x
+				blocks.put(x,bay.y-.046,bay.z,.157,.319,.611,LACQUER)
+				blocks.put(x,bay.y+.081,bay.z+.104,.287,.112,.636,PAINT)
+				blocks.put(x,bay.y-.032,bay.z+.327,.087,.121,.176,GOLD)
+				blocks.put(x,bay.y+.151,bay.z+.178,.436,.083,.341,DARK_TILE)
+			blocks.put(.0,bay.y-.13,bay.z+.314,.737,.411,.106,COPPER)
+			blocks.put(.0,bay.y-.126,bay.z+.376,.667,.314,.067,JADE)
+			blocks.glow=.447
+			flat_star(Vector3(.0,bay.y-.109,bay.z+.439),.316,GOLD)
+			blocks.glow=.0
+		blocks.frame=base
+	blocks.frame=Transform3D.IDENTITY
+	accent(LOCATION+Vector3(.371,1.146,1.994),3.793,3.392,Color("ff8026"))

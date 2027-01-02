@@ -1,26 +1,24 @@
-extends "res://world/landmarks.gd"
+extends "res://world/glacier.gd"
 ## The beacon is a tapered, coursed masonry tower. Its independently turning
 ## lamp shines through an open cage of brass and a depth-clipped mist shaft.
 const Beam := preload("res://world/beacon.gdshader")
 const LIGHTHOUSE := Vector3(12.277,0,-4.724)
 const LAMP_Y := 4.076
-const SNOW := Color("f5f6ff")
-const SNOW_SHADOW := Color("c2d1ee")
-const SPRUCE := Color("513031")
-const TIMBER := Color("915237")
-const TAR := Color("332433")
-const BRICK := Color("ae1e24")
-const CINNABAR := Color("e63420")
-const MARINE := Color("273356")
-const WINDOWS := Color("ffc043")
-
 var sector: Node3D
 var beam := ShaderMaterial.new()
 var ship: Node3D
 var cargo: Node3D
+var chain:Node3D
+var _derrick:Node3D
+var _rod:Node3D
+var _line:Node3D
+var _float:Node3D
+var _catch:Node3D
+var _chicks:Array[Node3D]=[]
 var ibex_head: Node3D
 var grazing := Transform3D.IDENTITY
 var tram: Node3D
+var rollers:Array[Node3D]=[]
 const WEST := Vector3(-7.83,3.21,-9.68)
 const EAST := Vector3(5.97,2.17,-9.67)
 
@@ -75,6 +73,8 @@ func _draw(_torrent: Material) -> void:
 	_polar_fishing()
 	_ridge()
 	_cableway()
+	_fjord(beam)
+	_warehouses()
 
 func _track(t: float) -> Vector3:
 	return WEST.lerp(EAST,t)-Vector3.UP*(2.54*t*(1.-t))
@@ -115,20 +115,33 @@ func _cableway() -> void:
 	for s: float in [-1.,1.]:
 		cab.put(s*.129,0,0,.171,.172,.191,GOLD,Basis(Vector3.BACK,.784))
 		cab.put(s*.579,-.771,0,.071,.447,.064,BRICK)
+	for s:float in [-1.,1.]:
+		cab.beam(Vector3(.491*s,-.183,.0),Vector3(.231*s,-.421,.0),.066,.081,MARINE)
+		cab.put(.421*s,-.219,.0,.125,.279,.123,TIMBER)
+		cab.put(.0,-1.073,s*.451,.943,.052,.041,GOLD)
+		cab.put(.0,-1.071,s*.472,.236,.214,.059,BRICK,Basis(Vector3.BACK,.785))
+		cab.put(.0,-1.071,s*.489,.137,.131,.061,SNOW,Basis(Vector3.BACK,.785))
 	tram = cab.attach(root,"Harbour cable car",material)
+	for i in 2:
+		var roller:=spur_wheel(root,"Tram carriage",.156,10,5,MARINE,GOLD)
+		rollers.append(roller)
 
 func animate(t: float) -> void:
+	_tidal_clock(t)
 	if tram:
 		var phase := t*.261
-		tram.transform = Transform3D(Basis(Vector3.BACK,sin(phase*5.)*.053),
-			_track(.5-.409*cos(phase)))
+		var u:=.5-.409*cos(phase)
+		var slope:=atan2(_track(u+.01).y-_track(u-.01).y,.276)
+		tram.transform=Transform3D(Basis(Vector3.BACK,slope*.486+sin(phase*5.)*.053),_track(u))
+		for i in rollers.size():
+			var f:=u+.028*(2.*i-1.)
+			rollers[i].transform=Transform3D(Basis(Vector3.BACK,-13.8*f/.156),_track(f)+Vector3(0,.094,.017))
 	sector.rotation.y = t * 0.445 - 2.468
 	if ship:
-		ship.position = Vector3(11.866 + 0.079 * sin(t * 0.912), Layout.SEA + 0.074 * sin(t * 1.57), 8.017 + 0.072 * cos(t * 1.321))
+		ship.position = Vector3(11.866 + 0.079 * sin(t * 0.912), Layout.SEA + 0.074 * sin(t * 1.57), 8.617 + 0.072 * cos(t * 1.321))
 		ship.rotation = Vector3(0.047 * cos(t * 1.66),0.044 + 0.028 * sin(t * 0.541),0.028 * sin(t * 1.16))
-	if cargo:
-		cargo.rotation.z = 0.108 * sin(t * 1.847)
-		cargo.rotation.x = 0.096 * cos(t * 1.421)
+	_winch(t)
+	_ice_fishing(t)
 	if ibex_head:
 		var nod := smoothstep(0.61,0.981,cos(t*1.01))*0.487
 		var turn := Basis(Vector3.UP,sin(t*0.779)*0.373)*Basis(Vector3.RIGHT,0.03+nod)
@@ -137,6 +150,7 @@ func animate(t: float) -> void:
 func set_quality(q: int) -> void:
 	super.set_quality(q)
 	beam.set_shader_parameter("steps",[5,8,12,16][q])
+	_herring_school.visible=q>0
 
 func _ring(y: float, radius: float, h: float, tint: Color, depth := 0.103) -> void:
 	var w := 2.0 * radius * tan(PI/12.0)
@@ -286,7 +300,7 @@ func _cabin(base: Vector3, scale: float, yaw: float) -> void:
 
 func _window(p: Vector3, width: float, h: float) -> void:
 	blocks.box(p,Vector3(width+0.082,h+0.097,0.087),TAR)
-	blocks.glow = 4.79
+	blocks.glow = 2.874
 	blocks.box(p + Vector3.BACK * 0.057,Vector3(width-0.047,h-0.056,0.074),WINDOWS)
 	blocks.glow = 0.0
 	blocks.box(p + Vector3.BACK * 0.104,Vector3(width,0.057,0.043),WOOD)
@@ -302,7 +316,7 @@ func _harbor() -> void:
 	_jetty(Vector3(14.324,-0.079,-3.634),1.974,1.657)
 	_jetty(Vector3(14.271,-0.218,-1.327),0.864,2.928)
 	_jetty(Vector3(-14.66,-0.17,0.489),2.51,2.816)
-	_cabin(Vector3(14.573,-0.022,1.361),0.812,-1.224)
+	_cabin(Vector3(14.496,-0.022,.344),.751,-.507)
 	for p in [Vector3(11.926,0,5.868),Vector3(12.376,0,5.917),Vector3(11.801,0.414,5.896),
 		Vector3(14.76,0,3.24),Vector3(15.025,0,2.82),Vector3(14.926,0.377,2.817),
 		Vector3(-14.784,-0.169,0.06),Vector3(-15.147,-0.171,0.349)]:
@@ -310,7 +324,8 @@ func _harbor() -> void:
 	for p in [Vector3(10.497,0.25,6.485),Vector3(14.373,0.25,6.485),
 		Vector3(15.323,0.25,5.15),Vector3(-15.761,0.076,1.768),Vector3(-13.58,0.071,1.784)]:
 		lantern(p,1.078)
-	_crane(Vector3(11.144,0,6.157))
+	_jetty(Vector3(11.245,.019,6.838),1.289,1.231)
+	_crane(Vector3(11.11,-.026,7.181))
 	accent(Vector3(13.873,0.943,5.84),2.007,3.173,Color("ffad47"),2)
 	for p in [Vector3(10.64,0,5.43),Vector3(15.17,0,4.432),Vector3(-15.21,-0.171,1.279)]:
 		_barrel(p)
@@ -364,7 +379,12 @@ func _crane(p: Vector3) -> void:
 		blocks.put(-0.084,1.54,s*0.139,0.067,0.062,0.071,GOLD)
 	blocks.frame = Transform3D.IDENTITY
 	var hook := Voxels.new()
-	hook.put(0,-0.504,0,0.035,1.027,0.035,TAR)
+	var rig:=Voxels.new()
+	rig.put(0,-.502,.0,.043,1.018,.043,TAR)
+	_derrick=Node3D.new()
+	_derrick.position=p+Vector3(-1.819,1.841,.0)
+	root.add_child(_derrick)
+	chain=rig.attach(_derrick,"Winding line",material)
 	hook.put(0,-1.014,0,0.144,0.164,0.144,OAK)
 	for s in [-1,1]:
 		for z in [-1,1]:
@@ -372,8 +392,7 @@ func _crane(p: Vector3) -> void:
 	hook.put(0,-1.735,0,0.689,0.076,0.675,WOOD)
 	hook.glow = 1.49
 	hook.put(0,-1.549,0,0.528,0.407,0.527,Color("35c8df"))
-	cargo = hook.attach(root, "Swinging ice",material)
-	cargo.position = p + Vector3(-1.819,1.841,0)
+	cargo=hook.attach(_derrick,"Swinging ice",material)
 
 func _vessel() -> void:
 	var static_blocks := blocks
@@ -440,7 +459,7 @@ func _vessel() -> void:
 			if j == 0 and xindex % 2 == 0:
 				hue = PALE
 			var axis := Basis(Vector3.UP,0.149*u) * Basis(Vector3.RIGHT, atan(0.503 * cos(PI * v)))
-			blocks.sway = 0.033 * sin(PI * v)
+			blocks.sway = -1.-sin(PI * v)
 			blocks.box(pos,Vector3(0.153,0.171/cos(0.409*cos(PI*v)),0.076),hue,axis)
 			if abs(xindex) == 8:
 				blocks.box(pos + Vector3(0.063*signf(u),0,0.026),Vector3(0.041,0.174,0.076),GOLD,axis)
@@ -463,7 +482,7 @@ func _sail_point(u: float, v: float) -> Vector3:
 func _stitch(a: Vector2, b: Vector2) -> void:
 	var u := _sail_point(a.x / 1.136,0.5 + a.y / 1.802) + Vector3.BACK * 0.053
 	var v := _sail_point(b.x / 1.136,0.5 + b.y / 1.802) + Vector3.BACK * 0.053
-	blocks.sway = 0.026
+	blocks.sway = -1.-sin(PI*(.5+(a.y+b.y)/3.604))
 	blocks.glow = 0.35
 	blocks.beam(u,v,0.082,0.082,SNOW)
 	blocks.box(u,Vector3.ONE * 0.093,SNOW)
@@ -510,7 +529,7 @@ func _polar_fishing() -> void:
 				blocks.box(pos,Vector3(r+0.005,0.139 if snow==SNOW else 0.127,r+0.005),snow)
 	# The taller bird wears a red wool cap. The chick faces the bobber.
 	_penguin(Vector3(-13.447,-0.763,7.873),1.381,0.841,true,true)
-	_penguin(Vector3(-12.102,-0.763,8.934),0.95,-1.154,false,false)
+	_penguin(Vector3(-11.856,-0.763,8.677),0.95,-1.154,false,false)
 	_penguin(Vector3(-10.397,-1.023,9.247),1.003,0.384,false,false)
 	_penguin(Vector3(-9.973,-1.023,9.652),0.728,-0.493,true,false)
 	_penguin(Vector3(14.812,-1.004,7.401),0.94,-0.824,false,false)
@@ -535,15 +554,74 @@ func _polar_fishing() -> void:
 			blocks.put(cluster.x+q.x*cluster.z,Layout.SEA+r*0.133,cluster.y+q.y*0.677,
 				r,r*0.891,r*0.924,ice,Basis(Vector3.UP,rng.randf_range(-0.587,0.363)))
 	blocks.glow = 0.0
-	var hook := Vector3(-12.452,0.454,8.021)
-	blocks.beam(Vector3(-13.451,-0.411,8.169),Vector3(-12.863,0.391,8.088),0.044,0.046,SPRUCE)
-	blocks.beam(Vector3(-12.863,0.391,8.088),hook,0.033,0.032,TIMBER)
-	blocks.beam(hook,Vector3(-12.452,Layout.SEA,8.021),0.016,0.016,TAR)
-	blocks.put(-12.452,Layout.SEA + 0.056,8.021,0.103,0.127,0.107,CINNABAR)
-	blocks.put(-12.452,Layout.SEA + 0.131,8.021,0.098,0.075,0.101,GOLD)
+	_ice_rod()
+
+func _ice_rod()->void:
+	var grip:=Vector3(-13.45,-.374,8.169)
+	var tip:=Vector3(-12.452,.454,8.021)-grip
+	var joint:=Vector3(-12.863,.391,8.088)-grip
+	var pole:=Voxels.new()
+	pole.beam(Vector3.ZERO,joint,.044,.046,SPRUCE)
+	pole.beam(joint,tip,.033,.032,TIMBER)
+	pole.box(tip,Vector3(.063,.057,.067),GOLD)
+	_rod=pole.attach(root,"Willow rod",material)
+	_rod.position=grip
+	var thread:=Voxels.new()
+	thread.put(.0,-.5,.0,.018,1.,.018,TAR)
+	_line=thread.attach(root,"Fishing line",material,false)
+	var cork:=Voxels.new()
+	cork.put(.0,.046,.0,.11,.132,.112,CINNABAR)
+	cork.put(.0,.14,.0,.091,.077,.093,GOLD)
+	_float=cork.attach(root,"Biting float",material)
+	var fish:=Voxels.new()
+	fish.put(.0,-.12,.0,.113,.296,.168,SEAFOAM)
+	fish.put(.049,-.056,.0,.069,.211,.148,SNOW)
+	for s:float in [-1.,1.]:
+		fish.put(.0,-.297,.061*s,.071,.12,.096,TWILIGHT,Basis(Vector3.RIGHT,-s*.614))
+		fish.put(.021,-.034,.087*s,.044,.047,.036,MARINE)
+	_catch=fish.attach(root,"A single smelt",material)
+
+func _ice_fishing(t:float)->void:
+	# The pole pivots around the flipper. Solve the line from the moving
+	# tip to the cork, including slack take-up and the drop back into ice.
+	var phase:=fposmod(t,7.731)
+	var tug:=smoothstep(1.47,2.157,phase)*(1.-smoothstep(2.77,3.73,phase))
+	var up:=smoothstep(3.133,3.717,phase)*(1.-smoothstep(5.873,7.131,phase))
+	_rod.rotation.z=-.083*tug+.237*up+.016*cos(t*2.137)
+	var tip:=_rod.transform*Vector3(.998,.828,-.148)
+	var hook:=Vector3(-12.452,Layout.SEA+.011*cos(t*2.71)-tug*.119,8.021)
+	hook+=Vector3(-.084+cos(t*3.162)*.089,1.426+.057*sin(2.919*t),.037*cos(t*2.198))*up
+	var down:=hook-tip
+	var plane:=Basis(Quaternion(Vector3.DOWN,down.normalized()))
+	_line.transform=Transform3D(plane.scaled_local(Vector3(1.,down.length(),1.)),tip)
+	_float.position=hook
+	_catch.position=hook
+	_catch.rotation=Vector3(.877*cos(10.348*t)*up,2.711*t,.43*sin(13.16*t))
+	for i in _chicks.size():
+		var hop:=pow(maxf(.0,sin(t*2.703+i*3.716)),4.)*.15*up if i<3 else .0
+		_chicks[i].rotation.z=.047*sin(1.773*t+i)+hop*(1. if i%2 else -1.)
+		_chicks[i].rotation.x=-.071+.136*up*cos(1.147*t+.436*i)
+
+func _winch(t:float)->void:
+	# The packed ice never stretches. Only the free rope between the
+	# pulley and the hook shortens while the sling swings under load.
+	var u:=fposmod(t+.76,8.363)
+	var lift:=smoothstep(.642,2.711,u)*(1.-smoothstep(4.631,7.121,u))
+	var length:=1.014-.536*lift
+	chain.scale.y=length
+	cargo.position.y=1.014-length
+	_derrick.rotation.z=(.061+.117*lift)*sin(t*1.847)
+	_derrick.rotation.x=.057*cos(t*1.421)
+	cargo.rotation.y=.38*sin(t*1.171)
 
 func _penguin(base: Vector3, scale: float, yaw: float, hat: bool, fishing: bool) -> void:
-	blocks.frame = Transform3D(Basis(Vector3.UP,yaw).scaled(Vector3.ONE*scale),base)
+	var prev:=blocks
+	var move:=not fishing and (base.z>7.261 or base.z < -10.)
+	if move:
+		blocks=Voxels.new()
+		blocks.frame=framing(Vector3.ZERO,yaw,scale)
+	else:
+		blocks.frame=framing(base,yaw,scale)
 	var coat := Color("15223e")
 	blocks.put(0,0.287,0,0.331,0.389,0.278,coat)
 	blocks.put(0,0.273,0.089,0.279,0.356,0.204,SNOW)
@@ -570,7 +648,12 @@ func _penguin(base: Vector3, scale: float, yaw: float, hat: bool, fishing: bool)
 		blocks.put(0,0.419,0.033,0.396,0.073,0.376,CINNABAR)
 		blocks.put(-0.089,0.327,0.226,0.089,0.186,0.063,BRICK)
 		blocks.put(-0.089,0.235,0.226,0.09,0.043,0.067,SNOW)
-	blocks.frame = Transform3D.IDENTITY
+	blocks.frame=Transform3D.IDENTITY
+	if move:
+		var chick:=blocks.attach(root,"Watching chick",material)
+		chick.position=base
+		_chicks.append(chick)
+		blocks=prev
 
 func _ridge() -> void:
 	# A narrow shelf carries a watchful ibex and its kid. The flat landing
@@ -638,3 +721,52 @@ func _ibex(base: Vector3, scale: float, yaw: float, adult: bool) -> void:
 		ibex_head = blocks.attach(root,"Lookout",material)
 		blocks = body
 	blocks.frame = Transform3D.IDENTITY
+
+func _warehouses()->void:
+	# Short pontoons against the crags, with a raised fish market above
+	# the tide. The wedge-shaped stairs lead to the existing cargo quay.
+	_jetty(FISHERY+Vector3(.067,-.017,-1.371),3.44,1.031)
+	_jetty(Vector3(-16.392,-.174,.106),2.847,2.276)
+	_jetty(Vector3(16.357,.071,2.947),2.273,3.191)
+	_jetty(Vector3(15.883,-.153,-1.831),1.897,1.596)
+	_cabin(FISHERY+Vector3(-.117,.063,-.193),.827,1.079)
+	_cabin(Vector3(-16.427,-.086,.053),.84,1.026)
+	_cabin(Vector3(-15.78,.443,-2.169),.576,.749)
+	_cabin(Vector3(15.529,-.037,-1.57),.691,-.783)
+	for j in 15:
+		var x:=-1.309+j*.181
+		var rot:=Basis(Vector3.RIGHT,.194)
+		blocks.put(-16.731+x,1.324,4.147,.186,.103,.841,SNOW if j%3==1 else BRICK,rot)
+		blocks.put(-16.731+x,1.181,4.571,.184,.197,.113,SNOW if j%3==1 else CINNABAR)
+	for s:float in [-1.,1.]:
+		blocks.put(-16.731+1.139*s,.47,4.354,.147,1.539,.14,TAR)
+		lantern(Vector3(-16.731+1.146*s,.86,4.553),.846)
+		blocks.put(-16.731+1.083*s,.211,4.172,.146,.169,1.036,TAR)
+	blocks.put(-16.731,.121,4.282,2.397,.514,.714,TIMBER)
+	blocks.put(-16.731,.434,4.243,2.498,.136,.791,SNOW)
+	for i in 7:
+		var x:=-17.661+.284*i
+		blocks.put(x,.536,4.276,.149,.109,.536,SEAFOAM if i%2 else FROST,Basis(Vector3.UP,.197*sin(i)))
+		blocks.put(x,.547,4.471,.119,.092,.137,MARINE)
+		blocks.put(x-.053,.579,4.509,.066,.054,.067,SNOW)
+	for z:float in [-1.127,2.316,5.016]:
+		var x:=-15.851+.115*z
+		blocks.put(x,1.104,z,.102,2.567,.108,SPRUCE)
+		blocks.put(x+.397,2.277,z,1.067,.094,.073,GOLD)
+		for j in 8:
+			blocks.sway=.041+.009*j
+			blocks.put(x+.473,2.174-.123*j,z,.717,.137,.073,BRICK if j%2 else CINNABAR)
+		blocks.sway=.0
+		flat_star(Vector3(x+.473,1.713,z+.041),.417,SNOW)
+		lantern(Vector3(x+.913,2.044,z),.893)
+	_jetty(Vector3(16.133,.014,.019),2.213,2.801)
+	_shore_ice()
+	_spruce(Vector3(-14.753,.0,5.15),1.081)
+	_spruce(Vector3(-15.249,-.31,5.424),.817)
+	accent(FISHERY+Vector3(.249,1.215,1.756),1.621,2.839,WINDOWS)
+	# A second band of far houses across the water silhouettes the cable.
+	for i in 12:
+		var s:=1. if i%2 else -1.
+		var p:=Vector3(s*(2.614+1.249*floorf(i*.5)),.047+.277*absf(sin(i*1.711)),-12.291-.512*cos(i))
+		_berg(p,1.641,1.58,.0)
+		_cabin(p,.413+.139*cos(i*1.716),-.376*s)

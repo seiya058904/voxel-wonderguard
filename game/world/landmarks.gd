@@ -25,6 +25,9 @@ var chimney_top := Vector3.ZERO
 var _lights: Array[OmniLight3D] = []
 var _threshold := PackedByteArray()
 
+func framing(p: Vector3, yaw: float, scale: float = 1.) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP,yaw).scaled(Vector3.ONE*scale),p)
+
 func build(host: Node3D, land: Layout, mat: Material, torrent: Material) -> void:
 	begin(host, land, mat)
 	_draw(torrent)
@@ -176,7 +179,7 @@ func bridge(base: Vector3, yaw: float, length: float, width: float, hump: float,
 				if s<0:
 					accent(blocks.frame*(lamp+Vector3(0,.194,.095)),.429,1.432,Color("ffd78e"),3)
 			else:
-				lantern(Vector3(x, 0.625, z), 0.74)
+				lantern(Vector3(x, 0.625, z), .309 if layout.map_id==1 and s>0. else .74)
 		blocks.frame = deck_frame
 	blocks.frame = prev
 

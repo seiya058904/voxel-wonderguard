@@ -19,45 +19,88 @@ var bell_frame: Transform3D
 var breeze := ShaderMaterial.new()
 var mist := ShaderMaterial.new()
 var fine_spray: MultiMeshInstance3D
+var fan: Node3D
+var inlet: Transform3D
+var drive: Node3D
+var camshaft: Node3D
+var ram: MultiMeshInstance3D
+var rock_arm: MultiMeshInstance3D
+var spindle: Transform3D
+var distributor: Transform3D
+const RPM := .69
+const THROW := .197
+const GUIDE := .679
 
 func _portal(base: Vector3,yaw: float) -> void:
-	# A low timber granary at the head of the bridge. The lit slats keep the
-	# entrance readable from the far bank, even at the widest camera angle.
-	blocks.frame = Transform3D(Basis(Vector3.UP,yaw-.109),base)
-	blocks.put(0,-.138,0,2.521,.321,1.697,GATE)
-	blocks.put(0,.878,-.493,2.197,1.742,.216,TIMBER)
-	for j in range(-5,6):
-		blocks.put(j*.174,.817,-.357,.139,1.618,.131,BARK)
-		blocks.glow = 1.587
-		blocks.put(j*.174,.787,-.286,.046,1.519,.044,RED)
-		blocks.glow = 0.
-	for s: float in [-1.,1.]:
-		var x := s*.997
-		blocks.put(x,.822,0,.281,1.673,1.152,WARM)
-		for z: float in [-.578,.581]:
-			blocks.put(x,.811,z,.341,1.641,.253,TIMBER)
-			blocks.put(x,.162,z,.423,.342,.388,GATE)
-			blocks.put(x,.372,z,.461,.109,.419,OAK)
-			blocks.put(x,1.439,z,.411,.134,.283,OAK)
-		blocks.put(x*1.137,.911,0,.111,.172,1.221,HONEY)
-		blocks.put(x*1.152,.972,0,.109,1.161,.113,TIMBER)
-		for k: float in [-1.,1.]:
-			blocks.put(x*1.168,.834,.291*k,.107,.767,.117,TIMBER,Basis(Vector3.RIGHT,k*.715))
-		lantern(Vector3(x,.708,.763),.853)
-		blocks.put(.763*s,1.396,.537,.157,.744,.211,OAK,Basis(Vector3.BACK,-.869*s))
-		for i in 7:
-			var h := 2.319-i*.103
-			var u := .114+i*.203
-			blocks.put(u*s,h,0,.224,.185,1.712,TILES[i%5])
-			blocks.put(u*s,h-.108,.831,.218,.117,.161,TIMBER)
-			for k in 5:
-				blocks.put(u*s,h+.063,(k-2)*.353,.223,.069,.349,TILES[(i+k*3)%5])
-	blocks.put(0,1.637,.01,2.764,.215,1.493,TIMBER)
-	blocks.put(0,1.937,.0,1.121,.477,1.492,WARM)
-	blocks.put(0,2.46,.013,.269,.174,1.784,TILES[2])
-	blocks.put(0,1.859,.819,.427,.431,.154,HONEY,Basis(Vector3.BACK,.785))
-	blocks.put(0,1.861,.909,.262,.269,.077,WARM,Basis(Vector3.BACK,.785))
-	blocks.frame = Transform3D.IDENTITY
+	# A dark slate arch faces across the mill stream. Thin red bands show
+	# through the open louvres, with no grille across the approach.
+	blocks.frame=framing(base,yaw-.093)
+	var hearth:=Color("f44418")
+	var graphite:=Color("3c3646")
+	blocks.put(0,-.14,0,2.583,.336,1.684,GATE)
+	blocks.put(0,.836,-.494,2.224,1.672,.221,Color("341f30"))
+	for i in range(-5,6):
+		var a:=i*.182
+		var h:=.911+sqrt(maxf(.0,1.08-a*a))
+		blocks.put(a,h*.5,-.357,.16,h,.116,graphite)
+		blocks.glow=.955
+		blocks.put(a,h*.5,-.296,.029,h,.026,hearth)
+		blocks.glow=.0
+	for side:float in [-1.,1.]:
+		var x:=side*1.059
+		blocks.put(x,.505,0,.347,1.074,1.32,graphite)
+		blocks.put(x,.127,0,.581,.331,1.499,SLATE)
+		blocks.put(x,.287,0,.617,.103,1.543,IRON)
+		blocks.put(x,.924,0,.556,.189,1.606,SLATE)
+		blocks.put(x*1.164,.621,.0,.062,.444,1.154,BARK)
+		blocks.glow=1.548
+		blocks.put(x*1.209,.613,.0,.069,.287,1.017,hearth)
+		blocks.glow=.0
+		for k in range(-3,4):
+			blocks.put(x*1.257,.613,k*.18,.071,.349,.061,graphite)
+			blocks.put(x*1.265,.843,k*.18,.087,.069,.051,BRASS)
+		for k:float in [-1.,1.]:
+			blocks.put(x,.601,k*.713,.351,.51,.144,IRON)
+			blocks.put(x,.357,k*.781,.422,.093,.106,BRASS)
+			blocks.put(x,.927,k*.814,.534,.087,.088,HONEY)
+			blocks.put(x,.191,k*.814,.147,.136,.084,BRASS,Basis(Vector3.BACK,.785))
+		lantern(Vector3(x,.342,.941),.693)
+	for j in range(-7,8):
+		var a:=Basis(Vector3.BACK,j*PI/15.)
+		var tone:=Color("43384a").lerp(Color("685669"),.392+.341*cos(j*1.37))
+		var origin:=Vector3(0,.964,0)
+		var p:=origin+a*Vector3.UP*1.09
+		for k:float in [-1.,1.]:
+			var hoop:=p+a*Vector3(0,.321,.591*k)
+			blocks.box(hoop,Vector3(.297,.087,.094),IRON,a)
+			blocks.box(hoop+a*Vector3.UP*.059,Vector3(.113,.059,.138),BRASS if j%2==0 else WOOD,a)
+			if j%2==0:blocks.box(hoop+a*Vector3.UP*.102,Vector3(.079,.034,.079),GOLD,a)
+		blocks.box(p,Vector3(.273,.436,1.512),tone,a)
+		blocks.box(p+a*Vector3.UP*.212,Vector3(.268,.076,1.734),SLATE,a)
+		for k in range(-2,3):
+			var cap:=p+a*Vector3(0,.272,.343*k)
+			blocks.box(cap,Vector3(.276,.052,.337),tone.lightened(.07 if k%2 else .039),a)
+		for k:float in [-1.,1.]:
+			var face:=p+Vector3.BACK*k*.765
+			blocks.box(face,Vector3(.227,.339,.187),IRON,a)
+			blocks.box(face+a*Vector3.UP*.163,Vector3(.264,.139,.216),SLATE,a)
+			blocks.box(face+a*Vector3.DOWN*.17,Vector3(.205,.113,.141),BRASS,a)
+			if j%3==0:
+				blocks.box(face+a*Vector3(.0,.031,k*.146),Vector3(.126,.213,.094),HONEY,a)
+			blocks.detail().box(face+a*Vector3(.0,.026,k*.175),Vector3(.063,.076,.059),GOLD,a)
+	blocks.put(0,2.253,.899,.478,.227,.264,BARK)
+	blocks.put(0,2.378,.911,.583,.071,.329,GOLD)
+	# A little rotary ventilator, riveted to the rear of the arch.
+	var vent:=Voxels.new()
+	for i in 8:
+		var spin:=Basis(Vector3.BACK,TAU*i/8.)
+		vent.box(spin*Vector3.UP*.327,Vector3(.214,.397,.098),WOOD,spin*Basis(Vector3.UP,.381))
+		vent.box(spin*Vector3(.0,.479,.04),Vector3(.234,.089,.079),BRASS,spin)
+	vent.put(0,0,0,.253,.249,.212,GOLD,Basis(Vector3.BACK,.774))
+	inlet=blocks.frame*Transform3D(Basis.IDENTITY,Vector3(0,1.343,-.733))
+	fan=vent.attach(root,"Granary fan",material)
+	blocks.put(0,1.347,-.609,1.217,1.22,.087,BARK)
+	blocks.frame=Transform3D.IDENTITY
 
 func _draw(torrent: Material) -> void:
 	for deck: Array in Layout.MILL_DECKS:
@@ -69,6 +112,7 @@ func _draw(torrent: Material) -> void:
 	_joinery()
 	blocks.frame = house_frame
 	_wheel(torrent)
+	_lift()
 	_details()
 	_loaves()
 	blocks.frame = Transform3D.IDENTITY
@@ -76,13 +120,26 @@ func _draw(torrent: Material) -> void:
 	fence(Vector3(10.16, 0, -2.34), Vector3(10.89, 0, -3.37), 2)
 	fence(Vector3(-9.63, 0, 2.88), Vector3(-8.76, 0, 3.8), 2)
 	_grain_terraces()
+	_bank()
 
 func _grain_terraces() -> void:
 	# Cantilevered wheat beds project over the basalt. Their backs are
 	# keyed into the last row of rock, beyond the buildable meadow.
 	for bed: Vector4 in [Vector4(-4.12,9.51,-.07,2.96),Vector4(-.39,8.84,.32,1.65),
 		Vector4(3.69,8.92,-.07,2.49),Vector4(6.11,8.86,.2,1.35)]:
-		blocks.frame = Transform3D(Basis(Vector3.UP,bed.z),Vector3(bed.x,-.38,bed.y))
+		var rim:=Vector3(bed.x,-.527+.138*cos(bed.x*1.618),bed.y)
+		blocks.frame=framing(rim,bed.z)
+		for j in 9:
+			var x:=bed.w*(j/8.-.5)
+			var drop:=.214+.329*absf(sin(j*7.87+.216*bed.x))
+			for k in 6:
+				var p:=Vector3(x+.047*cos(k*2.399),-.057-k*drop/5.,.729+.034*sin(3.942*k))
+				var size:=.151-.012*k
+				blocks.sway=.016+.01*k
+				blocks.box(p,Vector3(size,.146,size),Color("457026").lerp(Color("9ab933"),.581+.413*sin(2.19*j+k)))
+				if k==2 and j%2==0:
+					blocks.detail().box(p+Vector3.BACK*.06,Vector3.ONE*.094,LAMP)
+		blocks.sway=.0
 		var span := bed.w
 		blocks.put(0,-.16,0,span,.31,1.16,TIMBER)
 		blocks.put(0,-.18,.59,span+.06,.18,.12,OAK)
@@ -453,7 +510,13 @@ func _wheel(torrent: Material) -> void:
 	for j in 20:
 		var a := j * TAU / 20.0
 		var tilt := Basis(Vector3.RIGHT, a)
-		rotor.box(tilt * Vector3(0, 1.061, 0), Vector3(0.537, 0.247, 0.072), OAK, tilt)
+		rotor.box(tilt * Vector3(0, 1.061, 0), Vector3(0.569, 0.247, 0.072), OAK, tilt)
+		rotor.box(tilt*Vector3(0,.962,-.106),Vector3(.56,.067,.229),TIMBER,tilt)
+		rotor.box(tilt*Vector3(0,1.059,-.197),Vector3(.571,.233,.053),WOOD,tilt)
+		rotor.box(tilt*Vector3(0,1.163,-.183),Vector3(.616,.042,.11),HONEY,tilt)
+		for k:float in [-1.,1.]:
+			rotor.box(tilt*Vector3(k*.267,1.063,-.103),Vector3(.041,.231,.227),WOOD,tilt)
+			rotor.detail().box(tilt*Vector3(k*.191,1.123,-.219),Vector3(.041,.042,.042),GOLD,tilt)
 		for side in [-1.0, 1.0]:
 			rotor.box(tilt * Vector3(0.286 * side, 0.984, 0), Vector3(0.124, 0.151, 0.325), HONEY, tilt)
 			rotor.box(tilt * Vector3(0.285 * side, 0.884, 0), Vector3(0.096, 0.05, 0.289), WOOD, tilt)
@@ -464,6 +527,8 @@ func _wheel(torrent: Material) -> void:
 		if j % 2 == 0:
 			rotor.box(tilt * Vector3(0, 0.498, 0), Vector3(0.173, 0.829, 0.117), HONEY, tilt)
 			rotor.box(tilt*Vector3(.096,.516,0),Vector3(.039,.781,.078),OAK,tilt)
+			rotor.box(tilt*Vector3(.147,.847,0),Vector3(.327,.146,.152),WOOD,tilt)
+			rotor.box(tilt*Vector3(.272,.846,0),Vector3(.11,.163,.154),HONEY,tilt)
 	for side in [-1.0, 1.0]:
 		rotor.put(0.146 * side, 0, 0, 0.317, 0.436, 0.436, WOOD)
 		rotor.put(0.324 * side, 0, 0, 0.082, 0.397, 0.397, GOLD, Basis(Vector3.RIGHT, 0.78))
@@ -481,6 +546,16 @@ func _wheel(torrent: Material) -> void:
 		blocks.put(2.597, 1.053, z, 0.144, 2.036, 0.162, WOOD)
 		blocks.put(2.403, 1.917, z, 0.713, 0.13, 0.171, TIMBER)
 	blocks.put(2.395, 2.143, -0.64, 0.463, 0.061, 2.392, Color("58c9e9"))
+	for i in 6:
+		var z:=-1.803+.421*i
+		blocks.put(2.717,2.143,z,.084,.267,.108,WOOD)
+		blocks.put(2.752,2.152,z,.049,.081,.052,GOLD)
+	for i in 17:
+		blocks.sway=-3.013-i*.061
+		blocks.glow=.223
+		blocks.detail().put(2.421+.06*(i%5-2),2.174,-1.814,.047,.014,.142,Color("aceaf4"))
+	blocks.glow=.0
+	blocks.sway=.0
 	var stream := Voxels.new()
 	stream.frame = house_frame
 	for i in 5:
@@ -494,6 +569,66 @@ func _wheel(torrent: Material) -> void:
 	fine_spray = drops.attach(root,"Millwheel spray",mist,false)
 	fine_spray.extra_cull_margin = .771
 	stream.attach(root, "Mill race", torrent, false)
+
+func _lift() -> void:
+	# Overshot wheel -> pinion -> brass slider. The crank pin and the
+	# vertical guide constrain a connecting rod of constant length.
+	var outward:=Basis(Vector3.UP,PI*.5)
+	spindle=Transform3D(outward,Vector3(3.198,AXLE.y,AXLE.z))
+	var span:=.856*sqrt(.5)
+	distributor=spindle.translated_local(Vector3(span,span,0.))
+	drive=spur_wheel(root,"Driven rim",.535,20,5,WOOD,HONEY)
+	camshaft=spur_wheel(root,"Pump cam",.321,12,4,BARK,GOLD)
+	blocks.put(3.113,AXLE.y,AXLE.z,.386,.119,.12,BRASS)
+	var reset:=blocks.frame
+	blocks.frame=reset.translated_local(Vector3(0.,span,.856-span))
+	blocks.put(2.944,AXLE.y,.224,.548,.117,.126,BRASS)
+	blocks.put(2.979,-.029,.224,.177,1.852,.189,TIMBER)
+	blocks.put(2.979,-.864,.224,.342,.429,.412,STONE)
+	blocks.put(3.013,.811,.224,.176,.197,.229,BRASS)
+	blocks.beam(Vector3(2.981,-.417,.218),Vector3(2.981,.184,.829),.097,.097,OAK)
+	blocks.beam(Vector3(2.981,.182,.829),Vector3(2.981,.76,.224),.081,.091,HONEY)
+	blocks.beam(Vector3(2.981,.311,.199),Vector3(2.981,.706,-.506),.09,.091,WOOD)
+	var lever:=Voxels.new()
+	lever.put(0,GUIDE*.5,0,.073,GUIDE,.067,WOOD)
+	lever.put(0,GUIDE*.5,.043,.033,GUIDE-.12,.021,GOLD)
+	for j in 2:
+		var y:=GUIDE*j
+		lever.put(0,y,0,.171,.171,.099,BRASS,Basis(Vector3.BACK,.777))
+		lever.put(0,y,.067,.108,.114,.066,GOLD,Basis(Vector3.BACK,.781))
+		lever.put(0,y,-.061,.071,.086,.113,IRON)
+	rock_arm=lever.attach(root,"Eccentric link",material)
+	var rod:=Voxels.new()
+	rod.put(0,.201,-.067,.116,.562,.096,BRASS)
+	rod.put(0,.113,-.061,.191,.079,.149,HONEY)
+	rod.put(0,.017,-.061,.127,.086,.137,GOLD)
+	ram=rod.attach(root,"Piston",material)
+	var upright:=Vector3(3.264,1.976,.224)
+	blocks.put(3.177,1.851,.224,.281,.137,.391,BARK)
+	blocks.beam(Vector3(2.947,1.176,.224),Vector3(3.23,1.86,.224),.139,.151,WOOD)
+	tube(Transform3D(Basis.IDENTITY,upright),.196,.456,.049,Color("b15b28"))
+	for j in 3:
+		tube(Transform3D(Basis.IDENTITY,upright+Vector3.UP*(j-1.)*.194),.227,.073,.077,GOLD)
+	disk(upright+Vector3.UP*.231,.156,.067,BRASS)
+	# Return line from the little cylinder into the header trough.
+	for corner:Vector3 in [Vector3(3.263,2.464,.224),Vector3(2.447,2.464,.224)]:
+		blocks.box(corner,Vector3.ONE*.213,OAK)
+		disk(corner+Vector3.DOWN*.161,.132,.111,BRASS,8)
+		disk(corner+Vector3.DOWN*.133,.097,.252,HONEY,8)
+	blocks.put(2.837,2.464,.224,.817,.144,.149,HONEY)
+	for i in 4:
+		blocks.put(2.522+i*.227,2.464,.224,.049,.197,.191,BRASS)
+		blocks.put(2.522+i*.227,2.501,.299,.061,.071,.061,GOLD)
+	disk(Vector3(2.447,2.133,.224),.148,.111,BRASS,8)
+	disk(Vector3(2.447,1.993,.224),.111,.237,HONEY,8)
+	disk(Vector3(2.447,1.873,.224),.156,.101,BRASS,8)
+	for j in range(-2,3):
+		blocks.sway=-2.03-.079*j
+		blocks.glow=.347
+		blocks.put(2.447+.037*j,1.712,.224,.039,.364,.106,Color("7cdcf6") if j%2 else Color("beffff"))
+	blocks.sway=0.
+	blocks.glow=0.
+	blocks.frame=reset
 
 func _details() -> void:
 	crate(Vector3(1.282, 0.045, 1.631), 0.441, 0.106)
@@ -530,5 +665,64 @@ func animate(t: float) -> void:
 	var swing := sin(t*2.291)*(.138+.071*cos(t*.71))
 	brass_bell.transform = bell_frame*Transform3D(Basis(Vector3.BACK,swing),Vector3.ZERO)
 	clapper.transform = bell_frame*Transform3D(Basis(Vector3.BACK,swing+.119*sin(t*2.291-1.414)),Vector3.ZERO)
-	wheel.transform = house_frame * Transform3D(Basis(Vector3.RIGHT, t * 0.69), AXLE)
+	var turn:=t*RPM
+	wheel.transform = house_frame * Transform3D(Basis(Vector3.RIGHT,turn),AXLE)
+	fan.transform=inlet*Transform3D(Basis(Vector3.BACK,t*1.867+.178*sin(t*1.09)),Vector3.ZERO)
+	var pin:=-turn*20./12.+PI/12.
+	drive.transform=house_frame*spindle*Transform3D(Basis(Vector3.BACK,turn),Vector3.ZERO)
+	camshaft.transform=house_frame*distributor*Transform3D(Basis(Vector3.BACK,pin),Vector3.ZERO)
+	var stub:=Basis(Vector3.BACK,pin)*Vector3.UP*THROW
+	var stroke:=stub.y+sqrt(GUIDE*GUIDE-stub.x*stub.x)
+	var tr:=house_frame*distributor
+	ram.transform=tr*Transform3D(Basis.IDENTITY,Vector3(.0,stroke,.146))
+	rock_arm.transform=tr*Transform3D(Basis(Vector3.BACK,asin(stub.x/GUIDE)),stub+Vector3.BACK*.146)
 	flag.transform = house_frame * Transform3D(Basis(Vector3.UP, sin(t * 1.91) * 0.21 + 0.68), Vector3(0.23, 5.493, 0.348))
+
+func _bank() -> void:
+	# Beds of daisies at the lip of the spring. The bank sweeps down
+	# with the stream, leaving the full deck and its landings clear.
+	for site: Vector3 in [Vector3(-13.91,-4.316,.387),Vector3(-13.88,-3.591,.341),
+		Vector3(-12.271,-4.591,.309),Vector3(-10.298,-5.217,.489),
+		Vector3(-10.121,-5.833,.438),Vector3(-12.677,-6.923,.521),
+		Vector3(-8.077,-6.636,.421),Vector3(-6.194,-7.431,.37),
+		Vector3(-14.623,.512,.415),Vector3(6.763,-7.283,.483),
+		Vector3(11.914,6.63,.484),Vector3(13.074,4.322,.404),
+		Vector3(14.039,-1.468,.477),Vector3(12.071,4.664,.328)]:
+		var h:=layout.surface(Vector2(site.x,site.y))
+		if h<.0:continue
+		var core:=Vector3(site.x,h,site.y)
+		var r:=site.z
+		blocks.box(core,Vector3(1.431,.486,1.341)*r,Color("615863"))
+		blocks.box(core+Vector3.UP*.241*r,Vector3(1.227,.219,1.12)*r,Color("707250"))
+		for j in 13:
+			var spin:=Basis(Vector3.UP,j*2.399)
+			var leaf:=spin*Vector3(.0,.41+.11*sin(6.19*j),.221+.541*sqrt(j/13.))
+			var at:=core+r*leaf
+			var tint:=Color("60972b").lerp(Color("aac933"),rng.randf())
+			blocks.sway=.014
+			blocks.box(at,Vector3(.46,.33,.477)*r,tint,spin)
+			if j%3!=0:continue
+			blocks.sway=.032
+			var bud:=at+Vector3.UP*.207
+			blocks.box(at+Vector3.UP*.109,Vector3(.061,.227,.063),Color("547923"))
+			for k in 5:
+				var twist:=spin*Basis(Vector3.UP,TAU*k/5.)
+				blocks.box(bud+twist*Vector3(.0,.0,.081),Vector3(.108,.062,.093),
+					WARM if j%2 else Color("fff9e9"),twist)
+			blocks.box(bud+Vector3.UP*.041,Vector3(.106,.069,.107),LAMP)
+		blocks.sway=.0
+	for i in 6:
+		# Small pairs of cabbage whites, defined by their hinge in the
+		# world shader. Put them only above the non-buildable flowerbeds.
+		var start:Vector3=[Vector3(-12.713,4.027,-5.176),Vector3(-12.078,4.107,-5.619),
+			Vector3(-14.472,1.019,.687),Vector3(11.752,1.031,6.763),
+			Vector3(6.689,1.203,-7.221),Vector3(6.982,1.012,-7.586)][i]
+		var tone:=Color("fff7d3") if i%2 else Color("ffb126")
+		blocks.sway=-9.-i
+		blocks.detail().box(start,Vector3(.033,.044,.141),BARK)
+		for s:float in [-1.,1.]:
+			blocks.sway=-9.-i-.21*s
+			blocks.detail().box(start+Vector3(s*.077,.0,-.032),Vector3(.141,.024,.111),tone)
+			blocks.detail().box(start+Vector3(s*.053,.0,.064),Vector3(.097,.024,.082),tone)
+			blocks.detail().box(start+Vector3(s*.122,.016,-.06),Vector3(.047,.014,.047),WOOD)
+	blocks.sway=.0

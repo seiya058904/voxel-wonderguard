@@ -42,6 +42,10 @@ func shoot()->void:
 		var fx=game.fx
 		fx.clear()
 		match sequence:
+			"shield":
+				fx.foes.status({"pos":target,"id":11,"victim":"ward","shield_break":true})
+			"fan":
+				fx.foes.pulse({"pos":target,"kind":"boss","skin":3,"id":31,"radius":2.17})
 			"blast","meteor":
 				var is_big:bool=sequence=="meteor"
 				fx._shock(aim,3.75 if is_big else 2.35,is_big)
@@ -61,7 +65,7 @@ func shoot()->void:
 				fx._freeze(aim+Vector3(2.,1.4,2.),aim,{"radius":2.47,"branch":1,"level":4,"skin":skin,"proc":true})
 			"bullet","blade","harpoon","sushi","plume","carrot","swift","rail":
 				var skin:int=["bullet","blade","harpoon","sushi","plume","carrot","swift","rail"].find(sequence)
-				fx._bolt(aim+Vector3(2.76,1.54,-.86),aim+Vector3(-2.5,.52,.75),{"skin":skin,"proc":true},0,1.53)
+				fx._bolt(aim+Vector3(2.76,1.54,-.86),aim+Vector3(-2.5,.52,.75),{"skin":skin,"proc":true,"branch":1},0,1.53)
 			"mushroom","flask","foam","acid":
 				fx._leaf(aim+Vector3(2.76,1.54,-.86),aim+Vector3(-1.4,.52,.75),{"skin":{"mushroom":4,"flask":5,"foam":6,"acid":7}[sequence],"branch":1,"splash":1.5},0,1.49)
 			"jazz","dipole":

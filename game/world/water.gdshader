@@ -95,6 +95,17 @@ void fragment() {
 		// Aeration gathers around the outlets and disperses in the current.
 		EMISSION += vec3(.52,.91,1.)*foam*.461*surge;
 		EMISSION += vec3(.002,.088,.079)*smoothstep(0.48,1.769,roll+crest);
+		// Refracted sunlight converges under the shallows. The wave
+		// fronts travel down each reach instead of changing with the camera.
+		if (detail>0) {
+			vec2 flow=p*vec2(4.97,4.28)-vec2(.02,t*1.97);
+			float bend=sin(.39*flow.y+.667*flow.x+t*.57);
+			float ridge=cos(flow.x+1.13*bend+sin(flow.y));
+			float ray=sin(flow.y+.79*ridge+.74*cos(.39*flow.x+.37*t));
+			float net=1.-smoothstep(.023,.214,abs(ray+ridge*.838));
+			EMISSION+=vec3(.081,.232,.211)*net*(.367+.61*shelf)*(.394+.671*sun);
+			ALBEDO*=vec3(.843,.817,.861);
+		}
 	}
 	ROUGHNESS = 0.31;
 	SPECULAR = 0.19;

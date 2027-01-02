@@ -22,6 +22,13 @@ var manta := Manta.new()
 var coral := Coral.new()
 var abyss := Abyss.new()
 var masonry := Voxels.new()
+var _iris:Node3D
+var _iris_axis:Transform3D
+var _leaves:Array[Node3D]=[]
+var _canopy:Node3D
+var _hinge:Transform3D
+var _valve:Node3D
+var _wheel_frame:Transform3D
 var _pumps: Array[Node3D] = []
 var _spindles: Array[Transform3D] = []
 
@@ -62,8 +69,18 @@ func animate(t: float) -> void:
 	manta.animate(t)
 	abyss.animate(t)
 	sand.set_shader_parameter("moment",t)
+	var surge:=smoothstep(-.463,.731,cos(t*.827))
+	_iris.transform=_iris_axis*Transform3D(Basis(Vector3.BACK,.23+.271*surge),Vector3.ZERO)
+	for j in _leaves.size():
+		var a:=TAU*j/_leaves.size()
+		var axis:=Basis(Vector3.BACK,a)
+		var pose:=axis*Basis(Vector3.BACK,.119+.614*surge)
+		_leaves[j].transform=Transform3D(pose,axis*Vector3(.0,.93,.0))
+	_valve.transform=_wheel_frame*Transform3D(Basis(Vector3.BACK,1.687*surge),Vector3.ZERO)
+	var crest:=smoothstep(-.56,.939,sin(.791*t+.246))
+	_canopy.transform=_hinge*Transform3D(Basis(Vector3.RIGHT,-.18+.442*crest),Vector3.ZERO)
 	for i in _pumps.size():
-		var lift := .054*cos(t*1.511)
+		var lift:=.067*cos(t*1.511)+.176*(1.-crest)
 		var drift := .092*sin(t*1.022)
 		_pumps[i].transform = _spindles[i]*Transform3D(Basis(Vector3.UP,drift),Vector3.UP*lift)
 
@@ -121,7 +138,7 @@ func _ledge(p: Vector3,n: Vector3,depth: float,trench: bool,road2: float) -> voi
 	var shade := DEEP.lerp(TURQUOISE,rng.randf())
 	var close := road2<1.453
 	# The deeper openings are left free for the arcade's springing piers.
-	var colonnade := p.z>3.366 and p.x<-.428 and not trench
+	var colonnade:=p.z>3.366 and (p.x<-.428 or p.z>6.927) and not trench
 	if colonnade:
 		depth = rng.randf_range(.813,1.343)
 	masonry.gradient = .359
@@ -166,6 +183,7 @@ func _aqueduct() -> void:
 	]:
 		var frame := Transform3D(Basis(Vector3.UP,-reach.z),Vector3(reach.x,-2.916,reach.y))
 		_arcade(frame,reach.w*.5,.478,Color("387d82"),.119)
+	_deep_arcade()
 	for i in 5:
 		var frame := Transform3D(Basis(Vector3.UP,.759),Vector3(-7.678-1.814*i,-6.614,6.183+1.721*i))
 		_arcade(frame,1.326,.546,TURQUOISE,.134)
@@ -208,9 +226,11 @@ func _sea_lanterns() -> void:
 		Vector4(3.366,9.896,-.741,.753),Vector4(6.321,9.542,-.57,.927),
 		Vector4(10.273,8.406,-.73,1.284),Vector4(12.349,7.676,-.814,.711)]:
 		var origin := Vector3(ledge.x,ledge.z,ledge.y)
-		origin.z += .157
+		origin.z += .981 if ledge.x<1. else .658
 		masonry.frame = Transform3D(Basis(Vector3.UP,ledge.x*.044).scaled(Vector3.ONE*ledge.w),origin)
-		masonry.put(0,-.124,-.284,.513,.326,.961,PATINA)
+		masonry.put(0,-.124,-.681,.513,.326,1.752,PATINA)
+		masonry.put(.0,-.238,-.167,.611,.126,.627,TURQUOISE)
+		masonry.put(.0,-.431,-.212,.371,.379,.436,SEAFOAM)
 		for k in 9:
 			var axis := Basis(Vector3.UP,k*TAU/9.)
 			var tint := Color("c44185").lerp(Color("f95a3b"),.5+.44*sin(ledge.x*.82))
@@ -231,8 +251,9 @@ func _sea_lanterns() -> void:
 		if ledge.w<.9: continue
 		# A fan coral surrounds the lamp. Both its branches and its polyps
 		# follow the same current, with the greatest bend nearest the tips.
-		var root_tip := Vector3(.093,-1.743,-.173)
-		masonry.beam(root_tip,Vector3(.219,-.271,-.491),.161,.172,PATINA)
+		var root_tip:=Vector3(.093,-1.734,.387)
+		masonry.beam(root_tip,Vector3(.073,-.283,.0),.127,.139,PATINA)
+		masonry.box(root_tip,Vector3(.257,.257,.239),HONEY,Basis(Vector3.BACK,.784))
 		for k in range(-4,5):
 			var axis := Basis(Vector3.BACK,k*.269)
 			var end := root_tip+axis*Vector3.UP*(.896+.172*cos(k*3.768))
@@ -324,6 +345,7 @@ func _airlock() -> void:
 		blocks.box(axis*Vector3(0,.089,.659),Vector3(.071,.068,.083),SUN,axis)
 	blocks.frame = frame
 	_hatch(frame,rot)
+	_pressure(frame)
 	blocks.frame = Transform3D.IDENTITY
 	accent(frame*Vector3(0,.316,-.195),1.453,2.89,Color("ff9831"))
 
@@ -367,10 +389,18 @@ func _pearl() -> void:
 		blocks.put(x,.427,.169,.246,.12,.66,HONEY)
 		blocks.put(x,.531,.349,.128,.207,.136,GOLD)
 		blocks.put(x,.647,.344,.164,.104,.169,SUN)
-	var hinge := frame.translated_local(Vector3(0,.179,-.17))
-	var fan := Basis(Vector3.BACK,-.448)*Basis(Vector3.RIGHT,.082)
-	_scallop(hinge*Transform3D(fan.scaled(Vector3(.911,.898,.92)),Vector3(.145,0,0)),false)
-	var lower := hinge.translated_local(Vector3(0,.124,.162))
+	var hinge:=frame.translated_local(Vector3(.0,.179,-.29))
+	_hinge=hinge.translated_local(Vector3(.51,.0,-.126))
+	var main:=blocks
+	blocks=Voxels.new()
+	var fan:=Basis(Vector3.BACK,-.461)*Basis(Vector3.RIGHT,-.111)
+	_scallop(Transform3D(fan.scaled(Vector3(.986,1.018,1.034)),Vector3.ZERO),false)
+	for s:float in [-1.,1.]:
+		blocks.put(s*.47,.0,.0,.531,.243,.244,GOLD)
+		blocks.put(s*.47,.0,.078,.371,.163,.217,BRONZE)
+	_canopy=blocks.attach(root,"Scallop upper valve",material)
+	blocks=main
+	var lower:=hinge.translated_local(Vector3(.0,.124,.162))
 	_scallop(lower*Transform3D(Basis(Vector3.RIGHT,1.459),Vector3.ZERO),true)
 	blocks.frame = Transform3D.IDENTITY
 	var jewel := Voxels.new()
@@ -383,11 +413,11 @@ func _pearl() -> void:
 				var color := Color("c08186").lerp(Color("fbeadc"),.5+.48*cos(.317*y+.127*x-.717))
 				if x>3:
 					color = color.lerp(Color("77c6d5"),.089*(x-3))
-				var radius := .067*sqrt(r)
-				jewel.put(x*.067,y*.067,0,.068,.068,2.*radius,color)
+				var radius := .077*sqrt(r)
+				jewel.put(x*.077,y*.077,0,.078,.078,2.*radius,color)
 				if Vector2(x,y).distance_to(Vector2(-3,3))<1.941:
 					jewel.glow = 1.213
-					jewel.put(x*.067,y*.067,radius,.072,.074,.043,Color.WHITE)
+					jewel.put(x*.077,y*.077,radius,.072,.074,.043,Color.WHITE)
 					jewel.glow = .291
 	_pumps.append(jewel.attach(root,"Pearl of the tide",material))
 	_spindles.append(frame.translated_local(Vector3(0,.911,.429)))
@@ -418,3 +448,97 @@ func _scallop(frame: Transform3D,lower: bool) -> void:
 			elif j%2==0:
 				blocks.box(pos+Vector3.BACK*.083,Vector3(w*.467,h,.072),Color("ffcb9d"),tilt)
 	blocks.sway = 0.
+
+func _pressure(frame:Transform3D)->void:
+	# An inner iris sits behind the grate, completely behind the spawn plane.
+	# Each blade pivots about a pin in the same rotating crown.
+	_iris=Node3D.new()
+	_iris.name="Rotating diaphragm"
+	root.add_child(_iris)
+	_iris_axis=frame.translated_local(Vector3(.0,.0,-1.473))
+	var leaf:=Voxels.new()
+	for i in 9:
+		var u:=(i+.5)/9.
+		var w:=.661-.41*u
+		leaf.put(.044+.138*sin(PI*u),-.099*i,.01*i,w,.13,.036,BRONZE.lerp(PATINA,u))
+		leaf.put(.046+.138*sin(PI*u)+.477*w,-.099*i,.01*i+.027,.047,.119,.031,HONEY)
+	leaf.put(.0,.0,.074,.161,.149,.114,GOLD)
+	leaf.put(.0,.0,.167,.081,.081,.057,SUN)
+	var proto:=leaf.attach(_iris,"Brass vane",material)
+	for j in 9:
+		var vane:=proto if j==0 else proto.duplicate() as MultiMeshInstance3D
+		if j:_iris.add_child(vane)
+		_leaves.append(vane)
+	var spin:=Basis(Vector3.RIGHT,PI*.5)
+	blocks.frame=frame*Transform3D(spin,Vector3(.0,.0,-1.526))
+	blocks.glow=1.199
+	disk(Vector3.ZERO,.998,.043,Color("218bd6"),24)
+	blocks.glow=.0
+	blocks.frame=frame
+	for j in 16:
+		var turn:=Basis(Vector3.BACK,TAU*j/16.)
+		var centre:=turn*Vector3(.0,.988,-.484)
+		blocks.box(centre,Vector3(.373,.113,.183),PATINA,turn)
+		blocks.glow=1.871
+		blocks.box(centre+Vector3.BACK*.097,Vector3(.241,.067,.043),GLAZE if j%4 else SUN,turn)
+		blocks.glow=.0
+	blocks.frame=frame.translated_local(Vector3(.0,.0,-.841))
+	for s:float in [-1.,1.]:
+		var a:=Vector3(.551*s,1.633,.0)
+		blocks.box(a,Vector3(.241,.19,.329),BRONZE)
+		for j in 13:
+			var axis:=Basis(Vector3.BACK,(-.191-.131*j)*s)
+			var b:=axis*Vector3(.0,1.643,.0)
+			blocks.beam(a,b,.111,.097,GOLD)
+			blocks.detail().box(b,Vector3(.153,.117,.131),PATINA,axis)
+			a=b
+	blocks.frame=Transform3D.IDENTITY
+	var pivot:=frame.translated_local(Vector3(1.328,-.107,.049))
+	var hatch:=pivot*Transform3D(Basis(Vector3.UP,.238).scaled(Vector3.ONE*.913),Vector3(.849,.014,-.206))
+	_wheel_frame=hatch.translated_local(Vector3(.0,.0,.341))
+	_valve=spur_wheel(root,"Flood valve",.364,16,5,BRASS,SUN)
+
+func _deep_arcade()->void:
+	# Follow both faces of the shelf. The masonry sits ahead of the
+	# vertical drop, allowing real negative space between the piers.
+	var bank:=PackedVector3Array([
+		Vector3(-14.526,-3.127,3.841),Vector3(-11.146,-3.127,4.929),
+		Vector3(-7.842,-3.127,6.413),Vector3(-4.134,-3.127,7.134),
+		Vector3(-1.486,-3.127,9.211),Vector3(2.212,-3.127,9.932),
+		Vector3(6.117,-3.127,9.912),Vector3(9.534,-3.127,9.038),
+		Vector3(13.149,-3.127,7.577),Vector3(15.316,-3.127,5.716)])
+	for i in range(1,bank.size()):
+		var a:=bank[i-1]
+		var b:=bank[i]
+		var d:=b-a
+		var r:=d.length()*.5
+		var frame:=framing((a+b)*.5,atan2(-d.z,d.x))
+		var sandstone:=SEAFOAM.lerp(TURQUOISE,.331+.227*sin(i))
+		_arcade(frame,r,1.104,sandstone,.157)
+		masonry.frame=frame
+		for j in 17:
+			var spin:=Basis(Vector3.BACK,(j-8.)*PI/17.)
+			var q:=spin*Vector3(.0,r-.164,.684)
+			var w:=.182*(r-.197)
+			var tile:=sandstone.lerp(CALCITE,.131+.179*absf(cos(j*1.391)))
+			masonry.box(q,Vector3(w,.214,.366),tile,spin)
+			masonry.box(q+spin*Vector3(.0,.118,.164),Vector3(w,.057,.137),MARBLE if j%2 else SEAFOAM,spin)
+			masonry.detail().box(q+spin*Vector3(.0,-.077,.191),Vector3(w,.038,.069),PATINA,spin)
+		masonry.box(Vector3(.0,r-.121,.919),Vector3(.341,.347,.247),TURQUOISE,Basis(Vector3.BACK,.785))
+		masonry.glow=.937
+		masonry.box(Vector3(.0,r-.118,1.049),Vector3(.191,.191,.055),GLAZE,Basis(Vector3.BACK,.785))
+		masonry.glow=.0
+		for s:float in [-1.,1.]:
+			var foot:=Vector3(s*(r-.196),.0,.597)
+			for k in 13:
+				var p:=foot-Vector3.UP*(k*.419+.083)
+				masonry.box(p,Vector3(.411,.403,.441),sandstone.darkened(.274+.17*cos(k*2.84)))
+				if k%5==0:
+					masonry.box(p,Vector3(.558,.143,.613),SEAFOAM)
+					masonry.box(p+Vector3.UP*.113,Vector3(.441,.063,.496),CALCITE)
+		for k in 8:
+			var x:=(k-3.5)*r*.249
+			masonry.put(x,1.812,.0,r*.253,.347,1.519,PATINA if k%2 else TURQUOISE)
+			masonry.put(x,2.045,.0,r*.251,.139,1.611,sandstone)
+			masonry.detail().put(x,2.183,.18,r*.219,.123,1.171,GRANITE)
+		masonry.frame=Transform3D.IDENTITY

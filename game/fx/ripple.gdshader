@@ -20,7 +20,12 @@ void vertex(){
 		vec3 velocity=MODEL_MATRIX[0].xyz;
 		float size=MODEL_MATRIX[1].x;
 		center+=velocity*(moment-MODEL_MATRIX[2].z);
-		if(type>20.5){
+		if(type>23.5){
+			center.xz+=VERTEX.xy*size*2.;
+			VERTEX=(VIEW_MATRIX*vec4(center,1.)).xyz;
+		} else if(type>22.5){
+			VERTEX=(VIEW_MATRIX*vec4(center,1.)).xyz+vec3(VERTEX.xy*size*2.,0.);
+		} else if(type>20.5){
 			float span=size*2.*(.33+.71*smoothstep(.0,.36,t));
 			if(length(velocity)>.01){
 				VERTEX=(VIEW_MATRIX*vec4(center,1.)).xyz+vec3(VERTEX.xy*span,0.);
@@ -77,6 +82,31 @@ void fragment() {
 		float sector=sin(atan(p.y,p.x)*24.+age*9.);
 		energy=(rim+echo*smoothstep(-.2,.4,sector)*.66+.13*(1.-smoothstep(.64,1.,r)));
 		energy*=type<.5?pow(f,1.2):.84;
+	} else if(type>23.5) {
+		// Converging teeth reach the strike at the exact contact phase.
+		float a=atan(p.y,p.x+.00001);
+		float tooth=abs(fract(a*1.2732395+.5)-.5);
+		float aa=clamp(fwidth(r),.009,.09);
+		float radius=.87-.51*age*age;
+		float d=abs(r-radius-.19*tooth);
+		float teeth=(1.-smoothstep(.011,.027+aa,d))*(1.-smoothstep(.13,.33,tooth));
+		float track=1.-smoothstep(.005,.014+aa,abs(r-.91));
+		energy=(.52*track+.89*teeth)*smoothstep(.0,.12,age);
+		paint+=vec3(.41,.37,.26)*teeth;
+	} else if(type>22.5) {
+		// Six plates split along the impact seams. The centre stays open.
+		float a=atan(p.y,p.x+.00001);
+		float sector=floor(a*3./PI+.5);
+		float u=age*age*(.76+.24*cos(sector*2.09));
+		float ang=a-sector*PI/3.;
+		vec2 cell=r*vec2(cos(ang),sin(ang))-vec2(.41+.43*u,.0);
+		float rim=abs(cell.x)-(.116-.069*age);
+		float edge=abs(cell.y)-(.57*(cell.x+.41)-.127*u);
+		float d=max(rim,edge);
+		float aa=clamp(fwidth(d),.008,.043);
+		float cut=1.-smoothstep(.009,.021+aa,abs(d));
+		energy=(cut+.23*(1.-smoothstep(-aa,aa,d)))*(1.-smoothstep(.17,1.,age));
+		paint=mix(paint,vec3(.84,.98,1.),.59*cut);
 	} else if(type>21.5) {
 		// Folded envelope. A single moving seal lifts clear of the flap.
 		vec2 q=abs(p);

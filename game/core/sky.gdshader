@@ -126,12 +126,45 @@ vec3 highlands(vec2 uv) {
 		sky += vec3(.624,.807,1.32)*gleam*(sparkle+.38*(1.-smoothstep(.034,.189,length(delta))));
 		vec3 lit = mix(vec3(.014,.036,.163),vec3(.31,.456,.96),silver);
 		lit += vec3(.66,.62,.65)*pow(silver,4.);
-		return mix(sky,lit,fog);
+		// The reflected moon breaks into short bands in the channel between
+		// the two low banks. The water stays behind the playable ledges.
+		float channel=smoothstep(.56,.74,uv.y+.104*(n-.5));
+		float bank=smoothstep(.504,.749,n+.287*smoothstep(.653,.929,uv.y));
+		float lane=exp(-34.*min(abs(uv.x-.113+.014*curl),abs(uv.x-.89+.014*curl)));
+		float drift=soft_noise(vec2(137.*uv.x+moment*.15,uv.y*217.-moment*.97));
+		float ridges=pow(max(.0,sin(uv.y*379.+curl*11.+drift*4.314+moment*1.283)),6.)*smoothstep(.17,.811,drift);
+		float sheen=(.31+.69*ridges)*(.77+.27*silver);
+		vec3 water=mix(vec3(.016,.036,.223),vec3(.036,.107,.421),sheen);
+		water+=vec3(1.343,1.117,.994)*lane*(ridges+.074)*(.671+silver);
+		vec3 background=mix(sky,lit,fog*(1.-.397*smoothstep(.01,.33,uv.y)));
+		return mix(background,mix(water,lit,bank),channel);
 	}
 	vec3 violet = mix(vec3(.058,.019,.131),vec3(.451,.104,.37),silver);
 	vec3 lit = violet + vec3(1.1,.49,.44)*silver*silver*(.38+blush);
 	float fire = exp(-5.*length((uv-vec2(.685,.19))*vec2(1.78,1.)));
 	return mix(upper,lit,.23+.77*fog)+vec3(.93,.156,.02)*fire*(.61+silver);
+}
+
+vec3 sunset(vec2 uv) {
+	vec2 p=uv*vec2(1.77778,1.);
+	float t=moment*.012;
+	float cloud=soft_noise(p*vec2(4.,19.)+vec2(t,.0));
+	float strip=soft_noise(p*vec2(12.,63.)+vec2(t*.783,cloud));
+	float rough=soft_noise(p*vec2(47.,174.)+vec2(t*2.71,strip));
+	float band=.54*cloud+.32*strip+.14*rough;
+	vec3 color=mix(upper,lower,smoothstep(.01,.49,uv.y));
+	vec2 ray=p-vec2(1.31,.131);
+	float radius=length(ray);
+	float glare=exp(-6.47*radius);
+	color+=vec3(1.633,.673,.163)*glare;
+	vec3 day=vec3(1.96,1.261,.591)+vec3(1.4,.84,.511)*(1.-smoothstep(.094,.104,radius));
+	color=mix(color,day,1.-smoothstep(.108,.11,radius));
+	float lit=smoothstep(.417,.582,band);
+	float fog=smoothstep(.34,.77,uv.y+.147*(band-.41));
+	vec3 wisps=mix(vec3(1.371,.633,.479),vec3(.493,.22,.387),lit);
+	wisps+=vec3(1.421,.723,.283)*glare;
+	float cover=smoothstep(.499,.702,band+.029*smoothstep(.047,.138,uv.y))*.771;
+	return mix(mix(color,wisps,cover),vec3(1.041,.634,.67),fog);
 }
 
 void sky(){
@@ -155,15 +188,20 @@ void sky(){
 				col=lagoon(uv);
 			}
 		} else if (dusk>1.5) {
-			col = mix(upper,lower,uv.y) + night(uv);
+			col = mix(upper,lower,uv.y) + night(uv)*(dusk>2.08 ? vec3(.413,.436,.596) : vec3(1.));
 		} else if(dusk > .9) {
 			float x = uv.x+.04*sin(moment*.21);
-			float wave = .18+.09*cos(6.*x)+.025*sin(21.*x);
+			float wave=.14+.061*cos(x*8.3+moment*.24)+.037*sin(x*19.547-moment*.211);
 			float rib = .5 + .25*sin(12.*x+.49*moment) + .15*sin(112.*x+.27*moment+.3*sin(32.*x)) + .1*cos(220.*x);
 			float aurora = rib*exp(-abs(uv.y-wave)*10.0)*(1.-smoothstep(-.08,.08,uv.y-wave));
-			col += mix(vec3(.0,.73,.57),vec3(.33,.13,.82),.5+.5*sin(11.*x))*aurora;
+			float needles=.531+.331*sin(491.*x+.387*moment)+.173*cos(x*287.+.371*moment);
+			float curtain=exp(-abs(uv.y-wave+.039)*21.34);
+			col*=vec3(.347,.477,.684);
+			col+=mix(vec3(.011,.81,.496),vec3(.47,.089,.813),.5+.5*sin(13.*x+moment*.22))*(aurora+curtain*needles*.421);
 			vec2 q = uv * vec2(235.,130.);
 			col += (1.-smoothstep(.02,.23,distance(fract(q),vec2(.5)))) * step(.986,hash(floor(q))) * .9;
+		} else if (dusk>.58) {
+			col=sunset(uv);
 		}
 		COLOR = col;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY

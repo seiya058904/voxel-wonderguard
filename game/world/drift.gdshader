@@ -5,6 +5,7 @@ uniform float moment = 0.0;
 varying float haze;
 
 void vertex() {
+	if (OUTPUT_IS_SRGB) { COLOR.rgb=sqrt(max(COLOR.rgb,vec3(.0))); }
 	// One instanced mesh holds petals, milkweed, chimney puffs and pairs of
 	// butterfly wings. The latter share a hinge and a flight phase.
 	vec3 center = MODEL_MATRIX[3].xyz;
